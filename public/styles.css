@@ -450,3 +450,31 @@ button.fitem:hover { background: #38534512; }
   .quest-item h3 { align-self: center; }
   .quest-claim { width: auto; min-width: 86px; margin: 0; grid-column: 2; grid-row: 1; }
 }
+
+
+/* Sequence puzzle interaction */
+.puzzle-hint { color: #c5d8c8; font-size: 12px; line-height: 1.8; margin: 0 0 8px; }
+.puzzle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding: 9px 12px;
+  border: 1px solid #ffffff35;
+  border-radius: 13px;
+  background: #ffffff12;
+}
+.puzzle-item-label { flex: 1; font-size: 13px; line-height: 1.7; }
+.puzzle-controls { display: flex; gap: 6px; }
+.puzzle-controls button {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #ffffff20;
+  color: white;
+  font-size: 19px;
+  font-weight: 900;
+}
+.puzzle-controls button:disabled { opacity: .3; cursor: default; }
+.puzzle-submit { width: 100%; margin-top: 12px; }
