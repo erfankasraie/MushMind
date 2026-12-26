@@ -3,7 +3,7 @@ const footer = document.getElementById("footer");
 const notice = document.querySelector(".notice-back");
 const gameBack = document.getElementById("game-back");
 const tg = window.Telegram?.WebApp;
-const game = { sessionId: null, question: null, answered: false, count: 0 };
+const game = { sessionId: null, question: null, answered: false, finished: false, count: 0 };
 
 const showNotice = (message) => {
   notice.querySelector("p").textContent = message;
