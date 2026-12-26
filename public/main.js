@@ -45,20 +45,101 @@ async function api(path, options = {}) {
       category_has_no_questions: "برای این مرحله هنوز سؤالی ثبت نشده است.",
       question_already_answered: "این سؤال قبلاً پاسخ داده شده است.",
       telegram_auth_required: "اعتبار ورود تلگرام منقضی شده؛ مینی‌اپ را دوباره باز کن.",
+      quest_not_completed: "این مأموریت هنوز کامل نشده است.",
+      quest_already_claimed: "پاداش این مأموریت قبلاً دریافت شده است.",
+      quest_not_found: "این مأموریت دیگر در دسترس نیست.",
     };
     throw new Error(messages[payload.error] || "ارتباط با سرور ناموفق بود. دوباره تلاش کن.");
   }
   return payload;
 }
 
+function renderDailyQuests(quests = []) {
+  const list = document.getElementById("daily-quest-list");
+  list.replaceChildren();
+  if (!quests.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-quests";
+    empty.textContent = "فعلاً مأموریتی در دسترس نیست.";
+    list.append(empty);
+    return;
+  }
+
+  quests.forEach((quest) => {
+    const item = document.createElement("article");
+    item.className = "quest-item";
+    const title = document.createElement("h3");
+    title.textContent = quest.title_fa;
+    const description = document.createElement("p");
+    description.textContent = quest.description_fa;
+    const progressRow = document.createElement("div");
+    progressRow.className = "quest-progress-row";
+    const progressText = document.createElement("span");
+    progressText.textContent = `${Math.min(quest.progress, quest.target)} از ${quest.target}`;
+    const percent = Math.min(100, Math.round((quest.progress / quest.target) * 100));
+    const percentText = document.createElement("span");
+    percentText.textContent = `${percent}٪`;
+    progressRow.append(progressText, percentText);
+    const track = document.createElement("div");
+    track.className = "quest-track";
+    const fill = document.createElement("span");
+    fill.style.width = `${percent}%`;
+    track.append(fill);
+    const reward = document.createElement("div");
+    reward.className = "quest-reward";
+    reward.textContent = `پاداش: ${quest.reward_xp} XP · ${quest.reward_coins} سکه`;
+    const claim = document.createElement("button");
+    claim.type = "button";
+    claim.className = "quest-claim";
+    claim.dataset.claimQuest = quest.id;
+    if (quest.claimed_at) {
+      claim.textContent = "دریافت شد";
+      claim.disabled = true;
+    } else if (quest.progress >= quest.target) {
+      claim.textContent = "دریافت پاداش";
+    } else {
+      claim.textContent = "ادامه بده";
+      claim.disabled = true;
+    }
+    item.append(title, claim, description, progressRow, track, reward);
+    list.append(item);
+  });
+}
+
 async function refreshPlayer() {
-  if (!tg?.initData) return;
+  const pointsEl = document.getElementById("player-points");
+  const coinsEl = document.getElementById("player-coins");
+  const levelEl = document.getElementById("player-level");
+  const xpEl = document.getElementById("player-xp");
+  const fill = document.getElementById("xp-progress-fill");
+  const track = document.getElementById("xp-progress");
+  const caption = document.getElementById("xp-caption");
+  if (!tg?.initData) {
+    [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "—"; });
+    renderDailyQuests();
+    return false;
+  }
+
+  [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "…"; });
   try {
-    const { player } = await api("/api/me");
-    document.getElementById("player-points").textContent = player.points.toLocaleString("fa-IR");
-    document.getElementById("player-coins").textContent = player.coins.toLocaleString("fa-IR");
+    const { player, daily_quests: quests } = await api("/api/me");
+    const progression = player.progression;
+    pointsEl.textContent = Number(player.points).toLocaleString("fa-IR");
+    coinsEl.textContent = Number(player.coins).toLocaleString("fa-IR");
+    levelEl.textContent = Number(progression.level).toLocaleString("fa-IR");
+    xpEl.textContent = Number(progression.xp).toLocaleString("fa-IR");
+    const percent = Math.min(100, Math.round((progression.progress_xp / progression.required_xp) * 100));
+    fill.style.width = `${percent}%`;
+    track.setAttribute("aria-valuenow", String(percent));
+    caption.textContent = `${progression.progress_xp.toLocaleString("fa-IR")} از ${progression.required_xp.toLocaleString("fa-IR")} XP تا سطح بعدی`;
+    renderDailyQuests(quests);
+    return true;
   } catch (error) {
+    [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "—"; });
+    caption.textContent = "اطلاعات پیشرفت در دسترس نیست؛ دوباره تلاش کن.";
+    renderDailyQuests();
     showNotice(error.message);
+    return false;
   }
 }
 
@@ -165,6 +246,22 @@ async function finishGame() {
     setGameMessage(error.message);
   }
 }
+
+document.getElementById("daily-quest-list").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-claim-quest]");
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "در حال دریافت…";
+  try {
+    const result = await api(`/api/quests/${encodeURIComponent(button.dataset.claimQuest)}/claim`, { method: "POST" });
+    showNotice(`پاداش دریافت شد: ${result.rewards.xp} XP و ${result.rewards.coins} سکه 🍄`);
+    await refreshPlayer();
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "دریافت پاداش";
+    showNotice(error.message);
+  }
+});
 
 document.querySelectorAll("[data-category]").forEach((button) => {
   button.addEventListener("click", () => startGame(button.dataset.category));
