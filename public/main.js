@@ -3,7 +3,7 @@ const footer = document.getElementById("footer");
 const notice = document.querySelector(".notice-back");
 const gameBack = document.getElementById("game-back");
 const tg = window.Telegram?.WebApp;
-const game = { sessionId: null, question: null, answered: false, finished: false, count: 0 };
+const game = { sessionId: null, question: null, answered: false, finished: false, count: 0, orderedItems: [] };
 
 const showNotice = (message) => {
   notice.querySelector("p").textContent = message;
@@ -178,6 +178,79 @@ async function startGame(slug) {
   }
 }
 
+function renderSequencePuzzle() {
+  const optionsEl = document.getElementById("game-options");
+  optionsEl.replaceChildren();
+  const hint = document.createElement("p");
+  hint.className = "puzzle-hint";
+  hint.textContent = "با دکمه‌های بالا و پایین، مراحل را به ترتیب درست بچین.";
+  optionsEl.append(hint);
+
+  game.orderedItems.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.className = "puzzle-row";
+    const label = document.createElement("span");
+    label.className = "puzzle-item-label";
+    label.textContent = `${index + 1}. ${item}`;
+    const controls = document.createElement("div");
+    controls.className = "puzzle-controls";
+    const up = document.createElement("button");
+    up.type = "button";
+    up.textContent = "↑";
+    up.setAttribute("aria-label", "انتقال به بالا");
+    up.disabled = index === 0;
+    up.addEventListener("click", () => movePuzzleItem(index, -1));
+    const down = document.createElement("button");
+    down.type = "button";
+    down.textContent = "↓";
+    down.setAttribute("aria-label", "انتقال به پایین");
+    down.disabled = index === game.orderedItems.length - 1;
+    down.addEventListener("click", () => movePuzzleItem(index, 1));
+    controls.append(up, down);
+    row.append(label, controls);
+    optionsEl.append(row);
+  });
+
+  const submit = document.createElement("button");
+  submit.type = "button";
+  submit.className = "start puzzle-submit";
+  submit.textContent = "ثبت ترتیب";
+  submit.addEventListener("click", submitPuzzleAnswer);
+  optionsEl.append(submit);
+}
+
+function movePuzzleItem(index, direction) {
+  const target = index + direction;
+  if (target < 0 || target >= game.orderedItems.length || game.answered) return;
+  [game.orderedItems[index], game.orderedItems[target]] =
+    [game.orderedItems[target], game.orderedItems[index]];
+  renderSequencePuzzle();
+}
+
+async function submitPuzzleAnswer() {
+  if (game.answered) return;
+  game.answered = true;
+  document.querySelectorAll(".puzzle-controls button, .puzzle-submit").forEach((button) => { button.disabled = true; });
+  try {
+    const result = await api(`/api/sessions/${game.sessionId}/answers`, {
+      method: "POST",
+      body: JSON.stringify({ question_id: game.question.id, ordered_items: game.orderedItems }),
+    });
+    const solution = result.correct_sequence?.join(" ← ");
+    setGameMessage(result.correct
+      ? `عالی بود! ترتیب را درست پیدا کردی و ${result.xp_awarded} XP گرفتی. ${result.explanation || ""}`
+      : `ترتیب درست: ${solution || "—"}. ${result.explanation || ""}`);
+    game.count += 1;
+    document.getElementById("game-next").textContent = "چالش بعدی";
+    document.getElementById("game-next").hidden = false;
+    await refreshPlayer();
+  } catch (error) {
+    game.answered = false;
+    document.querySelectorAll(".puzzle-controls button, .puzzle-submit").forEach((button) => { button.disabled = false; });
+    setGameMessage(error.message);
+  }
+}
+
 async function loadQuestion() {
   game.answered = false;
   setGameMessage("");
@@ -188,8 +261,14 @@ async function loadQuestion() {
     const result = await api(`/api/sessions/${game.sessionId}/questions`);
     if (result.finished || !result.question) return finishGame();
     game.question = result.question;
-    document.getElementById("game-progress").textContent = `پرسش ${(game.count + 1).toLocaleString("fa-IR")}`;
+    document.getElementById("game-progress").textContent =
+      `${game.question.challenge_type === "sequence" ? "معمای" : "پرسش"} ${(game.count + 1).toLocaleString("fa-IR")}`;
     document.getElementById("game-question").textContent = game.question.prompt;
+    if (game.question.challenge_type === "sequence") {
+      game.orderedItems = [...game.question.puzzle_items];
+      renderSequencePuzzle();
+      return;
+    }
     game.question.options.forEach((option, index) => {
       const button = document.createElement("button");
       button.type = "button";
