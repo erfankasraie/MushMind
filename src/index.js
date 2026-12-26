@@ -186,9 +186,12 @@ async function handleApi(request, env, url) {
     });
   }
 
-  const claimMatch = url.pathname.match(/^\\/api\\/quests\\/([a-z0-9_-]+)\\/claim$/i);
-  if (request.method === "POST" && claimMatch) {
-    const questId = claimMatch[1];
+  const claimPrefix = "/api/quests/";
+  const claimMatch = request.method === "POST" && url.pathname.startsWith(claimPrefix) && url.pathname.endsWith("/claim")
+    ? url.pathname.slice(claimPrefix.length, -"/claim".length)
+    : null;
+  if (claimMatch && /^[a-z0-9_-]+$/i.test(claimMatch)) {
+    const questId = claimMatch;
     const quest = await env.DB.prepare(`
       SELECT d.id, d.target, d.reward_xp, d.reward_coins, p.progress, p.claimed_at
       FROM daily_quest_definitions d
