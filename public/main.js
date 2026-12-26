@@ -1,23 +1,22 @@
 const levels = [...document.querySelectorAll(".level")];
-const footer = document.querySelector(".footer");
+const footer = document.getElementById("footer");
 const modal = document.querySelector(".notice-back");
 
-const active = new IntersectionObserver(
+const activeObserver = new IntersectionObserver(
   (entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      levels.forEach((node) => node.classList.remove("is-active"));
-      entry.target.classList.add("is-active");
-    }
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      levels.forEach((level) => level.classList.remove("active"));
+      entry.target.classList.add("active");
+    });
   },
   { threshold: 0.58 },
 );
-levels.forEach((node) => active.observe(node));
+levels.forEach((level) => activeObserver.observe(level));
 
-new IntersectionObserver(
-  ([entry]) => footer.classList.toggle("is-hidden", !entry.isIntersecting),
-  { threshold: 0.35 },
-).observe(document.querySelector(".hero"));
+const updateFooter = () => footer.classList.toggle("hidden", window.scrollY > 120);
+window.addEventListener("scroll", updateFooter, { passive: true });
+updateFooter();
 
 document.addEventListener("click", (event) => {
   const trigger = event.target.closest("[data-notice]");
@@ -29,8 +28,7 @@ document.addEventListener("click", (event) => {
   }
 });
 
-// Telegram Mini App: the SDK is loaded only when opened inside Telegram,
-// so a blocked telegram.org never slows down the normal website.
+// Telegram Mini App support is loaded only inside Telegram.
 if (location.hash.includes("tgWebApp")) {
   const sdk = document.createElement("script");
   sdk.src = "https://telegram.org/js/telegram-web-app.js";
@@ -39,10 +37,9 @@ if (location.hash.includes("tgWebApp")) {
     tg.ready();
     tg.expand();
     if (tg.isVersionAtLeast("6.1")) {
-      tg.setHeaderColor("#14372e");
-      tg.setBackgroundColor("#14372e");
+      tg.setHeaderColor("#193f32");
+      tg.setBackgroundColor("#193f32");
     }
-    // Keeps a downward scroll from closing the app.
     if (tg.isVersionAtLeast("7.7")) tg.disableVerticalSwipes();
   };
   document.head.append(sdk);
