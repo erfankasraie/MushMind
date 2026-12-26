@@ -20,6 +20,7 @@ npm install
 cp .dev.vars.example .dev.vars
 npm run db:local
 npm run dev
+npm run check
 ```
 
 برای اجرای صرفاً رابط استاتیک: `python -m http.server 8000 -d public`. قابلیت‌های حساب و بازی در حالت استاتیک بدون Worker فعال نیستند.
