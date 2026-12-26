@@ -1,0 +1,4 @@
+# Local-only values. Never commit real bot credentials.
+BOT_TOKEN=replace-with-local-bot-token
+TELEGRAM_WEBHOOK_SECRET=replace-with-a-random-secret-at-least-32-characters
+MINI_APP_URL=https://mush.chetap.ir
