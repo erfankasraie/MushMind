@@ -232,7 +232,7 @@ async function handleApi(request, env, url) {
       const updated = await env.DB.prepare(
         "SELECT score FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(sessionId, player.id).first();
-      return json({ correct, points_awarded: points, coins_awarded: coins, score: updated.score, explanation: question.explanation || null });
+      return json({ correct, correct_option: question.correct_option, points_awarded: points, coins_awarded: coins, score: updated.score, explanation: question.explanation || null });
     }
 
     if (request.method === "POST" && action === "complete") {
