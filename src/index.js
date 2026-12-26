@@ -302,8 +302,10 @@ async function handleApi(request, env, url) {
           WHERE q.category_id = ? AND q.is_active = 1 AND q.difficulty IN (${placeholders})
             AND NOT EXISTS (SELECT 1 FROM session_questions sq WHERE sq.session_id = ? AND sq.question_id = q.id)
             AND NOT EXISTS (
-              SELECT 1 FROM answers a JOIN game_sessions gs ON gs.id = a.session_id
-              WHERE gs.player_id = ? AND a.question_id = q.id AND gs.started_at >= datetime('now', '-7 days')
+              SELECT 1 FROM session_questions recent
+              JOIN game_sessions gs ON gs.id = recent.session_id
+              WHERE gs.player_id = ? AND recent.question_id = q.id
+                AND gs.started_at >= datetime('now', '-7 days')
             )
           ORDER BY RANDOM() LIMIT 1
         `).bind(session.category_id, ...difficulties, sessionId, player.id).first();
@@ -445,6 +447,10 @@ async function handleApi(request, env, url) {
 
     if (request.method === "POST" && action === "complete") {
       if (session.status === "active") {
+        const answeredCount = await env.DB.prepare("SELECT COUNT(*) AS count FROM answers WHERE session_id = ?").bind(sessionId).first();
+        if (Number(answeredCount?.count || 0) < Number(session.question_limit || 5)) {
+          return json({ error: "session_incomplete" }, 409);
+        }
         const completedAt = new Date().toISOString();
         const completion = await env.DB.prepare(
           "UPDATE game_sessions SET status = 'completed', completed_at = ? WHERE id = ? AND player_id = ? AND status = 'active'"
