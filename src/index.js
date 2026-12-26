@@ -36,7 +36,7 @@ async function verifyTelegramInitData(initData, botToken) {
 
   const entries = [...params.entries()]
     .filter(([key]) => key !== "hash")
-    .sort(([a], [b]) => a.localeCompare(b));
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const dataCheckString = entries.map(([key, value]) => `${key}=${value}`).join("\n");
   const secretKey = await hmac(encoder.encode("WebAppData"), botToken);
   const calculatedHash = hex(await hmac(secretKey, dataCheckString));
