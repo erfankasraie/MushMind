@@ -389,3 +389,114 @@ button.fitem:hover { background: #38534512; }
   .game-panel h2 { font-size: 22px; }
   .game-question { font-size: 15px; }
 }
+
+
+/* v0.2 player progression and daily quests */
+.player-dashboard {
+  position: relative;
+  z-index: 2;
+  padding: 34px 18px 54px;
+  background: linear-gradient(180deg, #102e27, #173b30);
+}
+.dashboard-inner {
+  width: min(1050px, 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(230px, .8fr) minmax(0, 1.2fr);
+  gap: 18px;
+}
+.progress-card, .daily-card {
+  border: 1px solid #ffffff24;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #ffffff17, #ffffff09);
+  box-shadow: 0 18px 48px #071d1660;
+  padding: 22px;
+}
+.player-level-row, .section-heading, .wallet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.muted-label { display: block; color: #b9d1bd; font-size: 12px; }
+.player-level-row strong { display: block; margin-top: 3px; font-size: 34px; color: var(--color-gold); }
+.xp-total { font-weight: 900; color: white; font-size: 19px; }
+.xp-total small { color: #c8d8ca; font-size: 11px; }
+.xp-track { height: 10px; overflow: hidden; border-radius: 20px; margin-top: 18px; background: #071d1688; }
+.xp-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #e8c66f, #f8e6a8); transition: width .45s ease; }
+.xp-caption { color: #c5d8c8; font-size: 11px; margin: 9px 0 18px; }
+.wallet-row { border-top: 1px solid #ffffff20; padding-top: 14px; color: #dce9dc; font-size: 12px; }
+.wallet-row b { color: var(--color-gold); margin-right: 4px; }
+.section-heading h2 { margin: 3px 0 0; font-size: 21px; }
+.quest-reset { border: 1px solid #f4d58c55; border-radius: 20px; padding: 5px 11px; color: var(--color-gold); font-size: 11px; }
+.quest-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.quest-item { min-width: 0; padding: 13px; border-radius: 15px; background: #071d164d; border: 1px solid #ffffff18; }
+.quest-item h3 { margin: 0 0 6px; font-size: 13px; }
+.quest-item p { min-height: 34px; margin: 0; color: #c5d8c8; font-size: 11px; line-height: 1.7; }
+.quest-progress-row { display: flex; justify-content: space-between; gap: 6px; margin: 10px 0 7px; color: #dce9dc; font-size: 10px; }
+.quest-track { height: 5px; background: #ffffff20; border-radius: 10px; overflow: hidden; }
+.quest-track span { display: block; height: 100%; background: #78d69a; border-radius: inherit; }
+.quest-reward { color: var(--color-gold); font-size: 10px; margin-top: 9px; }
+.quest-claim { width: 100%; margin-top: 10px; padding: 8px; border-radius: 10px; background: #e33f43; color: white; font-size: 11px; font-weight: 900; }
+.quest-claim:disabled { background: #ffffff20; color: #c5d8c8; cursor: default; }
+.empty-quests { grid-column: 1 / -1; color: #c5d8c8; font-size: 12px; text-align: center; }
+@media (max-width: 760px) {
+  .player-dashboard { padding: 22px 14px 36px; }
+  .dashboard-inner { grid-template-columns: 1fr; }
+  .progress-card, .daily-card { padding: 17px; }
+  .quest-list { grid-template-columns: 1fr; }
+  .quest-item { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; }
+  .quest-item p, .quest-progress-row, .quest-track, .quest-reward { grid-column: 1 / -1; }
+  .quest-item h3 { align-self: center; }
+  .quest-claim { width: auto; min-width: 86px; margin: 0; grid-column: 2; grid-row: 1; }
+}
+
+
+/* Sequence puzzle interaction */
+.puzzle-hint { color: #c5d8c8; font-size: 12px; line-height: 1.8; margin: 0 0 8px; }
+.puzzle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding: 9px 12px;
+  border: 1px solid #ffffff35;
+  border-radius: 13px;
+  background: #ffffff12;
+}
+.puzzle-item-label { flex: 1; font-size: 13px; line-height: 1.7; }
+.puzzle-controls { display: flex; gap: 6px; }
+.puzzle-controls button {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: #ffffff20;
+  color: white;
+  font-size: 19px;
+  font-weight: 900;
+}
+.puzzle-controls button:disabled { opacity: .3; cursor: default; }
+.puzzle-submit { width: 100%; margin-top: 12px; }
+
+
+.achievement-section { margin-top: 22px; padding-top: 18px; border-top: 1px solid #ffffff20; }
+.achievement-section .section-heading h3 { margin: 0; font-size: 15px; }
+.achievement-list { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 12px; }
+.achievement-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: 1 1 180px;
+  padding: 10px;
+  border-radius: 13px;
+  background: #071d1640;
+  border: 1px solid #ffffff15;
+  opacity: .58;
+}
+.achievement-item.unlocked { opacity: 1; border-color: #f4d58c50; background: #f4d58c0d; }
+.achievement-icon { display: grid; place-items: center; flex: 0 0 34px; width: 34px; height: 34px; border-radius: 10px; background: #ffffff16; font-size: 18px; }
+.achievement-item strong, .achievement-item small { display: block; }
+.achievement-item strong { font-size: 11px; color: #fff8e9; }
+.achievement-item small { margin-top: 3px; color: #c5d8c8; font-size: 9px; line-height: 1.5; }

@@ -3,7 +3,7 @@ const footer = document.getElementById("footer");
 const notice = document.querySelector(".notice-back");
 const gameBack = document.getElementById("game-back");
 const tg = window.Telegram?.WebApp;
-const game = { sessionId: null, question: null, answered: false, finished: false, count: 0 };
+const game = { sessionId: null, question: null, answered: false, finished: false, count: 0, orderedItems: [] };
 
 const showNotice = (message) => {
   notice.querySelector("p").textContent = message;
@@ -45,23 +45,142 @@ async function api(path, options = {}) {
       category_has_no_questions: "برای این مرحله هنوز سؤالی ثبت نشده است.",
       question_already_answered: "این سؤال قبلاً پاسخ داده شده است.",
       telegram_auth_required: "اعتبار ورود تلگرام منقضی شده؛ مینی‌اپ را دوباره باز کن.",
+      quest_not_completed: "این مأموریت هنوز کامل نشده است.",
+      quest_already_claimed: "پاداش این مأموریت قبلاً دریافت شده است.",
+      quest_not_found: "این مأموریت دیگر در دسترس نیست.",
     };
     throw new Error(messages[payload.error] || "ارتباط با سرور ناموفق بود. دوباره تلاش کن.");
   }
   return payload;
 }
 
-async function refreshPlayer() {
-  if (!tg?.initData) return;
-  try {
-    const { player } = await api("/api/me");
-    document.getElementById("player-points").textContent = player.points.toLocaleString("fa-IR");
-    document.getElementById("player-coins").textContent = player.coins.toLocaleString("fa-IR");
-  } catch (error) {
-    showNotice(error.message);
+function renderDailyQuests(quests = []) {
+  const list = document.getElementById("daily-quest-list");
+  list.replaceChildren();
+  if (!quests.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-quests";
+    empty.textContent = "فعلاً مأموریتی در دسترس نیست.";
+    list.append(empty);
+    return;
   }
+
+  quests.forEach((quest) => {
+    const item = document.createElement("article");
+    item.className = "quest-item";
+    const title = document.createElement("h3");
+    title.textContent = quest.title_fa;
+    const description = document.createElement("p");
+    description.textContent = quest.description_fa;
+    const progressRow = document.createElement("div");
+    progressRow.className = "quest-progress-row";
+    const progressText = document.createElement("span");
+    progressText.textContent = `${Math.min(quest.progress, quest.target)} از ${quest.target}`;
+    const percent = Math.min(100, Math.round((quest.progress / quest.target) * 100));
+    const percentText = document.createElement("span");
+    percentText.textContent = `${percent}٪`;
+    progressRow.append(progressText, percentText);
+    const track = document.createElement("div");
+    track.className = "quest-track";
+    const fill = document.createElement("span");
+    fill.style.width = `${percent}%`;
+    track.append(fill);
+    const reward = document.createElement("div");
+    reward.className = "quest-reward";
+    reward.textContent = `پاداش: ${quest.reward_xp} XP · ${quest.reward_coins} سکه`;
+    const claim = document.createElement("button");
+    claim.type = "button";
+    claim.className = "quest-claim";
+    claim.dataset.claimQuest = quest.id;
+    if (quest.claimed_at) {
+      claim.textContent = "دریافت شد";
+      claim.disabled = true;
+    } else if (quest.progress >= quest.target) {
+      claim.textContent = "دریافت پاداش";
+    } else {
+      claim.textContent = "ادامه بده";
+      claim.disabled = true;
+    }
+    item.append(title, claim, description, progressRow, track, reward);
+    list.append(item);
+  });
 }
 
+function renderAchievements(achievements = []) {
+  const list = document.getElementById("achievement-list");
+  const count = document.getElementById("achievement-count");
+  list.replaceChildren();
+  const unlocked = achievements.filter((item) => Number(item.unlocked) === 1).length;
+  count.textContent = `${unlocked.toLocaleString("fa-IR")} از ${achievements.length.toLocaleString("fa-IR")}`;
+  if (!achievements.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-quests";
+    empty.textContent = "هنوز نشانی تعریف نشده است.";
+    list.append(empty);
+    return;
+  }
+  achievements.forEach((achievement) => {
+    const item = document.createElement("div");
+    item.className = `achievement-item${Number(achievement.unlocked) === 1 ? " unlocked" : ""}`;
+    const icon = document.createElement("span");
+    icon.className = "achievement-icon";
+    icon.textContent = Number(achievement.unlocked) === 1 ? achievement.icon : "🔒";
+    const copy = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = achievement.title_fa;
+    const description = document.createElement("small");
+    description.textContent = achievement.description_fa;
+    copy.append(title, description);
+    item.append(icon, copy);
+    list.append(item);
+  });
+}
+
+async function refreshPlayer({ retries = 1 } = {}) {
+  const pointsEl = document.getElementById("player-points");
+  const coinsEl = document.getElementById("player-coins");
+  const levelEl = document.getElementById("player-level");
+  const xpEl = document.getElementById("player-xp");
+  const fill = document.getElementById("xp-progress-fill");
+  const track = document.getElementById("xp-progress");
+  const caption = document.getElementById("xp-caption");
+  if (!tg?.initData) {
+    [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "—"; });
+    renderDailyQuests();
+    renderAchievements();
+    return false;
+  }
+
+  [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "…"; });
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      const { player, daily_quests: quests, achievements } = await api("/api/me");
+      const progression = player.progression;
+      pointsEl.textContent = Number(player.points).toLocaleString("fa-IR");
+      coinsEl.textContent = Number(player.coins).toLocaleString("fa-IR");
+      levelEl.textContent = Number(progression.level).toLocaleString("fa-IR");
+      xpEl.textContent = Number(progression.xp).toLocaleString("fa-IR");
+      const percent = Math.min(100, Math.round((progression.progress_xp / progression.required_xp) * 100));
+      fill.style.width = `${percent}%`;
+      track.setAttribute("aria-valuenow", String(percent));
+      caption.textContent = `${progression.progress_xp.toLocaleString("fa-IR")} از ${progression.required_xp.toLocaleString("fa-IR")} XP تا سطح بعدی`;
+      renderDailyQuests(quests);
+      renderAchievements(achievements);
+      return true;
+    } catch (error) {
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        continue;
+      }
+      [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "—"; });
+      caption.textContent = "اطلاعات پیشرفت در دسترس نیست؛ دوباره تلاش کن.";
+      renderDailyQuests();
+      renderAchievements();
+      showNotice(error.message);
+    }
+  }
+  return false;
+}
 function setGameMessage(message) {
   document.getElementById("game-feedback").textContent = message || "";
 }
@@ -97,6 +216,79 @@ async function startGame(slug) {
   }
 }
 
+function renderSequencePuzzle() {
+  const optionsEl = document.getElementById("game-options");
+  optionsEl.replaceChildren();
+  const hint = document.createElement("p");
+  hint.className = "puzzle-hint";
+  hint.textContent = "با دکمه‌های بالا و پایین، مراحل را به ترتیب درست بچین.";
+  optionsEl.append(hint);
+
+  game.orderedItems.forEach((item, index) => {
+    const row = document.createElement("div");
+    row.className = "puzzle-row";
+    const label = document.createElement("span");
+    label.className = "puzzle-item-label";
+    label.textContent = `${index + 1}. ${item}`;
+    const controls = document.createElement("div");
+    controls.className = "puzzle-controls";
+    const up = document.createElement("button");
+    up.type = "button";
+    up.textContent = "↑";
+    up.setAttribute("aria-label", "انتقال به بالا");
+    up.disabled = index === 0;
+    up.addEventListener("click", () => movePuzzleItem(index, -1));
+    const down = document.createElement("button");
+    down.type = "button";
+    down.textContent = "↓";
+    down.setAttribute("aria-label", "انتقال به پایین");
+    down.disabled = index === game.orderedItems.length - 1;
+    down.addEventListener("click", () => movePuzzleItem(index, 1));
+    controls.append(up, down);
+    row.append(label, controls);
+    optionsEl.append(row);
+  });
+
+  const submit = document.createElement("button");
+  submit.type = "button";
+  submit.className = "start puzzle-submit";
+  submit.textContent = "ثبت ترتیب";
+  submit.addEventListener("click", submitPuzzleAnswer);
+  optionsEl.append(submit);
+}
+
+function movePuzzleItem(index, direction) {
+  const target = index + direction;
+  if (target < 0 || target >= game.orderedItems.length || game.answered) return;
+  [game.orderedItems[index], game.orderedItems[target]] =
+    [game.orderedItems[target], game.orderedItems[index]];
+  renderSequencePuzzle();
+}
+
+async function submitPuzzleAnswer() {
+  if (game.answered) return;
+  game.answered = true;
+  document.querySelectorAll(".puzzle-controls button, .puzzle-submit").forEach((button) => { button.disabled = true; });
+  try {
+    const result = await api(`/api/sessions/${game.sessionId}/answers`, {
+      method: "POST",
+      body: JSON.stringify({ question_id: game.question.id, ordered_items: game.orderedItems }),
+    });
+    const solution = result.correct_sequence?.join(" ← ");
+    setGameMessage(result.correct
+      ? `عالی بود! ترتیب را درست پیدا کردی و ${result.xp_awarded} XP گرفتی. ${result.explanation || ""}`
+      : `ترتیب درست: ${solution || "—"}. ${result.explanation || ""}`);
+    game.count += 1;
+    document.getElementById("game-next").textContent = "چالش بعدی";
+    document.getElementById("game-next").hidden = false;
+    await refreshPlayer();
+  } catch (error) {
+    game.answered = false;
+    document.querySelectorAll(".puzzle-controls button, .puzzle-submit").forEach((button) => { button.disabled = false; });
+    setGameMessage(error.message);
+  }
+}
+
 async function loadQuestion() {
   game.answered = false;
   setGameMessage("");
@@ -107,8 +299,14 @@ async function loadQuestion() {
     const result = await api(`/api/sessions/${game.sessionId}/questions`);
     if (result.finished || !result.question) return finishGame();
     game.question = result.question;
-    document.getElementById("game-progress").textContent = `پرسش ${(game.count + 1).toLocaleString("fa-IR")}`;
+    document.getElementById("game-progress").textContent =
+      `${game.question.challenge_type === "sequence" ? "معمای" : "پرسش"} ${(game.count + 1).toLocaleString("fa-IR")}`;
     document.getElementById("game-question").textContent = game.question.prompt;
+    if (game.question.challenge_type === "sequence") {
+      game.orderedItems = [...game.question.puzzle_items];
+      renderSequencePuzzle();
+      return;
+    }
     game.question.options.forEach((option, index) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -165,6 +363,22 @@ async function finishGame() {
     setGameMessage(error.message);
   }
 }
+
+document.getElementById("daily-quest-list").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-claim-quest]");
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "در حال دریافت…";
+  try {
+    const result = await api(`/api/quests/${encodeURIComponent(button.dataset.claimQuest)}/claim`, { method: "POST" });
+    showNotice(`پاداش دریافت شد: ${result.rewards.xp} XP و ${result.rewards.coins} سکه 🍄`);
+    await refreshPlayer();
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "دریافت پاداش";
+    showNotice(error.message);
+  }
+});
 
 document.querySelectorAll("[data-category]").forEach((button) => {
   button.addEventListener("click", () => startGame(button.dataset.category));
