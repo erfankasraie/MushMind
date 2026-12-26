@@ -106,6 +106,36 @@ function renderDailyQuests(quests = []) {
   });
 }
 
+function renderAchievements(achievements = []) {
+  const list = document.getElementById("achievement-list");
+  const count = document.getElementById("achievement-count");
+  list.replaceChildren();
+  const unlocked = achievements.filter((item) => Number(item.unlocked) === 1).length;
+  count.textContent = `${unlocked.toLocaleString("fa-IR")} از ${achievements.length.toLocaleString("fa-IR")}`;
+  if (!achievements.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-quests";
+    empty.textContent = "هنوز نشانی تعریف نشده است.";
+    list.append(empty);
+    return;
+  }
+  achievements.forEach((achievement) => {
+    const item = document.createElement("div");
+    item.className = `achievement-item${Number(achievement.unlocked) === 1 ? " unlocked" : ""}`;
+    const icon = document.createElement("span");
+    icon.className = "achievement-icon";
+    icon.textContent = Number(achievement.unlocked) === 1 ? achievement.icon : "🔒";
+    const copy = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = achievement.title_fa;
+    const description = document.createElement("small");
+    description.textContent = achievement.description_fa;
+    copy.append(title, description);
+    item.append(icon, copy);
+    list.append(item);
+  });
+}
+
 async function refreshPlayer() {
   const pointsEl = document.getElementById("player-points");
   const coinsEl = document.getElementById("player-coins");
@@ -117,12 +147,13 @@ async function refreshPlayer() {
   if (!tg?.initData) {
     [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "—"; });
     renderDailyQuests();
+    renderAchievements();
     return false;
   }
 
   [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "…"; });
   try {
-    const { player, daily_quests: quests } = await api("/api/me");
+    const { player, daily_quests: quests, achievements } = await api("/api/me");
     const progression = player.progression;
     pointsEl.textContent = Number(player.points).toLocaleString("fa-IR");
     coinsEl.textContent = Number(player.coins).toLocaleString("fa-IR");
@@ -133,11 +164,13 @@ async function refreshPlayer() {
     track.setAttribute("aria-valuenow", String(percent));
     caption.textContent = `${progression.progress_xp.toLocaleString("fa-IR")} از ${progression.required_xp.toLocaleString("fa-IR")} XP تا سطح بعدی`;
     renderDailyQuests(quests);
+    renderAchievements(achievements);
     return true;
   } catch (error) {
     [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "—"; });
     caption.textContent = "اطلاعات پیشرفت در دسترس نیست؛ دوباره تلاش کن.";
     renderDailyQuests();
+    renderAchievements();
     showNotice(error.message);
     return false;
   }
