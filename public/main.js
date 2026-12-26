@@ -221,9 +221,23 @@ function closeGame() {
 }
 
 async function startGame(slug) {
+  if (game.loading) return;
+  game.loading = true;
+  game.finished = false;
+  game.answered = false;
+  openGame();
+  document.getElementById("game-title").textContent = "آماده‌سازی آزمون";
+  document.getElementById("game-progress").textContent = "در حال شروع";
+  document.getElementById("game-timer").textContent = "—";
+  document.getElementById("game-question").textContent = "در حال آماده‌سازی مسیر و انتخاب پرسش‌ها…";
+  document.getElementById("game-options").replaceChildren();
+  setGameMessage("");
   try {
     if (!tg?.initData) throw new Error("برای شروع بازی، ابتدا از طریق بات تلگرام وارد MushMind شو.");
-    const categories = await fetch("/api/categories").then((r) => r.json());
+    const categories = await fetch("/api/categories", { cache: "no-store" }).then((response) => {
+      if (!response.ok) throw new Error("دریافت مرحله‌ها ناموفق بود.");
+      return response.json();
+    });
     const category = categories.categories?.find((item) => item.slug === slug);
     if (!category) throw new Error("این مرحله در حال حاضر فعال نیست.");
     const { session } = await api("/api/sessions", {
@@ -233,15 +247,17 @@ async function startGame(slug) {
     game.count = 0;
     game.questionLimit = session.question_limit;
     game.finished = false;
-    game.loading = false;
     document.getElementById("game-title").textContent = category.title_fa;
-    openGame();
     await loadQuestion();
   } catch (error) {
-    showNotice(error.message);
+    game.loading = false;
+    document.getElementById("game-question").textContent = "شروع آزمون ناموفق بود.";
+    setGameMessage(error.message);
+    const next = document.getElementById("game-next");
+    next.textContent = "بستن";
+    next.hidden = false;
   }
 }
-
 function renderSequencePuzzle() {
   const optionsEl = document.getElementById("game-options");
   optionsEl.replaceChildren();
