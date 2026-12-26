@@ -1,6 +1,6 @@
 import { getLevelProgress, utcDateKey, XP_REWARDS } from "./progression.js";
 import { evaluateSequenceAnswer } from "./puzzles.js";
-import { getQuizConfig } from "./quiz.js";
+import { getQuizConfig, shuffleOptionOrder, reorderOptions, getOriginalOptionIndex, getDisplayedOptionIndex } from "./quiz.js";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -279,7 +279,7 @@ async function handleApi(request, env, url) {
       }
       let assignment = await env.DB.prepare(`
         SELECT q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json,
-          sq.question_number, sq.deadline_at
+          sq.question_number, sq.deadline_at, sq.options_order_json
         FROM session_questions sq JOIN questions q ON q.id = sq.question_id
         LEFT JOIN answers a ON a.session_id = sq.session_id AND a.question_id = sq.question_id
         WHERE sq.session_id = ? AND a.id IS NULL
@@ -331,11 +331,19 @@ async function handleApi(request, env, url) {
         const questionNumber = Number(answered?.count || 0) + 1;
         const assignedAt = now.toISOString();
         const deadlineAt = new Date(now.getTime() + Number(session.time_limit_seconds || 20) * 1000).toISOString();
+        let optionOrder = [0, 1, 2, 3];
+        if ((question.challenge_type || "quiz") !== "sequence") {
+          let originalOptions;
+          try { originalOptions = JSON.parse(question.options_json); } catch { return json({ error: "invalid_question_data" }, 500); }
+          if (!Array.isArray(originalOptions) || originalOptions.length !== 4) return json({ error: "invalid_question_data" }, 500);
+          optionOrder = shuffleOptionOrder(originalOptions.length);
+        }
+        const optionOrderJson = JSON.stringify(optionOrder);
         await env.DB.prepare(`
-          INSERT INTO session_questions (session_id, question_id, question_number, assigned_at, deadline_at)
-          VALUES (?, ?, ?, ?, ?)
-        `).bind(sessionId, question.id, questionNumber, assignedAt, deadlineAt).run();
-        assignment = { ...question, question_number: questionNumber, deadline_at: deadlineAt };
+          INSERT INTO session_questions (session_id, question_id, question_number, assigned_at, deadline_at, options_order_json)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `).bind(sessionId, question.id, questionNumber, assignedAt, deadlineAt, optionOrderJson).run();
+        assignment = { ...question, question_number: questionNumber, deadline_at: deadlineAt, options_order_json: optionOrderJson };
       }
       const challengeType = assignment.challenge_type || "quiz";
       if (challengeType === "sequence") {
@@ -349,8 +357,14 @@ async function handleApi(request, env, url) {
           question_number: assignment.question_number, question_limit: session.question_limit, deadline_at: assignment.deadline_at });
       }
       let options;
-      try { options = JSON.parse(assignment.options_json); } catch { return json({ error: "invalid_question_data" }, 500); }
-      return json({ question: { id: assignment.id, prompt: assignment.prompt, challenge_type: "quiz", options, difficulty: assignment.difficulty },
+      let optionOrder;
+      try {
+        options = JSON.parse(assignment.options_json);
+        optionOrder = JSON.parse(assignment.options_order_json || "[0,1,2,3]");
+      } catch { return json({ error: "invalid_question_data" }, 500); }
+      const shuffledOptions = reorderOptions(options, optionOrder);
+      if (!shuffledOptions) return json({ error: "invalid_question_data" }, 500);
+      return json({ question: { id: assignment.id, prompt: assignment.prompt, challenge_type: "quiz", options: shuffledOptions, difficulty: assignment.difficulty },
         question_number: assignment.question_number, question_limit: session.question_limit, deadline_at: assignment.deadline_at });
     }
 
@@ -360,7 +374,7 @@ async function handleApi(request, env, url) {
       try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
       const questionId = typeof body.question_id === "string" ? body.question_id : "";
       if (!questionId) return json({ error: "invalid_answer" }, 400);
-      const assignment = await env.DB.prepare("SELECT deadline_at FROM session_questions WHERE session_id = ? AND question_id = ?").bind(sessionId, questionId).first();
+      const assignment = await env.DB.prepare("SELECT deadline_at, options_order_json FROM session_questions WHERE session_id = ? AND question_id = ?").bind(sessionId, questionId).first();
       if (!assignment) return json({ error: "question_not_assigned" }, 409);
       const timedOut = body.timed_out === true || Date.now() >= Date.parse(assignment.deadline_at);
       const question = await env.DB.prepare(
@@ -372,6 +386,7 @@ async function handleApi(request, env, url) {
       let answerPayload = null;
       let correct = false;
       let correctSequence = null;
+      let displayedCorrectOption = null;
       if (timedOut) {
         correct = false;
       } else if (question.challenge_type === "sequence") {
@@ -389,10 +404,16 @@ async function handleApi(request, env, url) {
         answerPayload = JSON.stringify(body.ordered_items);
         correctSequence = correctOrder.map((index) => puzzleItems[index]);
       } else {
-        selected = body.selected_option;
-        if (!Number.isInteger(selected) || selected < 0 || selected > 3) {
-          return json({ error: "invalid_answer" }, 400);
+        let optionOrder;
+        try { optionOrder = JSON.parse(assignment.options_order_json || "[0,1,2,3]"); }
+        catch { return json({ error: "invalid_question_data" }, 500); }
+        if (!Array.isArray(optionOrder) || optionOrder.length !== 4 ||
+            new Set(optionOrder).size !== 4 || optionOrder.some((index) => !Number.isInteger(index) || index < 0 || index > 3)) {
+          return json({ error: "invalid_question_data" }, 500);
         }
+        selected = getOriginalOptionIndex(body.selected_option, optionOrder);
+        if (selected === null) return json({ error: "invalid_answer" }, 400);
+        displayedCorrectOption = getDisplayedOptionIndex(question.correct_option, optionOrder);
         correct = selected === question.correct_option;
       }
       const answerId = crypto.randomUUID();
@@ -442,7 +463,7 @@ async function handleApi(request, env, url) {
       const updated = await env.DB.prepare(
         "SELECT score FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(sessionId, player.id).first();
-      return json({ correct, timed_out: timedOut, challenge_type: question.challenge_type || "quiz", correct_option: question.challenge_type === "sequence" ? null : question.correct_option, correct_sequence: correctSequence, points_awarded: points, coins_awarded: coins, xp_awarded: xp, score: updated.score, explanation: question.explanation || null });
+      return json({ correct, timed_out: timedOut, challenge_type: question.challenge_type || "quiz", correct_option: question.challenge_type === "sequence" ? null : displayedCorrectOption, correct_sequence: correctSequence, points_awarded: points, coins_awarded: coins, xp_awarded: xp, score: updated.score, explanation: question.explanation || null });
     }
 
     if (request.method === "POST" && action === "complete") {
