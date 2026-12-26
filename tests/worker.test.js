@@ -23,7 +23,7 @@ async function makeInitData({ authDate = Math.floor(Date.now() / 1000), user = {
     user: JSON.stringify(user),
   });
   const checkString = [...params.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([key, value]) => `${key}=${value}`)
     .join("\n");
   const secretKey = await sign(encoder.encode("WebAppData"), botToken);
@@ -44,9 +44,9 @@ test("rejects initData signed with a different bot token", async () => {
 });
 
 test("rejects tampered initData", async () => {
-  const raw = new URL(await makeInitData(), "https://example.test");
-  raw.searchParams.set("user", JSON.stringify({ id: 987654321, first_name: "Tampered" }));
-  assert.equal(await verifyTelegramInitData(raw.searchParams.toString(), botToken), null);
+  const raw = new URLSearchParams(await makeInitData());
+  raw.set("user", JSON.stringify({ id: 987654321, first_name: "Tampered" }));
+  assert.equal(await verifyTelegramInitData(raw.toString(), botToken), null);
 });
 
 test("rejects expired Telegram initData", async () => {
