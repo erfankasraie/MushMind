@@ -215,20 +215,27 @@ async function handleApi(request, env, url) {
       if (!question) return json({ error: "question_not_found" }, 404);
       const correct = selected === question.correct_option;
       const answerId = crypto.randomUUID();
-      const inserted = await env.DB.prepare(`
-        INSERT OR IGNORE INTO answers (id, session_id, question_id, selected_option, is_correct)
-        SELECT ?, ?, ?, ?, ? WHERE EXISTS (
-          SELECT 1 FROM game_sessions WHERE id = ? AND player_id = ? AND status = 'active'
-        )
-      `).bind(answerId, sessionId, questionId, selected, correct ? 1 : 0, sessionId, player.id).run();
-      if (!inserted.meta?.changes) return json({ error: "question_already_answered" }, 409);
-
       const points = correct ? 10 : 0;
       const coins = correct ? 5 : 0;
-      await env.DB.batch([
-        env.DB.prepare("UPDATE game_sessions SET score = score + ? WHERE id = ? AND status = 'active'").bind(points, sessionId),
-        env.DB.prepare("UPDATE players SET points = points + ?, coins = coins + ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ?").bind(points, coins, player.id)
+      const results = await env.DB.batch([
+        env.DB.prepare(`
+          INSERT OR IGNORE INTO answers (id, session_id, question_id, selected_option, is_correct)
+          SELECT ?, ?, ?, ?, ? WHERE EXISTS (
+            SELECT 1 FROM game_sessions WHERE id = ? AND player_id = ? AND status = 'active'
+          )
+        `).bind(answerId, sessionId, questionId, selected, correct ? 1 : 0, sessionId, player.id),
+        env.DB.prepare(`
+          UPDATE game_sessions SET score = score + ?
+          WHERE id = ? AND status = 'active'
+            AND EXISTS (SELECT 1 FROM answers WHERE id = ?)
+        `).bind(points, sessionId, answerId),
+        env.DB.prepare(`
+          UPDATE players SET points = points + ?, coins = coins + ?,
+            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+          WHERE id = ? AND EXISTS (SELECT 1 FROM answers WHERE id = ?)
+        `).bind(points, coins, player.id, answerId),
       ]);
+      if (!results[0]?.meta?.changes) return json({ error: "question_already_answered" }, 409);
       const updated = await env.DB.prepare(
         "SELECT score FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(sessionId, player.id).first();
