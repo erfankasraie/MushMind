@@ -136,7 +136,7 @@ function renderAchievements(achievements = []) {
   });
 }
 
-async function refreshPlayer() {
+async function refreshPlayer({ retries = 1 } = {}) {
   const pointsEl = document.getElementById("player-points");
   const coinsEl = document.getElementById("player-coins");
   const levelEl = document.getElementById("player-level");
@@ -152,30 +152,35 @@ async function refreshPlayer() {
   }
 
   [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "…"; });
-  try {
-    const { player, daily_quests: quests, achievements } = await api("/api/me");
-    const progression = player.progression;
-    pointsEl.textContent = Number(player.points).toLocaleString("fa-IR");
-    coinsEl.textContent = Number(player.coins).toLocaleString("fa-IR");
-    levelEl.textContent = Number(progression.level).toLocaleString("fa-IR");
-    xpEl.textContent = Number(progression.xp).toLocaleString("fa-IR");
-    const percent = Math.min(100, Math.round((progression.progress_xp / progression.required_xp) * 100));
-    fill.style.width = `${percent}%`;
-    track.setAttribute("aria-valuenow", String(percent));
-    caption.textContent = `${progression.progress_xp.toLocaleString("fa-IR")} از ${progression.required_xp.toLocaleString("fa-IR")} XP تا سطح بعدی`;
-    renderDailyQuests(quests);
-    renderAchievements(achievements);
-    return true;
-  } catch (error) {
-    [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "—"; });
-    caption.textContent = "اطلاعات پیشرفت در دسترس نیست؛ دوباره تلاش کن.";
-    renderDailyQuests();
-    renderAchievements();
-    showNotice(error.message);
-    return false;
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      const { player, daily_quests: quests, achievements } = await api("/api/me");
+      const progression = player.progression;
+      pointsEl.textContent = Number(player.points).toLocaleString("fa-IR");
+      coinsEl.textContent = Number(player.coins).toLocaleString("fa-IR");
+      levelEl.textContent = Number(progression.level).toLocaleString("fa-IR");
+      xpEl.textContent = Number(progression.xp).toLocaleString("fa-IR");
+      const percent = Math.min(100, Math.round((progression.progress_xp / progression.required_xp) * 100));
+      fill.style.width = `${percent}%`;
+      track.setAttribute("aria-valuenow", String(percent));
+      caption.textContent = `${progression.progress_xp.toLocaleString("fa-IR")} از ${progression.required_xp.toLocaleString("fa-IR")} XP تا سطح بعدی`;
+      renderDailyQuests(quests);
+      renderAchievements(achievements);
+      return true;
+    } catch (error) {
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        continue;
+      }
+      [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "—"; });
+      caption.textContent = "اطلاعات پیشرفت در دسترس نیست؛ دوباره تلاش کن.";
+      renderDailyQuests();
+      renderAchievements();
+      showNotice(error.message);
+    }
   }
+  return false;
 }
-
 function setGameMessage(message) {
   document.getElementById("game-feedback").textContent = message || "";
 }
