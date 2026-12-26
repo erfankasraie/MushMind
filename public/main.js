@@ -51,15 +51,39 @@ async function api(path, options = {}) {
   return payload;
 }
 
-async function refreshPlayer() {
-  if (!tg?.initData) return;
-  try {
-    const { player } = await api("/api/me");
-    document.getElementById("player-points").textContent = player.points.toLocaleString("fa-IR");
-    document.getElementById("player-coins").textContent = player.coins.toLocaleString("fa-IR");
-  } catch (error) {
-    showNotice(error.message);
+async function refreshPlayer({ retries = 1 } = {}) {
+  const pointsEl = document.getElementById("player-points");
+  const coinsEl = document.getElementById("player-coins");
+  if (!tg?.initData) {
+    pointsEl.textContent = "—";
+    coinsEl.textContent = "—";
+    return false;
   }
+
+  pointsEl.textContent = "…";
+  coinsEl.textContent = "…";
+
+  for (let attempt = 0; attempt <= retries; attempt += 1) {
+    try {
+      const { player } = await api("/api/me");
+      pointsEl.textContent = Number(player.points).toLocaleString("fa-IR");
+      coinsEl.textContent = Number(player.coins).toLocaleString("fa-IR");
+      pointsEl.setAttribute("aria-label", "امتیاز");
+      coinsEl.setAttribute("aria-label", "سکه");
+      return true;
+    } catch (error) {
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        continue;
+      }
+      pointsEl.textContent = "—";
+      coinsEl.textContent = "—";
+      pointsEl.setAttribute("aria-label", "امتیاز در دسترس نیست");
+      coinsEl.setAttribute("aria-label", "سکه در دسترس نیست");
+      showNotice(error.message);
+    }
+  }
+  return false;
 }
 
 function setGameMessage(message) {
