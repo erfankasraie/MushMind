@@ -88,6 +88,7 @@ async function startGame(slug) {
     });
     game.sessionId = session.id;
     game.count = 0;
+    game.finished = false;
     document.getElementById("game-title").textContent = category.title_fa;
     openGame();
     await loadQuestion();
@@ -132,6 +133,7 @@ async function submitAnswer(selected, selectedButton) {
     });
     const buttons = [...document.querySelectorAll(".game-option")];
     selectedButton.classList.add(result.correct ? "correct" : "incorrect");
+    if (!result.correct) buttons[result.correct_option]?.classList.add("correct");
     setGameMessage(result.correct
       ? `آفرین! ۱۰ امتیاز و ۵ سکه گرفتی. ${result.explanation || ""}`
       : `این بار درست نبود. ${result.explanation || ""}`);
@@ -147,6 +149,7 @@ async function submitAnswer(selected, selectedButton) {
 }
 
 async function finishGame() {
+  game.finished = true;
   try {
     const { session } = await api(`/api/sessions/${game.sessionId}/complete`, { method: "POST" });
     document.getElementById("game-progress").textContent = "پایان بازی";
@@ -157,7 +160,6 @@ async function finishGame() {
     const next = document.getElementById("game-next");
     next.textContent = "بستن";
     next.hidden = false;
-    next.onclick = closeGame;
     await refreshPlayer();
   } catch (error) {
     setGameMessage(error.message);
@@ -174,8 +176,8 @@ document.getElementById("account-button").addEventListener("click", () => {
 });
 document.getElementById("game-close").addEventListener("click", closeGame);
 document.getElementById("game-next").addEventListener("click", () => {
-  document.getElementById("game-next").onclick = null;
-  if (game.sessionId && game.answered) loadQuestion();
+  if (game.finished) closeGame();
+  else if (game.sessionId && game.answered) loadQuestion();
   else closeGame();
 });
 gameBack.addEventListener("click", (event) => { if (event.target === gameBack) closeGame(); });
