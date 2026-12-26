@@ -3,7 +3,30 @@ const footer = document.getElementById("footer");
 const notice = document.querySelector(".notice-back");
 const gameBack = document.getElementById("game-back");
 const tg = window.Telegram?.WebApp;
-const game = { sessionId: null, question: null, answered: false, finished: false, count: 0, orderedItems: [] };
+const game = { sessionId: null, question: null, answered: false, finished: false, count: 0, questionLimit: 0, deadlineAt: 0, timerId: null, loading: false, orderedItems: [] };
+
+function stopQuestionTimer() {
+  if (game.timerId) clearInterval(game.timerId);
+  game.timerId = null;
+}
+
+function renderTimer() {
+  const timer = document.getElementById("game-timer");
+  const remaining = Math.max(0, Math.ceil((game.deadlineAt - Date.now()) / 1000));
+  timer.textContent = `⏱ ${remaining.toLocaleString("fa-IR")} ثانیه`;
+  timer.classList.toggle("urgent", remaining <= 5);
+  if (remaining <= 0 && !game.answered && !game.loading) {
+    stopQuestionTimer();
+    submitTimeout();
+  }
+}
+
+function startQuestionTimer(deadlineAt) {
+  stopQuestionTimer();
+  game.deadlineAt = Date.parse(deadlineAt);
+  renderTimer();
+  game.timerId = setInterval(renderTimer, 250);
+}
 
 const showNotice = (message) => {
   notice.querySelector("p").textContent = message;
@@ -192,6 +215,7 @@ function openGame() {
 }
 
 function closeGame() {
+  stopQuestionTimer();
   gameBack.hidden = true;
   document.body.classList.remove("game-open");
 }
@@ -207,7 +231,9 @@ async function startGame(slug) {
     });
     game.sessionId = session.id;
     game.count = 0;
+    game.questionLimit = session.question_limit;
     game.finished = false;
+    game.loading = false;
     document.getElementById("game-title").textContent = category.title_fa;
     openGame();
     await loadQuestion();
@@ -268,6 +294,7 @@ function movePuzzleItem(index, direction) {
 async function submitPuzzleAnswer() {
   if (game.answered) return;
   game.answered = true;
+  stopQuestionTimer();
   document.querySelectorAll(".puzzle-controls button, .puzzle-submit").forEach((button) => { button.disabled = true; });
   try {
     const result = await api(`/api/sessions/${game.sessionId}/answers`, {
@@ -281,7 +308,7 @@ async function submitPuzzleAnswer() {
     game.count += 1;
     document.getElementById("game-next").textContent = "چالش بعدی";
     document.getElementById("game-next").hidden = false;
-    await refreshPlayer();
+    void refreshPlayer({ retries: 0 });
   } catch (error) {
     game.answered = false;
     document.querySelectorAll(".puzzle-controls button, .puzzle-submit").forEach((button) => { button.disabled = false; });
@@ -291,17 +318,26 @@ async function submitPuzzleAnswer() {
 
 async function loadQuestion() {
   game.answered = false;
+  game.loading = true;
+  stopQuestionTimer();
   setGameMessage("");
   document.getElementById("game-next").hidden = true;
+  document.getElementById("game-timer").textContent = "در حال بارگذاری…";
+  document.getElementById("game-progress").textContent = "آماده‌سازی پرسش";
+  document.getElementById("game-question").textContent = "در حال انتخاب یک چالش تازه…";
   const optionsEl = document.getElementById("game-options");
   optionsEl.replaceChildren();
   try {
     const result = await api(`/api/sessions/${game.sessionId}/questions`);
     if (result.finished || !result.question) return finishGame();
+    game.loading = false;
     game.question = result.question;
+    game.count = Number(result.question_number || game.count + 1) - 1;
+    game.questionLimit = Number(result.question_limit || game.questionLimit);
     document.getElementById("game-progress").textContent =
-      `${game.question.challenge_type === "sequence" ? "معمای" : "پرسش"} ${(game.count + 1).toLocaleString("fa-IR")}`;
+      `${(game.question.challenge_type === "sequence" ? "معمای" : "پرسش")} ${(game.count + 1).toLocaleString("fa-IR")} از ${game.questionLimit.toLocaleString("fa-IR")}`;
     document.getElementById("game-question").textContent = game.question.prompt;
+    startQuestionTimer(result.deadline_at);
     if (game.question.challenge_type === "sequence") {
       game.orderedItems = [...game.question.puzzle_items];
       renderSequencePuzzle();
@@ -316,6 +352,30 @@ async function loadQuestion() {
       optionsEl.append(button);
     });
   } catch (error) {
+    game.loading = false;
+    document.getElementById("game-question").textContent = "بارگذاری پرسش ناموفق بود.";
+    setGameMessage(error.message);
+  }
+}
+
+async function submitTimeout() {
+  if (game.answered || !game.question) return;
+  game.answered = true;
+  stopQuestionTimer();
+  document.querySelectorAll(".game-option, .puzzle-controls button, .puzzle-submit").forEach((button) => { button.disabled = true; });
+  try {
+    await api(`/api/sessions/${game.sessionId}/answers`, {
+      method: "POST",
+      body: JSON.stringify({ question_id: game.question.id, timed_out: true }),
+    });
+    game.count += 1;
+    setGameMessage("زمان پاسخ‌گویی تمام شد؛ بریم سراغ پرسش بعدی.");
+    const next = document.getElementById("game-next");
+    next.textContent = "پرسش بعدی";
+    next.hidden = false;
+    void refreshPlayer({ retries: 0 });
+  } catch (error) {
+    game.answered = false;
     setGameMessage(error.message);
   }
 }
@@ -323,6 +383,7 @@ async function loadQuestion() {
 async function submitAnswer(selected, selectedButton) {
   if (game.answered) return;
   game.answered = true;
+  stopQuestionTimer();
   document.querySelectorAll(".game-option").forEach((button) => { button.disabled = true; });
   try {
     const result = await api(`/api/sessions/${game.sessionId}/answers`, {
@@ -338,7 +399,7 @@ async function submitAnswer(selected, selectedButton) {
     game.count += 1;
     document.getElementById("game-next").textContent = "سؤال بعدی";
     document.getElementById("game-next").hidden = false;
-    await refreshPlayer();
+    void refreshPlayer({ retries: 0 });
   } catch (error) {
     game.answered = false;
     document.querySelectorAll(".game-option").forEach((button) => { button.disabled = false; });
@@ -350,6 +411,8 @@ async function finishGame() {
   game.finished = true;
   try {
     const { session } = await api(`/api/sessions/${game.sessionId}/complete`, { method: "POST" });
+    stopQuestionTimer();
+    document.getElementById("game-timer").textContent = "تمام شد";
     document.getElementById("game-progress").textContent = "پایان بازی";
     document.getElementById("game-question").textContent =
       `آزمون تمام شد! امتیاز این دور: ${Number(session.score).toLocaleString("fa-IR")}`;
@@ -358,7 +421,7 @@ async function finishGame() {
     const next = document.getElementById("game-next");
     next.textContent = "بستن";
     next.hidden = false;
-    await refreshPlayer();
+    void refreshPlayer({ retries: 0 });
   } catch (error) {
     setGameMessage(error.message);
   }

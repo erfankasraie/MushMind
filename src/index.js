@@ -1,5 +1,6 @@
 import { getLevelProgress, utcDateKey, XP_REWARDS } from "./progression.js";
 import { evaluateSequenceAnswer } from "./puzzles.js";
+import { getQuizConfig } from "./quiz.js";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -248,49 +249,100 @@ async function handleApi(request, env, url) {
     ).bind(categoryId).first();
     if (!category) return json({ error: "category_not_found" }, 404);
 
-    const question = await env.DB.prepare(
-      "SELECT id FROM questions WHERE category_id = ? AND is_active = 1 LIMIT 1"
-    ).bind(categoryId).first();
-    if (!question) return json({ error: "category_has_no_questions" }, 409);
-
+    const level = getLevelProgress(player.xp || 0).level;
+    const difficulties = level <= 2 ? ["easy"] : level <= 5 ? ["easy", "normal"] : ["normal", "hard"];
+    const placeholders = difficulties.map(() => "?").join(",");
+    const available = await env.DB.prepare(
+      `SELECT COUNT(*) AS count FROM questions WHERE category_id = ? AND is_active = 1 AND difficulty IN (${placeholders})`
+    ).bind(categoryId, ...difficulties).first();
+    if (!available?.count) return json({ error: "category_has_no_questions" }, 409);
+    const config = getQuizConfig(level, Number(available.count));
     const sessionId = crypto.randomUUID();
     await env.DB.prepare(
-      "INSERT INTO game_sessions (id, player_id, category_id) VALUES (?, ?, ?)"
-    ).bind(sessionId, player.id, categoryId).run();
-    return json({ session: { id: sessionId, category_id: categoryId, status: "active" } }, 201);
+      "INSERT INTO game_sessions (id, player_id, category_id, question_limit, time_limit_seconds, player_level) VALUES (?, ?, ?, ?, ?, ?)"
+    ).bind(sessionId, player.id, categoryId, config.question_limit, config.time_limit_seconds, level).run();
+    return json({ session: { id: sessionId, category_id: categoryId, status: "active", ...config } }, 201);
   }
 
   const sessionMatch = url.pathname.match(/^\/api\/sessions\/([a-f0-9-]+)(?:\/(questions|answers|complete))?$/i);
   if (sessionMatch) {
     const [, sessionId, action] = sessionMatch;
     const session = await env.DB.prepare(
-      "SELECT id, category_id, status, score FROM game_sessions WHERE id = ? AND player_id = ?"
+      "SELECT id, category_id, status, score, question_limit, time_limit_seconds, player_level FROM game_sessions WHERE id = ? AND player_id = ?"
     ).bind(sessionId, player.id).first();
     if (!session) return json({ error: "session_not_found" }, 404);
 
     if (request.method === "GET" && action === "questions") {
       if (session.status !== "active") return json({ error: "session_not_active" }, 409);
-      const question = await env.DB.prepare(`
-        SELECT q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json
-        FROM questions q
-        LEFT JOIN answers a ON a.question_id = q.id AND a.session_id = ?
-        WHERE q.category_id = ? AND q.is_active = 1 AND a.id IS NULL
-        ORDER BY RANDOM() LIMIT 1
-      `).bind(sessionId, session.category_id).first();
-      if (!question) return json({ question: null, finished: true });
-      const challengeType = question.challenge_type || "quiz";
+      const now = new Date();
+      let answered = await env.DB.prepare("SELECT COUNT(*) AS count FROM answers WHERE session_id = ?").bind(sessionId).first();
+      if (Number(answered?.count || 0) >= Number(session.question_limit || 5)) {
+        return json({ question: null, finished: true, question_limit: session.question_limit });
+      }
+      let assignment = await env.DB.prepare(`
+        SELECT q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json,
+          sq.question_number, sq.deadline_at
+        FROM session_questions sq JOIN questions q ON q.id = sq.question_id
+        LEFT JOIN answers a ON a.session_id = sq.session_id AND a.question_id = sq.question_id
+        WHERE sq.session_id = ? AND a.id IS NULL
+        ORDER BY sq.question_number LIMIT 1
+      `).bind(sessionId).first();
+      if (assignment && Date.parse(assignment.deadline_at) <= now.getTime()) {
+        await env.DB.prepare(`
+          INSERT OR IGNORE INTO answers (id, session_id, question_id, selected_option, answer_payload_json, is_correct)
+          VALUES (?, ?, ?, 0, NULL, 0)
+        `).bind(crypto.randomUUID(), sessionId, assignment.id).run();
+        assignment = null;
+        answered = await env.DB.prepare("SELECT COUNT(*) AS count FROM answers WHERE session_id = ?").bind(sessionId).first();
+      }
+      if (!assignment) {
+        const difficulties = session.player_level <= 2 ? ["easy"] : session.player_level <= 5 ? ["easy", "normal"] : ["normal", "hard"];
+        const placeholders = difficulties.map(() => "?").join(",");
+        let question = await env.DB.prepare(`
+          SELECT q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json
+          FROM questions q
+          WHERE q.category_id = ? AND q.is_active = 1 AND q.difficulty IN (${placeholders})
+            AND NOT EXISTS (SELECT 1 FROM session_questions sq WHERE sq.session_id = ? AND sq.question_id = q.id)
+            AND NOT EXISTS (
+              SELECT 1 FROM answers a JOIN game_sessions gs ON gs.id = a.session_id
+              WHERE gs.player_id = ? AND a.question_id = q.id AND gs.started_at >= datetime('now', '-7 days')
+            )
+          ORDER BY RANDOM() LIMIT 1
+        `).bind(session.category_id, ...difficulties, sessionId, player.id).first();
+        if (!question) {
+          question = await env.DB.prepare(`
+            SELECT q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json
+            FROM questions q
+            WHERE q.category_id = ? AND q.is_active = 1 AND q.difficulty IN (${placeholders})
+              AND NOT EXISTS (SELECT 1 FROM session_questions sq WHERE sq.session_id = ? AND sq.question_id = q.id)
+            ORDER BY RANDOM() LIMIT 1
+          `).bind(session.category_id, ...difficulties, sessionId).first();
+        }
+        if (!question) return json({ question: null, finished: true, question_limit: session.question_limit });
+        const questionNumber = Number(answered?.count || 0) + 1;
+        const assignedAt = now.toISOString();
+        const deadlineAt = new Date(now.getTime() + Number(session.time_limit_seconds || 20) * 1000).toISOString();
+        await env.DB.prepare(`
+          INSERT INTO session_questions (session_id, question_id, question_number, assigned_at, deadline_at)
+          VALUES (?, ?, ?, ?, ?)
+        `).bind(sessionId, question.id, questionNumber, assignedAt, deadlineAt).run();
+        assignment = { ...question, question_number: questionNumber, deadline_at: deadlineAt };
+      }
+      const challengeType = assignment.challenge_type || "quiz";
       if (challengeType === "sequence") {
         let puzzleItems;
-        try { puzzleItems = JSON.parse(question.puzzle_items_json || "null"); } catch { return json({ error: "invalid_question_data" }, 500); }
+        try { puzzleItems = JSON.parse(assignment.puzzle_items_json || "null"); } catch { return json({ error: "invalid_question_data" }, 500); }
         if (!Array.isArray(puzzleItems) || puzzleItems.length < 2 || puzzleItems.length > 6 ||
             !puzzleItems.every((item) => typeof item === "string") || new Set(puzzleItems).size !== puzzleItems.length) {
           return json({ error: "invalid_question_data" }, 500);
         }
-        return json({ question: { id: question.id, prompt: question.prompt, challenge_type: challengeType, puzzle_items: puzzleItems, difficulty: question.difficulty } });
+        return json({ question: { id: assignment.id, prompt: assignment.prompt, challenge_type: challengeType, puzzle_items: puzzleItems, difficulty: assignment.difficulty },
+          question_number: assignment.question_number, question_limit: session.question_limit, deadline_at: assignment.deadline_at });
       }
       let options;
-      try { options = JSON.parse(question.options_json); } catch { return json({ error: "invalid_question_data" }, 500); }
-      return json({ question: { id: question.id, prompt: question.prompt, challenge_type: "quiz", options, difficulty: question.difficulty } });
+      try { options = JSON.parse(assignment.options_json); } catch { return json({ error: "invalid_question_data" }, 500); }
+      return json({ question: { id: assignment.id, prompt: assignment.prompt, challenge_type: "quiz", options, difficulty: assignment.difficulty },
+        question_number: assignment.question_number, question_limit: session.question_limit, deadline_at: assignment.deadline_at });
     }
 
     if (request.method === "POST" && action === "answers") {
@@ -299,6 +351,9 @@ async function handleApi(request, env, url) {
       try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
       const questionId = typeof body.question_id === "string" ? body.question_id : "";
       if (!questionId) return json({ error: "invalid_answer" }, 400);
+      const assignment = await env.DB.prepare("SELECT deadline_at FROM session_questions WHERE session_id = ? AND question_id = ?").bind(sessionId, questionId).first();
+      if (!assignment) return json({ error: "question_not_assigned" }, 409);
+      const timedOut = body.timed_out === true || Date.now() >= Date.parse(assignment.deadline_at);
       const question = await env.DB.prepare(
         "SELECT correct_option, explanation, challenge_type, puzzle_items_json, correct_order_json FROM questions WHERE id = ? AND category_id = ? AND is_active = 1"
       ).bind(questionId, session.category_id).first();
@@ -308,7 +363,9 @@ async function handleApi(request, env, url) {
       let answerPayload = null;
       let correct = false;
       let correctSequence = null;
-      if (question.challenge_type === "sequence") {
+      if (timedOut) {
+        correct = false;
+      } else if (question.challenge_type === "sequence") {
         let puzzleItems;
         let correctOrder;
         try {
@@ -332,7 +389,7 @@ async function handleApi(request, env, url) {
       const answerId = crypto.randomUUID();
       const points = correct ? 10 : 0;
       const coins = correct ? 5 : 0;
-      const xp = XP_REWARDS.answer + (correct ? XP_REWARDS.correctAnswerBonus : 0);
+      const xp = timedOut ? 0 : XP_REWARDS.answer + (correct ? XP_REWARDS.correctAnswerBonus : 0);
       const today = utcDateKey();
       const results = await env.DB.batch([
         env.DB.prepare(`
@@ -376,7 +433,7 @@ async function handleApi(request, env, url) {
       const updated = await env.DB.prepare(
         "SELECT score FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(sessionId, player.id).first();
-      return json({ correct, challenge_type: question.challenge_type || "quiz", correct_option: question.challenge_type === "sequence" ? null : question.correct_option, correct_sequence: correctSequence, points_awarded: points, coins_awarded: coins, xp_awarded: xp, score: updated.score, explanation: question.explanation || null });
+      return json({ correct, timed_out: timedOut, challenge_type: question.challenge_type || "quiz", correct_option: question.challenge_type === "sequence" ? null : question.correct_option, correct_sequence: correctSequence, points_awarded: points, coins_awarded: coins, xp_awarded: xp, score: updated.score, explanation: question.explanation || null });
     }
 
     if (request.method === "POST" && action === "complete") {
