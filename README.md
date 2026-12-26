@@ -92,4 +92,20 @@ curl -X POST "https://api.telegram.org/bot$BOT_TOKEN/setWebhook" \
 
 ورود تلگرام، پروفایل، دسته‌ها و حلقه اصلی آزمون پیاده‌سازی شده‌اند. پنل مدیریت محتوا، ورود انبوه سؤال، رتبه‌بندی، فروشگاه و اقتصاد پیشرفته هنوز باقی مانده‌اند.
 
-قبل از استفاده عمومی باید migration روی D1 واقعی اجرا، Secretها ثبت، webhook متصل و جریان کامل روی Telegram واقعی تست شود.
+## وضعیت استقرار فعلی
+
+- کد نسخه MVP در شاخه `main` ادغام شده است.
+- Worker با موفقیت روی Cloudflare منتشر شده و به دامنه `https://mush.chetap.ir` متصل است.
+- Migrationهای `0001_core.sql` و `0002_seed_quiz_content.sql` روی D1 اصلی `mushdb` اعمال شده‌اند؛ سه دسته و ۹ سؤال نمونه ثبت شده‌اند.
+- یک D1 جداگانه با نام `mushmind-preview` برای Previewها ساخته شده و Migrationهای اولیه آن نیز اعمال شده‌اند.
+- Secretهای `BOT_TOKEN` و `TELEGRAM_WEBHOOK_SECRET` هنوز در Worker ثبت نشده‌اند؛ بنابراین ورود واقعی تلگرام و webhook تا انجام این مرحله فعال نیستند.
+- ثبت webhook و تست end-to-end در Telegram هنوز باقی مانده است.
+
+برای بررسی وضعیت Migrationهای محیط اصلی و اعمال Migrationهای بعدی:
+
+```bash
+npm run db:status
+npm run db:remote
+```
+
+برای تکمیل راه‌اندازی عمومی، Secretهای واقعی را در Cloudflare ثبت کنید، webhook را با همان `TELEGRAM_WEBHOOK_SECRET` فعال کنید و جریان ورود، بازی و ثبت امتیاز را داخل Telegram آزمایش کنید.
