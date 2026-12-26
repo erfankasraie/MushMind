@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MushMind</title>
-  <meta name="theme-color" content="#14372e">
+  <meta name="theme-color" content="#193f32">
   <meta name="description" content="جنگلِ ذهن‌های کنجکاو — مسیر دانش در ماشرومیا">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;900&display=swap">
@@ -12,8 +12,14 @@
 </head>
 <body>
   <header class="top">
-    <div class="brand"><img src="art/logo.webp" alt="لوگوی MushMind"><span>MushMind</span></div>
-    <button class="account" type="button" data-notice="حساب کاربری در نسخه بعدی فعال می‌شود."><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg><span>حساب کاربری</span></button>
+    <div class="brand">
+      <img src="art/logo-original.webp" alt="لوگوی MushMind">
+      <span>MushMind</span>
+    </div>
+    <button class="account" type="button" data-notice="حساب کاربری در نسخه بعدی فعال می‌شود.">
+      <span aria-hidden="true">◉</span>
+      <span>حساب کاربری</span>
+    </button>
   </header>
 
   <section class="hero">
@@ -22,59 +28,76 @@
       <h1>جنگلِ ذهن‌های کنجکاو</h1>
       <p>برای کشف قارچ‌ها در مسیر جادویی اسکرول کن.</p>
     </div>
-    <a class="hint" href="#worlds" aria-label="برو به مرحله‌ها"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+    <a class="hint" href="#worlds" aria-label="برو به مرحله‌ها">↓</a>
   </section>
 
   <main id="worlds">
-    <section class="level is-active" style="--accent:var(--color-berry)">
+    <section class="level active" style="--accent:#e33f43">
       <div class="inner">
-        <div class="art"><img class="mush" src="art/mush-data.webp" alt="قارچ‌های قرمز مرحله پایگاه داده"></div>
+        <div class="art">
+          <img class="mush" src="art/mush-data-original.webp" alt="خانه قارچی قرمز مرحله پایگاه داده">
+        </div>
         <div class="info">
-          <div class="kicker"><i class="dot"></i>دنیای دانش · مرحله ۰۱</div>
+          <div class="kicker"><i class="dot"></i> دنیای دانش · مرحله ۰۱</div>
           <h2>پایگاه داده</h2>
           <p>از جدول‌ها و رکوردها تا SQL و طراحی پایگاه داده؛ دانش خودت را در دنیای داده‌ها محک بزن.</p>
-          <div class="pills"><span class="pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>آزمون چهارگزینه‌ای</span><span class="pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></svg>پرسش‌های متنوع</span></div>
-          <button class="start" type="button" data-notice="آزمون پایگاه داده در مرحله بعد متصل می‌شود."><span>شروع بازی</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+          <div class="pills">
+            <span class="pill">❓ آزمون چهارگزینه‌ای</span>
+            <span class="pill">🍄 پرسش‌های متنوع</span>
+          </div>
+          <button class="start" type="button" data-notice="آزمون پایگاه داده در مرحله بعد متصل می‌شود.">شروع بازی ←</button>
           <div class="note">هر پاسخ درست، یک قدم به تسلط نزدیک‌ترت می‌کند.</div>
         </div>
       </div>
     </section>
-    <section class="level" style="--accent:var(--color-sprout)">
+
+    <section class="level" style="--accent:#55c987">
       <div class="inner">
-        <div class="art"><img class="mush" src="art/mush-it.webp" alt="قارچ‌های سبز مرحله فناوری اطلاعات"></div>
+        <div class="art">
+          <img class="mush" src="art/mush-it-original.webp" alt="قارچ بنفش مرحله فناوری اطلاعات">
+        </div>
         <div class="info">
-          <div class="kicker"><i class="dot"></i>دنیای دانش · مرحله ۰۲</div>
+          <div class="kicker"><i class="dot"></i> دنیای دانش · مرحله ۰۲</div>
           <h2>فناوری اطلاعات</h2>
           <p>با مفاهیم IT، امنیت، اینترنت و فناوری‌های روز آشنا شو و دانسته‌هایت را به چالش بکش.</p>
-          <div class="pills"><span class="pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>آزمون چهارگزینه‌ای</span><span class="pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>مسیر فناوری</span></div>
-          <button class="start" type="button" data-notice="آزمون فناوری اطلاعات در مرحله بعد متصل می‌شود."><span>شروع بازی</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+          <div class="pills">
+            <span class="pill">❓ آزمون چهارگزینه‌ای</span>
+            <span class="pill">🌿 مسیر فناوری</span>
+          </div>
+          <button class="start" type="button" data-notice="آزمون فناوری اطلاعات در مرحله بعد متصل می‌شود.">شروع بازی ←</button>
           <div class="note">دانشت را گسترش بده و امتیاز جمع کن.</div>
         </div>
       </div>
     </section>
-    <section class="level" style="--accent:var(--color-gold)">
+
+    <section class="level" style="--accent:#f4d58c">
       <div class="inner">
-        <div class="art"><img class="mush" src="art/mush-computer.webp" alt="خانه قارچی آبی مرحله کامپیوتر"></div>
+        <div class="art">
+          <img class="mush" src="art/mush-computer-original.webp" alt="قارچ‌های زرد و بنفش مرحله کامپیوتر">
+        </div>
         <div class="info">
-          <div class="kicker"><i class="dot"></i>دنیای دانش · مرحله ۰۳</div>
+          <div class="kicker"><i class="dot"></i> دنیای دانش · مرحله ۰۳</div>
           <h2>کامپیوتر</h2>
           <p>سخت‌افزار، نرم‌افزار، سیستم‌عامل و شبکه؛ ببین چقدر با دنیای کامپیوتر آشنایی داری.</p>
-          <div class="pills"><span class="pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>آزمون چهارگزینه‌ای</span><span class="pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>دانش کامپیوتر</span></div>
-          <button class="start" type="button" data-notice="آزمون کامپیوتر در مرحله بعد متصل می‌شود."><span>شروع بازی</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg></button>
+          <div class="pills">
+            <span class="pill">❓ آزمون چهارگزینه‌ای</span>
+            <span class="pill">💡 دانش کامپیوتر</span>
+          </div>
+          <button class="start" type="button" data-notice="آزمون کامپیوتر در مرحله بعد متصل می‌شود.">شروع بازی ←</button>
           <div class="note">آماده‌ای رکورد خودت را بهتر کنی؟</div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="footer">
-    <button class="fitem" type="button" data-notice="حساب کاربری به‌زودی."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>حساب</button>
+  <footer class="footer" id="footer">
+    <button class="fitem" type="button" data-notice="حساب کاربری به‌زودی.">👤<br>حساب</button>
     <i class="sep"></i>
-    <div class="fitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span>امتیاز <b>۰</b></span></div>
+    <div class="fitem">🏆<br>امتیاز <b>۰</b></div>
     <i class="sep"></i>
-    <div class="fitem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg><span>سکه <b>۲۵۰</b></span></div>
+    <div class="fitem">🪙<br>سکه <b>۲۵۰</b></div>
     <i class="sep"></i>
-    <button class="fitem" type="button" data-notice="فروشگاه در نسخه بعدی فعال می‌شود."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></svg>فروشگاه</button>
+    <button class="fitem" type="button" data-notice="فروشگاه در نسخه بعدی فعال می‌شود.">🛍️<br>فروشگاه</button>
   </footer>
 
   <div class="notice-back" hidden>
