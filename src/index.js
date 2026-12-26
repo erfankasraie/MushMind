@@ -1,0 +1,277 @@
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+
+const encoder = new TextEncoder();
+const DAY_SECONDS = 24 * 60 * 60;
+
+function constantTimeEqual(a = "", b = "") {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function hex(bytes) {
+  return [...new Uint8Array(bytes)].map((value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+async function hmac(keyBytes, message) {
+  const key = await crypto.subtle.importKey(
+    "raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(message)));
+}
+
+async function verifyTelegramInitData(initData, botToken) {
+  if (!initData || !botToken || initData.length > 16_384) return null;
+  const params = new URLSearchParams(initData);
+  const receivedHash = params.get("hash");
+  const authDate = Number(params.get("auth_date"));
+  if (!receivedHash || !Number.isInteger(authDate)) return null;
+  const now = Math.floor(Date.now() / 1000);
+  if (authDate > now + 60 || now - authDate > DAY_SECONDS) return null;
+
+  const entries = [...params.entries()]
+    .filter(([key]) => key !== "hash")
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  const dataCheckString = entries.map(([key, value]) => `${key}=${value}`).join("\n");
+  const secretKey = await hmac(encoder.encode("WebAppData"), botToken);
+  const calculatedHash = hex(await hmac(secretKey, dataCheckString));
+  if (!constantTimeEqual(calculatedHash, receivedHash.toLowerCase())) return null;
+
+  try {
+    const user = JSON.parse(params.get("user") || "null");
+    if (!user || !Number.isSafeInteger(user.id)) return null;
+    return user;
+  } catch {
+    return null;
+  }
+}
+
+async function requirePlayer(request, env) {
+  const authorization = request.headers.get("authorization") || "";
+  const match = authorization.match(/^tma\s+(.+)$/i);
+  if (!match) return null;
+  const user = await verifyTelegramInitData(match[1], env.BOT_TOKEN);
+  if (!user) return null;
+
+  const telegramId = String(user.id);
+  await env.DB.prepare(`
+    INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(telegram_id) DO UPDATE SET
+      username = excluded.username,
+      first_name = excluded.first_name,
+      last_name = excluded.last_name,
+      language_code = excluded.language_code,
+      updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  `).bind(
+    `tg_${telegramId}`, telegramId, user.username || null, user.first_name || null,
+    user.last_name || null, user.language_code || null
+  ).run();
+
+  const player = await env.DB.prepare(
+    "SELECT id, telegram_id, username, first_name, last_name, points, coins, created_at FROM players WHERE telegram_id = ?"
+  ).bind(telegramId).first();
+  return player;
+}
+
+async function telegramApi(env, method, payload) {
+  if (!env.BOT_TOKEN) throw new Error("Telegram bot is not configured");
+  const response = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const result = await response.json();
+  if (!response.ok || !result.ok) throw new Error("Telegram API request failed");
+  return result;
+}
+
+async function handleTelegramWebhook(request, env) {
+  const supplied = request.headers.get("X-Telegram-Bot-Api-Secret-Token") || "";
+  if (!env.TELEGRAM_WEBHOOK_SECRET || !constantTimeEqual(supplied, env.TELEGRAM_WEBHOOK_SECRET)) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+
+  const update = await request.json();
+  const message = update.message;
+  if (!message?.from || !message?.chat?.id) return json({ ok: true });
+
+  const user = message.from;
+  const telegramId = String(user.id);
+  await env.DB.prepare(`
+    INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code)
+    VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(telegram_id) DO UPDATE SET
+      username = excluded.username,
+      first_name = excluded.first_name,
+      last_name = excluded.last_name,
+      language_code = excluded.language_code,
+      updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+  `).bind(
+    `tg_${telegramId}`, telegramId, user.username || null, user.first_name || null,
+    user.last_name || null, user.language_code || null
+  ).run();
+
+  if ((message.text || "").trim().startsWith("/start")) {
+    await telegramApi(env, "sendMessage", {
+      chat_id: message.chat.id,
+      text: "به MushMind خوش اومدی! 🍄\nبرای ورود به جنگل دانش روی دکمه زیر بزن.",
+      reply_markup: {
+        inline_keyboard: [[{
+          text: "ورود به MushMind",
+          web_app: { url: env.MINI_APP_URL || "https://mush.chetap.ir" }
+        }]]
+      }
+    });
+  }
+  return json({ ok: true });
+}
+
+async function handleApi(request, env, url) {
+  if (request.method === "GET" && url.pathname === "/api/health") {
+    try {
+      await env.DB.prepare("SELECT 1").first();
+      return json({ ok: true, service: "mushmind-api", database: "connected" });
+    } catch {
+      return json({ ok: false, service: "mushmind-api", database: "unavailable" }, 503);
+    }
+  }
+
+  if (request.method === "GET" && url.pathname === "/api/categories") {
+    const { results } = await env.DB.prepare(
+      "SELECT id, slug, title_fa, sort_order FROM quiz_categories WHERE is_active = 1 ORDER BY sort_order, title_fa"
+    ).all();
+    return json({ categories: results || [] });
+  }
+
+  const player = await requirePlayer(request, env);
+  if (!player) return json({ error: "telegram_auth_required" }, 401);
+
+  if (request.method === "GET" && url.pathname === "/api/me") {
+    return json({ player });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/sessions") {
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+    const categoryId = typeof body.category_id === "string" ? body.category_id : "";
+    const category = await env.DB.prepare(
+      "SELECT id FROM quiz_categories WHERE id = ? AND is_active = 1"
+    ).bind(categoryId).first();
+    if (!category) return json({ error: "category_not_found" }, 404);
+
+    const question = await env.DB.prepare(
+      "SELECT id FROM questions WHERE category_id = ? AND is_active = 1 LIMIT 1"
+    ).bind(categoryId).first();
+    if (!question) return json({ error: "category_has_no_questions" }, 409);
+
+    const sessionId = crypto.randomUUID();
+    await env.DB.prepare(
+      "INSERT INTO game_sessions (id, player_id, category_id) VALUES (?, ?, ?)"
+    ).bind(sessionId, player.id, categoryId).run();
+    return json({ session: { id: sessionId, category_id: categoryId, status: "active" } }, 201);
+  }
+
+  const sessionMatch = url.pathname.match(/^\/api\/sessions\/([a-f0-9-]+)(?:\/(questions|answers|complete))?$/i);
+  if (sessionMatch) {
+    const [, sessionId, action] = sessionMatch;
+    const session = await env.DB.prepare(
+      "SELECT id, category_id, status, score FROM game_sessions WHERE id = ? AND player_id = ?"
+    ).bind(sessionId, player.id).first();
+    if (!session) return json({ error: "session_not_found" }, 404);
+
+    if (request.method === "GET" && action === "questions") {
+      if (session.status !== "active") return json({ error: "session_not_active" }, 409);
+      const question = await env.DB.prepare(`
+        SELECT q.id, q.prompt, q.options_json, q.difficulty
+        FROM questions q
+        LEFT JOIN answers a ON a.question_id = q.id AND a.session_id = ?
+        WHERE q.category_id = ? AND q.is_active = 1 AND a.id IS NULL
+        ORDER BY RANDOM() LIMIT 1
+      `).bind(sessionId, session.category_id).first();
+      if (!question) return json({ question: null, finished: true });
+      let options;
+      try { options = JSON.parse(question.options_json); } catch { return json({ error: "invalid_question_data" }, 500); }
+      return json({ question: { id: question.id, prompt: question.prompt, options, difficulty: question.difficulty } });
+    }
+
+    if (request.method === "POST" && action === "answers") {
+      if (session.status !== "active") return json({ error: "session_not_active" }, 409);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+      const questionId = typeof body.question_id === "string" ? body.question_id : "";
+      const selected = body.selected_option;
+      if (!questionId || !Number.isInteger(selected) || selected < 0 || selected > 3) {
+        return json({ error: "invalid_answer" }, 400);
+      }
+      const question = await env.DB.prepare(
+        "SELECT correct_option, explanation FROM questions WHERE id = ? AND category_id = ? AND is_active = 1"
+      ).bind(questionId, session.category_id).first();
+      if (!question) return json({ error: "question_not_found" }, 404);
+      const correct = selected === question.correct_option;
+      const answerId = crypto.randomUUID();
+      const points = correct ? 10 : 0;
+      const coins = correct ? 5 : 0;
+      const results = await env.DB.batch([
+        env.DB.prepare(`
+          INSERT OR IGNORE INTO answers (id, session_id, question_id, selected_option, is_correct)
+          SELECT ?, ?, ?, ?, ? WHERE EXISTS (
+            SELECT 1 FROM game_sessions WHERE id = ? AND player_id = ? AND status = 'active'
+          )
+        `).bind(answerId, sessionId, questionId, selected, correct ? 1 : 0, sessionId, player.id),
+        env.DB.prepare(`
+          UPDATE game_sessions SET score = score + ?
+          WHERE id = ? AND status = 'active'
+            AND EXISTS (SELECT 1 FROM answers WHERE id = ?)
+        `).bind(points, sessionId, answerId),
+        env.DB.prepare(`
+          UPDATE players SET points = points + ?, coins = coins + ?,
+            updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+          WHERE id = ? AND EXISTS (SELECT 1 FROM answers WHERE id = ?)
+        `).bind(points, coins, player.id, answerId),
+      ]);
+      if (!results[0]?.meta?.changes) return json({ error: "question_already_answered" }, 409);
+      const updated = await env.DB.prepare(
+        "SELECT score FROM game_sessions WHERE id = ? AND player_id = ?"
+      ).bind(sessionId, player.id).first();
+      return json({ correct, correct_option: question.correct_option, points_awarded: points, coins_awarded: coins, score: updated.score, explanation: question.explanation || null });
+    }
+
+    if (request.method === "POST" && action === "complete") {
+      if (session.status === "active") {
+        await env.DB.prepare(
+          "UPDATE game_sessions SET status = 'completed', completed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND player_id = ? AND status = 'active'"
+        ).bind(sessionId, player.id).run();
+      }
+      const summary = await env.DB.prepare(
+        "SELECT id, score, status, started_at, completed_at FROM game_sessions WHERE id = ? AND player_id = ?"
+      ).bind(sessionId, player.id).first();
+      return json({ session: summary });
+    }
+  }
+
+  return json({ error: "not_found" }, 404);
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/telegram/webhook" && request.method === "POST") {
+      try { return await handleTelegramWebhook(request, env); }
+      catch { return json({ ok: false }, 500); }
+    }
+    if (url.pathname.startsWith("/api/")) {
+      try { return await handleApi(request, env, url); }
+      catch { return json({ error: "internal_error" }, 500); }
+    }
+    if (url.pathname.startsWith("/telegram/")) return json({ error: "not_found" }, 404);
+    return env.ASSETS.fetch(request);
+  },
+};
+
+export { verifyTelegramInitData };

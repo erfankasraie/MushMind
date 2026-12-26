@@ -1,0 +1,19 @@
+{
+  "name": "mushmind",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:local": "wrangler d1 migrations apply mushdb --local",
+    "db:check": "wrangler d1 migrations apply mushdb --local",
+    "db:remote": "wrangler d1 migrations apply mushdb --remote",
+    "db:status": "wrangler d1 migrations list mushdb --remote",
+    "test": "node --test",
+    "check": "node --check src/index.js && node --check public/main.js && wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
