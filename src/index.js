@@ -1,3 +1,5 @@
+import { getLevelProgress, utcDateKey, XP_REWARDS } from "./progression.js";
+
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
@@ -74,7 +76,7 @@ async function requirePlayer(request, env) {
   ).run();
 
   const player = await env.DB.prepare(
-    "SELECT id, telegram_id, username, first_name, last_name, points, coins, created_at FROM players WHERE telegram_id = ?"
+    "SELECT id, telegram_id, username, first_name, last_name, points, coins, xp, created_at FROM players WHERE telegram_id = ?"
   ).bind(telegramId).first();
   return player;
 }
@@ -152,8 +154,85 @@ async function handleApi(request, env, url) {
   const player = await requirePlayer(request, env);
   if (!player) return json({ error: "telegram_auth_required" }, 401);
 
+  const today = utcDateKey();
+  await env.DB.prepare(`
+    INSERT OR IGNORE INTO player_daily_quests (player_id, quest_id, quest_date)
+    SELECT ?, id, ? FROM daily_quest_definitions WHERE is_active = 1
+  `).bind(player.id, today).run();
+
   if (request.method === "GET" && url.pathname === "/api/me") {
-    return json({ player });
+    const [daily, achievements] = await Promise.all([
+      env.DB.prepare(`
+        SELECT d.id, d.title_fa, d.description_fa, d.target, d.reward_xp, d.reward_coins,
+          p.progress, p.claimed_at
+        FROM player_daily_quests p
+        JOIN daily_quest_definitions d ON d.id = p.quest_id
+        WHERE p.player_id = ? AND p.quest_date = ? AND d.is_active = 1
+        ORDER BY d.id
+      `).bind(player.id, today).all(),
+      env.DB.prepare(`
+        SELECT d.id, d.title_fa, d.description_fa, d.icon,
+          CASE WHEN p.achievement_id IS NULL THEN 0 ELSE 1 END AS unlocked,
+          p.unlocked_at
+        FROM achievement_definitions d
+        LEFT JOIN player_achievements p ON p.achievement_id = d.id AND p.player_id = ?
+        WHERE d.is_active = 1 ORDER BY d.id
+      `).bind(player.id).all(),
+    ]);
+    return json({
+      player: { ...player, progression: getLevelProgress(player.xp || 0) },
+      daily_quests: daily.results || [],
+      achievements: achievements.results || [],
+    });
+  }
+
+  const claimMatch = url.pathname.match(/^\\/api\\/quests\\/([a-z0-9_-]+)\\/claim$/i);
+  if (request.method === "POST" && claimMatch) {
+    const questId = claimMatch[1];
+    const quest = await env.DB.prepare(`
+      SELECT d.id, d.target, d.reward_xp, d.reward_coins, p.progress, p.claimed_at
+      FROM daily_quest_definitions d
+      JOIN player_daily_quests p ON p.quest_id = d.id
+      WHERE d.id = ? AND p.player_id = ? AND p.quest_date = ? AND d.is_active = 1
+    `).bind(questId, player.id, today).first();
+    if (!quest) return json({ error: "quest_not_found" }, 404);
+    if (quest.claimed_at) return json({ error: "quest_already_claimed" }, 409);
+    if (quest.progress < quest.target) return json({ error: "quest_not_completed" }, 409);
+
+    const claimId = crypto.randomUUID();
+    const now = new Date().toISOString();
+    await env.DB.batch([
+      env.DB.prepare(`INSERT OR IGNORE INTO reward_transactions
+        (id, player_id, idempotency_key, source_type, source_id, currency, amount)
+        VALUES (?, ?, ?, 'daily_quest', ?, 'xp', ?)`).bind(
+          `${claimId}_xp`, player.id, `daily-quest:${player.id}:${questId}:${today}:xp`, questId, quest.reward_xp
+        ),
+      env.DB.prepare(`INSERT OR IGNORE INTO reward_transactions
+        (id, player_id, idempotency_key, source_type, source_id, currency, amount)
+        VALUES (?, ?, ?, 'daily_quest', ?, 'coins', ?)`).bind(
+          `${claimId}_coins`, player.id, `daily-quest:${player.id}:${questId}:${today}:coins`, questId, quest.reward_coins
+        ),
+      env.DB.prepare(`UPDATE players SET xp = xp + ?, updated_at = ?
+        WHERE id = ? AND EXISTS (SELECT 1 FROM reward_transactions WHERE id = ?)`).bind(
+          quest.reward_xp, now, player.id, `${claimId}_xp`
+        ),
+      env.DB.prepare(`UPDATE players SET coins = coins + ?, updated_at = ?
+        WHERE id = ? AND EXISTS (SELECT 1 FROM reward_transactions WHERE id = ?)`).bind(
+          quest.reward_coins, now, player.id, `${claimId}_coins`
+        ),
+      env.DB.prepare(`UPDATE player_daily_quests SET claimed_at = ?
+        WHERE player_id = ? AND quest_id = ? AND quest_date = ? AND claimed_at IS NULL
+          AND progress >= ?
+          AND EXISTS (SELECT 1 FROM reward_transactions WHERE id = ?)
+          AND EXISTS (SELECT 1 FROM reward_transactions WHERE id = ?)`).bind(
+            now, player.id, questId, today, quest.target, `${claimId}_xp`, `${claimId}_coins`
+          ),
+    ]);
+    const claimed = await env.DB.prepare(`SELECT claimed_at FROM player_daily_quests
+      WHERE player_id = ? AND quest_id = ? AND quest_date = ?`).bind(player.id, questId, today).first();
+    if (!claimed?.claimed_at) return json({ error: "quest_already_claimed" }, 409);
+    const updated = await env.DB.prepare("SELECT xp, coins FROM players WHERE id = ?").bind(player.id).first();
+    return json({ claimed: true, rewards: { xp: quest.reward_xp, coins: quest.reward_coins }, player: updated });
   }
 
   if (request.method === "POST" && url.pathname === "/api/sessions") {
@@ -217,6 +296,8 @@ async function handleApi(request, env, url) {
       const answerId = crypto.randomUUID();
       const points = correct ? 10 : 0;
       const coins = correct ? 5 : 0;
+      const xp = XP_REWARDS.answer + (correct ? XP_REWARDS.correctAnswerBonus : 0);
+      const today = utcDateKey();
       const results = await env.DB.batch([
         env.DB.prepare(`
           INSERT OR IGNORE INTO answers (id, session_id, question_id, selected_option, is_correct)
@@ -230,10 +311,30 @@ async function handleApi(request, env, url) {
             AND EXISTS (SELECT 1 FROM answers WHERE id = ?)
         `).bind(points, sessionId, answerId),
         env.DB.prepare(`
-          UPDATE players SET points = points + ?, coins = coins + ?,
+          UPDATE players SET points = points + ?, coins = coins + ?, xp = xp + ?,
             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
           WHERE id = ? AND EXISTS (SELECT 1 FROM answers WHERE id = ?)
-        `).bind(points, coins, player.id, answerId),
+        `).bind(points, coins, xp, player.id, answerId),
+        env.DB.prepare(`
+          UPDATE player_daily_quests SET progress = MIN(
+            (SELECT target FROM daily_quest_definitions WHERE id = quest_id), progress + 1)
+          WHERE player_id = ? AND quest_date = ?
+            AND quest_id IN (SELECT id FROM daily_quest_definitions WHERE event_type = 'answer')
+            AND EXISTS (SELECT 1 FROM answers WHERE id = ?)
+        `).bind(player.id, today, answerId),
+        env.DB.prepare(`
+          UPDATE player_daily_quests SET progress = MIN(
+            (SELECT target FROM daily_quest_definitions WHERE id = quest_id), progress + 1)
+          WHERE player_id = ? AND quest_date = ?
+            AND quest_id IN (SELECT id FROM daily_quest_definitions WHERE event_type = 'correct_answer')
+            AND EXISTS (SELECT 1 FROM answers WHERE id = ? AND is_correct = 1)
+        `).bind(player.id, today, answerId),
+        env.DB.prepare(`INSERT OR IGNORE INTO player_achievements (player_id, achievement_id)
+          SELECT ?, 'first_answer' WHERE EXISTS (SELECT 1 FROM answers WHERE id = ?)
+        `).bind(player.id, answerId),
+        env.DB.prepare(`INSERT OR IGNORE INTO player_achievements (player_id, achievement_id)
+          SELECT ?, 'first_correct' WHERE EXISTS (SELECT 1 FROM answers WHERE id = ? AND is_correct = 1)
+        `).bind(player.id, answerId),
       ]);
       if (!results[0]?.meta?.changes) return json({ error: "question_already_answered" }, 409);
       const updated = await env.DB.prepare(
@@ -244,9 +345,24 @@ async function handleApi(request, env, url) {
 
     if (request.method === "POST" && action === "complete") {
       if (session.status === "active") {
-        await env.DB.prepare(
-          "UPDATE game_sessions SET status = 'completed', completed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = ? AND player_id = ? AND status = 'active'"
-        ).bind(sessionId, player.id).run();
+        const completedAt = new Date().toISOString();
+        const completion = await env.DB.prepare(
+          "UPDATE game_sessions SET status = 'completed', completed_at = ? WHERE id = ? AND player_id = ? AND status = 'active'"
+        ).bind(completedAt, sessionId, player.id).run();
+        if (completion.meta?.changes) {
+          await env.DB.batch([
+            env.DB.prepare(`UPDATE player_daily_quests SET progress = MIN(
+              (SELECT target FROM daily_quest_definitions WHERE id = quest_id), progress + 1)
+              WHERE player_id = ? AND quest_date = ?
+                AND quest_id IN (SELECT id FROM daily_quest_definitions WHERE event_type = 'session_complete')
+                AND EXISTS (SELECT 1 FROM game_sessions WHERE id = ? AND completed_at = ?)
+            `).bind(player.id, today, sessionId, completedAt),
+            env.DB.prepare(`INSERT OR IGNORE INTO player_achievements (player_id, achievement_id)
+              SELECT ?, 'first_session' WHERE EXISTS
+                (SELECT 1 FROM game_sessions WHERE id = ? AND completed_at = ?)
+            `).bind(player.id, sessionId, completedAt),
+          ]);
+        }
       }
       const summary = await env.DB.prepare(
         "SELECT id, score, status, started_at, completed_at FROM game_sessions WHERE id = ? AND player_id = ?"
