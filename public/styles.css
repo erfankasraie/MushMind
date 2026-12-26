@@ -500,3 +500,8 @@ button.fitem:hover { background: #38534512; }
 .achievement-item strong, .achievement-item small { display: block; }
 .achievement-item strong { font-size: 11px; color: #fff8e9; }
 .achievement-item small { margin-top: 3px; color: #c5d8c8; font-size: 9px; line-height: 1.5; }
+
+.game-meta { display: flex; align-items: center; gap: 12px; }
+.game-timer { display: inline-flex; align-items: center; padding: 6px 11px; border-radius: 20px; background: #ffffff18; color: var(--color-gold); font-weight: 900; font-variant-numeric: tabular-nums; }
+.game-timer.urgent { color: #fff; background: #b52e38; animation: timer-pulse .65s ease-in-out infinite alternate; }
+@keyframes timer-pulse { to { transform: scale(1.06); } }
