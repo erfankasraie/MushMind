@@ -16,7 +16,7 @@
       <img src="art/logo.webp" alt="لوگوی MushMind">
       <span>MushMind</span>
     </div>
-    <button class="account" type="button" data-notice="حساب کاربری در نسخه بعدی فعال می‌شود.">
+    <button class="account" type="button" id="account-button">
       <span aria-hidden="true">◉</span>
       <span>حساب کاربری</span>
     </button>
@@ -45,7 +45,7 @@
             <span class="pill">❓ آزمون چهارگزینه‌ای</span>
             <span class="pill">🍄 پرسش‌های متنوع</span>
           </div>
-          <button class="start" type="button" data-notice="آزمون پایگاه داده در مرحله بعد متصل می‌شود.">شروع بازی ←</button>
+          <button class="start" type="button" data-category="database">شروع بازی ←</button>
           <div class="note">هر پاسخ درست، یک قدم به تسلط نزدیک‌ترت می‌کند.</div>
         </div>
       </div>
@@ -64,7 +64,7 @@
             <span class="pill">❓ آزمون چهارگزینه‌ای</span>
             <span class="pill">🌿 مسیر فناوری</span>
           </div>
-          <button class="start" type="button" data-notice="آزمون فناوری اطلاعات در مرحله بعد متصل می‌شود.">شروع بازی ←</button>
+          <button class="start" type="button" data-category="it">شروع بازی ←</button>
           <div class="note">دانشت را گسترش بده و امتیاز جمع کن.</div>
         </div>
       </div>
@@ -83,7 +83,7 @@
             <span class="pill">❓ آزمون چهارگزینه‌ای</span>
             <span class="pill">💡 دانش کامپیوتر</span>
           </div>
-          <button class="start" type="button" data-notice="آزمون کامپیوتر در مرحله بعد متصل می‌شود.">شروع بازی ←</button>
+          <button class="start" type="button" data-category="computer">شروع بازی ←</button>
           <div class="note">آماده‌ای رکورد خودت را بهتر کنی؟</div>
         </div>
       </div>
@@ -93,20 +93,20 @@
   <footer class="footer" id="footer">
     <button class="fitem" type="button" data-notice="حساب کاربری به‌زودی.">👤<br>حساب</button>
     <i class="sep"></i>
-    <div class="fitem">🏆<br>امتیاز <b>۰</b></div>
+    <div class="fitem">🏆<br>امتیاز <b id="player-points">۰</b></div>
     <i class="sep"></i>
-    <div class="fitem">🪙<br>سکه <b>۲۵۰</b></div>
+    <div class="fitem">🪙<br>سکه <b id="player-coins">۲۵۰</b></div>
     <i class="sep"></i>
     <button class="fitem" type="button" data-notice="فروشگاه در نسخه بعدی فعال می‌شود.">🛍️<br>فروشگاه</button>
   </footer>
 
-  <div class="notice-back" hidden>
+  <div class="game-back" id="game-back" hidden>\n    <section class="game-panel" role="dialog" aria-modal="true" aria-labelledby="game-title">\n      <div class="game-head"><span id="game-progress">آماده‌ای؟</span><button type="button" id="game-close" aria-label="بستن">×</button></div>\n      <h2 id="game-title">آزمون MushMind</h2>\n      <p id="game-question" class="game-question"></p>\n      <div id="game-options" class="game-options"></div>\n      <p id="game-feedback" class="game-feedback" aria-live="polite"></p>\n      <button type="button" id="game-next" class="start" hidden>سؤال بعدی</button>\n    </section>\n  </div>\n\n  <div class="notice-back" hidden>
     <div class="notice" role="dialog" aria-modal="true" aria-label="پیام">
       <p></p>
       <button type="button">باشه</button>
     </div>
   </div>
 
-  <script src="main.js"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>\n  <script src="main.js"></script>
 </body>
 </html>
