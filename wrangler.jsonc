@@ -1,5 +1,18 @@
 {
   "name": "mushmind",
+  "main": "src/index.js",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./public" }
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/telegram/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "mushdb",
+      "database_id": "db48786b-64fa-4ffa-a82a-38f5d4601b35",
+      "migrations_dir": "migrations"
+    }
+  ]
 }
