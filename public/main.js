@@ -318,9 +318,11 @@ async function submitPuzzleAnswer() {
       body: JSON.stringify({ question_id: game.question.id, ordered_items: game.orderedItems }),
     });
     const solution = result.correct_sequence?.join(" ← ");
-    setGameMessage(result.correct
-      ? `عالی بود! ترتیب را درست پیدا کردی و ${result.xp_awarded} XP گرفتی. ${result.explanation || ""}`
-      : `ترتیب درست: ${solution || "—"}. ${result.explanation || ""}`);
+    setGameMessage(result.timed_out
+      ? "زمان پاسخ‌گویی تمام شد؛ بریم سراغ چالش بعدی."
+      : result.correct
+        ? `عالی بود! ترتیب را درست پیدا کردی و ${result.xp_awarded} XP گرفتی. ${result.explanation || ""}`
+        : `ترتیب درست: ${solution || "—"}. ${result.explanation || ""}`);
     game.count += 1;
     document.getElementById("game-next").textContent = "چالش بعدی";
     document.getElementById("game-next").hidden = false;
@@ -345,7 +347,10 @@ async function loadQuestion() {
   optionsEl.replaceChildren();
   try {
     const result = await api(`/api/sessions/${game.sessionId}/questions`);
-    if (result.finished || !result.question) return finishGame();
+    if (result.finished || !result.question) {
+      game.loading = false;
+      return finishGame();
+    }
     game.loading = false;
     game.question = result.question;
     game.count = Number(result.question_number || game.count + 1) - 1;
@@ -409,9 +414,11 @@ async function submitAnswer(selected, selectedButton) {
     const buttons = [...document.querySelectorAll(".game-option")];
     selectedButton.classList.add(result.correct ? "correct" : "incorrect");
     if (!result.correct) buttons[result.correct_option]?.classList.add("correct");
-    setGameMessage(result.correct
-      ? `آفرین! ۱۰ امتیاز و ۵ سکه گرفتی. ${result.explanation || ""}`
-      : `این بار درست نبود. ${result.explanation || ""}`);
+    setGameMessage(result.timed_out
+      ? "زمان پاسخ‌گویی تمام شد؛ این سؤال امتیازی نداشت."
+      : result.correct
+        ? `آفرین! ۱۰ امتیاز و ۵ سکه گرفتی. ${result.explanation || ""}`
+        : `این بار درست نبود. ${result.explanation || ""}`);
     game.count += 1;
     document.getElementById("game-next").textContent = "سؤال بعدی";
     document.getElementById("game-next").hidden = false;
