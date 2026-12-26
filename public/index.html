@@ -31,6 +31,24 @@
     <a class="hint" href="#worlds" aria-label="برو به مرحله‌ها">↓</a>
   </section>
 
+  <section class="player-dashboard" aria-label="پیشرفت بازیکن">
+    <div class="dashboard-inner">
+      <div class="progress-card">
+        <div class="player-level-row">
+          <div><span class="muted-label">سطح کاوشگر</span><strong id="player-level">—</strong></div>
+          <div class="xp-total"><span id="player-xp">—</span><small> XP</small></div>
+        </div>
+        <div class="xp-track" role="progressbar" aria-label="پیشرفت تا سطح بعدی" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xp-progress"><span id="xp-progress-fill"></span></div>
+        <p class="xp-caption" id="xp-caption">برای مشاهده پیشرفت وارد بازی شو.</p>
+        <div class="wallet-row"><span>🏆 امتیاز <b id="player-points">—</b></span><span>🪙 سکه <b id="player-coins">—</b></span></div>
+      </div>
+      <div class="daily-card">
+        <div class="section-heading"><div><span class="muted-label">هر روز یک ماجراجویی تازه</span><h2>مأموریت‌های روزانه</h2></div><span class="quest-reset">روزانه</span></div>
+        <div id="daily-quest-list" class="quest-list"><p class="empty-quests">برای دریافت مأموریت‌ها وارد بازی شو.</p></div>
+      </div>
+    </div>
+  </section>
+
   <main id="worlds">
     <section class="level active" style="--accent:#e33f43">
       <div class="inner">
