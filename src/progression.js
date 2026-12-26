@@ -1,6 +1,6 @@
 export function xpRequiredForLevel(level) {
   if (!Number.isInteger(level) || level < 1) throw new RangeError("level must be a positive integer");
-  return 50 * level * (level - 1);
+  return 25 * level * (level - 1);
 }
 
 export function getLevelProgress(totalXp) {
