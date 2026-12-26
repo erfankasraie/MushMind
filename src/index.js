@@ -1,4 +1,5 @@
 import { getLevelProgress, utcDateKey, XP_REWARDS } from "./progression.js";
+import { evaluateSequenceAnswer } from "./puzzles.js";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -270,16 +271,26 @@ async function handleApi(request, env, url) {
     if (request.method === "GET" && action === "questions") {
       if (session.status !== "active") return json({ error: "session_not_active" }, 409);
       const question = await env.DB.prepare(`
-        SELECT q.id, q.prompt, q.options_json, q.difficulty
+        SELECT q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json
         FROM questions q
         LEFT JOIN answers a ON a.question_id = q.id AND a.session_id = ?
         WHERE q.category_id = ? AND q.is_active = 1 AND a.id IS NULL
         ORDER BY RANDOM() LIMIT 1
       `).bind(sessionId, session.category_id).first();
       if (!question) return json({ question: null, finished: true });
+      const challengeType = question.challenge_type || "quiz";
+      if (challengeType === "sequence") {
+        let puzzleItems;
+        try { puzzleItems = JSON.parse(question.puzzle_items_json || "null"); } catch { return json({ error: "invalid_question_data" }, 500); }
+        if (!Array.isArray(puzzleItems) || puzzleItems.length < 2 || puzzleItems.length > 6 ||
+            !puzzleItems.every((item) => typeof item === "string") || new Set(puzzleItems).size !== puzzleItems.length) {
+          return json({ error: "invalid_question_data" }, 500);
+        }
+        return json({ question: { id: question.id, prompt: question.prompt, challenge_type: challengeType, puzzle_items: puzzleItems, difficulty: question.difficulty } });
+      }
       let options;
       try { options = JSON.parse(question.options_json); } catch { return json({ error: "invalid_question_data" }, 500); }
-      return json({ question: { id: question.id, prompt: question.prompt, options, difficulty: question.difficulty } });
+      return json({ question: { id: question.id, prompt: question.prompt, challenge_type: "quiz", options, difficulty: question.difficulty } });
     }
 
     if (request.method === "POST" && action === "answers") {
@@ -287,15 +298,37 @@ async function handleApi(request, env, url) {
       let body;
       try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
       const questionId = typeof body.question_id === "string" ? body.question_id : "";
-      const selected = body.selected_option;
-      if (!questionId || !Number.isInteger(selected) || selected < 0 || selected > 3) {
-        return json({ error: "invalid_answer" }, 400);
-      }
+      if (!questionId) return json({ error: "invalid_answer" }, 400);
       const question = await env.DB.prepare(
-        "SELECT correct_option, explanation FROM questions WHERE id = ? AND category_id = ? AND is_active = 1"
+        "SELECT correct_option, explanation, challenge_type, puzzle_items_json, correct_order_json FROM questions WHERE id = ? AND category_id = ? AND is_active = 1"
       ).bind(questionId, session.category_id).first();
       if (!question) return json({ error: "question_not_found" }, 404);
-      const correct = selected === question.correct_option;
+
+      let selected = 0;
+      let answerPayload = null;
+      let correct = false;
+      let correctSequence = null;
+      if (question.challenge_type === "sequence") {
+        let puzzleItems;
+        let correctOrder;
+        try {
+          puzzleItems = JSON.parse(question.puzzle_items_json || "null");
+          correctOrder = JSON.parse(question.correct_order_json || "null");
+        } catch {
+          return json({ error: "invalid_question_data" }, 500);
+        }
+        const evaluation = evaluateSequenceAnswer(puzzleItems, correctOrder, body.ordered_items);
+        if (!evaluation.valid) return json({ error: "invalid_answer" }, 400);
+        correct = evaluation.correct;
+        answerPayload = JSON.stringify(body.ordered_items);
+        correctSequence = correctOrder.map((index) => puzzleItems[index]);
+      } else {
+        selected = body.selected_option;
+        if (!Number.isInteger(selected) || selected < 0 || selected > 3) {
+          return json({ error: "invalid_answer" }, 400);
+        }
+        correct = selected === question.correct_option;
+      }
       const answerId = crypto.randomUUID();
       const points = correct ? 10 : 0;
       const coins = correct ? 5 : 0;
@@ -303,11 +336,11 @@ async function handleApi(request, env, url) {
       const today = utcDateKey();
       const results = await env.DB.batch([
         env.DB.prepare(`
-          INSERT OR IGNORE INTO answers (id, session_id, question_id, selected_option, is_correct)
-          SELECT ?, ?, ?, ?, ? WHERE EXISTS (
+          INSERT OR IGNORE INTO answers (id, session_id, question_id, selected_option, answer_payload_json, is_correct)
+          SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (
             SELECT 1 FROM game_sessions WHERE id = ? AND player_id = ? AND status = 'active'
           )
-        `).bind(answerId, sessionId, questionId, selected, correct ? 1 : 0, sessionId, player.id),
+        `).bind(answerId, sessionId, questionId, selected, answerPayload, correct ? 1 : 0, sessionId, player.id),
         env.DB.prepare(`
           UPDATE game_sessions SET score = score + ?
           WHERE id = ? AND status = 'active'
@@ -343,7 +376,7 @@ async function handleApi(request, env, url) {
       const updated = await env.DB.prepare(
         "SELECT score FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(sessionId, player.id).first();
-      return json({ correct, correct_option: question.correct_option, points_awarded: points, coins_awarded: coins, score: updated.score, explanation: question.explanation || null });
+      return json({ correct, challenge_type: question.challenge_type || "quiz", correct_option: question.challenge_type === "sequence" ? null : question.correct_option, correct_sequence: correctSequence, points_awarded: points, coins_awarded: coins, xp_awarded: xp, score: updated.score, explanation: question.explanation || null });
     }
 
     if (request.method === "POST" && action === "complete") {
