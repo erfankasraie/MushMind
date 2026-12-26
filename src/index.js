@@ -250,11 +250,9 @@ async function handleApi(request, env, url) {
     if (!category) return json({ error: "category_not_found" }, 404);
 
     const level = getLevelProgress(player.xp || 0).level;
-    const difficulties = level <= 2 ? ["easy"] : level <= 5 ? ["easy", "normal"] : ["normal", "hard"];
-    const placeholders = difficulties.map(() => "?").join(",");
     const available = await env.DB.prepare(
-      `SELECT COUNT(*) AS count FROM questions WHERE category_id = ? AND is_active = 1 AND difficulty IN (${placeholders})`
-    ).bind(categoryId, ...difficulties).first();
+      "SELECT COUNT(*) AS count FROM questions WHERE category_id = ? AND is_active = 1"
+    ).bind(categoryId).first();
     if (!available?.count) return json({ error: "category_has_no_questions" }, 409);
     const config = getQuizConfig(level, Number(available.count));
     const sessionId = crypto.randomUUID();
@@ -317,6 +315,15 @@ async function handleApi(request, env, url) {
               AND NOT EXISTS (SELECT 1 FROM session_questions sq WHERE sq.session_id = ? AND sq.question_id = q.id)
             ORDER BY RANDOM() LIMIT 1
           `).bind(session.category_id, ...difficulties, sessionId).first();
+        }
+        if (!question) {
+          question = await env.DB.prepare(`
+            SELECT q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json
+            FROM questions q
+            WHERE q.category_id = ? AND q.is_active = 1
+              AND NOT EXISTS (SELECT 1 FROM session_questions sq WHERE sq.session_id = ? AND sq.question_id = q.id)
+            ORDER BY RANDOM() LIMIT 1
+          `).bind(session.category_id, sessionId).first();
         }
         if (!question) return json({ question: null, finished: true, question_limit: session.question_limit });
         const questionNumber = Number(answered?.count || 0) + 1;
