@@ -388,7 +388,7 @@ async function startGame(slug) {
   document.getElementById("game-next").hidden = true;
   setGameMessage("");
   try {
-    if (!tg?.initData) throw new Error("برای شروع بازی، ابتدا از طریق بات تلگرام وارد MushMind شو.");
+    if (!getAuthHeader()) throw new Error("برای شروع بازی، ابتدا با حساب تلگرام وارد MushMind شو.");
     game.pendingSessionId ||= crypto.randomUUID();
     document.getElementById("game-progress").textContent = "ساخت جلسه بازی";
     const started = await api("/api/sessions", {
