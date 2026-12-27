@@ -99,7 +99,6 @@ function mount(host) {
         if(!target && Math.random()<.006) chooseTarget();
       }
       button.style.left=x+"px"; button.style.top=y+"px";
-    }
     last=now; frame=requestAnimationFrame(move);
   };
   const startLoop=()=>{ if(!frame && !document.hidden && host.getClientRects().length) frame=requestAnimationFrame(move); };
