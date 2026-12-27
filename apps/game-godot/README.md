@@ -51,6 +51,7 @@ See [2D Sandbox Foundation](../../docs/godot-client/2D_SANDBOX_FOUNDATION.md).
 - This is a local-only 2D personal-territory prototype.
 - The player, terrain, mining, placement and inventory are client-side.
 - The local inventory and sparse terrain edits persist in a JSON save; nearby chunks stream in and out around the player.
+- Autosave runs every 30 seconds, on desktop close, and when the app is paused.
 - No account login, cloud sync, D1 writes, server-authoritative inventory, XP, Coins, Spores, ownership or production rewards are connected.
 - This is not yet an infinite or globally synchronized world and is not the final art pipeline.
 
