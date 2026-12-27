@@ -4,7 +4,7 @@ extends Node2D
 
 const InventoryScript = preload("res://systems/inventory/local_inventory.gd")
 const PlayerScene = preload("res://scenes/player/player.tscn")
-const BiomeCatalog = preload("res://systems/world/biome_catalog.gd")
+const BiomeCatalogScript = preload("res://systems/world/biome_catalog.gd")
 const ExplorationStateScript = preload("res://systems/world/exploration_state.gd")
 const WorldMapCanvasScript = preload("res://scenes/territory/world_map_canvas.gd")
 
@@ -256,7 +256,7 @@ func _make_tile_set() -> TileSet:
 func _make_atlas() -> Image:
 	var image := Image.create(TILE_SIZE * 9, TILE_SIZE, false, Image.FORMAT_RGBA8)
 	image.fill(Color.TRANSPARENT)
-	var biome := BiomeCatalog.get_biome(current_biome_id)
+	var biome := BiomeCatalogScript.get_biome(current_biome_id)
 	var atlas_colors: Array = []
 	for hex_color in biome.palette:
 		atlas_colors.append(Color(String(hex_color)))
@@ -285,7 +285,7 @@ func _generate_world() -> void:
 
 
 func _surface_y(x: int) -> int:
-	var biome := BiomeCatalog.get_biome(current_biome_id)
+	var biome := BiomeCatalogScript.get_biome(current_biome_id)
 	var roughness := float(biome.roughness)
 	var amplitude := float(biome.amplitude)
 	var wave := sin(float(x) * roughness) * amplitude * 0.72 + sin(float(x) * roughness * 0.31) * amplitude
@@ -293,7 +293,7 @@ func _surface_y(x: int) -> int:
 
 
 func _is_cave(cell: Vector2i, surface: int) -> bool:
-	var biome := BiomeCatalog.get_biome(current_biome_id)
+	var biome := BiomeCatalogScript.get_biome(current_biome_id)
 	if cell.y < surface + int(biome.cave_depth):
 		return false
 	var x := float(cell.x)
@@ -654,7 +654,7 @@ func _refresh_map_canvas() -> void:
 
 
 func _create_discovery_markers() -> void:
-	for point in BiomeCatalog.point_list(current_biome_id):
+	for point in BiomeCatalogScript.point_list(current_biome_id):
 		var marker := Polygon2D.new()
 		marker.name = "Discovery_%s" % String(point.id)
 		marker.polygon = PackedVector2Array([Vector2(0,-9),Vector2(7,0),Vector2(0,9),Vector2(-7,0)])
@@ -677,7 +677,7 @@ func _refresh_discovery_markers() -> void:
 func _check_exploration_discoveries() -> void:
 	if exploration_state == null or not is_instance_valid(player):
 		return
-	for point in BiomeCatalog.point_list(current_biome_id):
+	for point in BiomeCatalogScript.point_list(current_biome_id):
 		var point_id := String(point.id)
 		if exploration_state.is_point_discovered(point_id):
 			continue
@@ -717,7 +717,7 @@ func _travel_to_biome(biome_id: StringName) -> void:
 	_generate_world()
 	terrain.tile_set = _make_tile_set()
 	world_edits = biome_world_edits.get(String(current_biome_id), {}).duplicate(true)
-	var spawn_x := int(BiomeCatalog.get_biome(current_biome_id).spawn_x)
+	var spawn_x := int(BiomeCatalogScript.get_biome(current_biome_id).spawn_x)
 	var saved_position: Array = biome_player_positions.get(String(current_biome_id), [])
 	if saved_position.size() == 2:
 		player.global_position = Vector2(float(saved_position[0]), float(saved_position[1]))
@@ -730,7 +730,7 @@ func _travel_to_biome(biome_id: StringName) -> void:
 	map_panel.visible = false
 	_refresh_map_canvas()
 	_refresh_hud()
-	_show_notice("Arrived at %s" % String(BiomeCatalog.get_biome(current_biome_id).name))
+	_show_notice("Arrived at %s" % String(BiomeCatalogScript.get_biome(current_biome_id).name))
 	save_world(false)
 
 
@@ -794,7 +794,7 @@ func _panel_style() -> StyleBoxFlat:
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
-	var biome: Dictionary = BiomeCatalog.get_biome(current_biome_id)
+	var biome: Dictionary = BiomeCatalogScript.get_biome(current_biome_id)
 	hud_label.text = "MUSHMIND  •  %s\n%s  |  local exploration prototype" % [String(biome.name).to_upper(), String(biome.subtitle)]
 	hotbar_label.text = "Selected: %s (%d)   •   C Craft   •   E Chest   •   1–9 hotbar" % [String(selected_item).capitalize(), inventory.get_quantity(selected_item)]
 	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
@@ -1076,6 +1076,12 @@ func _stringify_inventory(snapshot: Dictionary) -> Dictionary:
 
 
 func _generated_block(cell: Vector2i) -> int:
+	if current_biome_id == &"crystal_caverns":
+		var depth := cell.y - _surface_y(cell.x)
+		if cell.x >= 254 and cell.x <= 256 and depth >= 1 and depth <= 21:
+			return AIR
+		if cell.x >= 252 and cell.x <= 258 and depth >= 15 and depth <= 21:
+			return AIR
 	if current_biome_id == &"sky_islands":
 		var island_x := cell.x < 112 or (cell.x >= 164 and cell.x <= 310) or cell.x >= 370
 		if not island_x:
@@ -1091,7 +1097,7 @@ func _generated_block(cell: Vector2i) -> int:
 	if cell.y < surface + 6:
 		return DIRT
 	var hash_value := absi(cell.x * 92837111 ^ cell.y * 689287499 ^ world_seed)
-	var biome := BiomeCatalog.get_biome(current_biome_id)
+	var biome := BiomeCatalogScript.get_biome(current_biome_id)
 	var crystal_chance := int(biome.crystal_chance)
 	return CRYSTAL if cell.y > surface + 7 and hash_value % crystal_chance == 0 else STONE
 
