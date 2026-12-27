@@ -47,30 +47,4 @@ VALUES
 ('cat-computer',1,0,'شناخت بدنۀ رایانه','پردازنده، حافظه، سیستم‌عامل و قطعات اصلی', 'رایانه از قطعاتی تشکیل شده که با هم کار می‌کنند. CPU یا پردازنده مرکزی دستورهای برنامه را اجرا می‌کند و عملیات محاسباتی و کنترلی را انجام می‌دهد. GPU برای پردازش موازی گرافیکی تخصص دارد. فرکانس پردازنده معمولاً با هرتز و در دستگاه‌های امروزی با گیگاهرتز بیان می‌شود؛ فرکانس به‌تنهایی معیار کامل کارایی نیست.\n\nRAM حافظه‌ای فرّار است؛ با قطع برق داده‌های موقت آن از بین می‌رود. ROM حافظه‌ای غیرفرّار است. SSD معمولاً قطعه مکانیکی متحرک ندارد و از حافظه فلش استفاده می‌کند؛ HDD داده را روی صفحه‌های مغناطیسی چرخان ذخیره می‌کند.\n\nسیستم‌عامل منابع سخت‌افزاری مانند پردازنده، حافظه و فایل‌ها را مدیریت می‌کند و خدمات لازم را برای اجرای برنامه‌ها فراهم می‌سازد. Ubuntu یکی از توزیع‌های متن‌باز مبتنی بر هسته Linux است. BIOS یا UEFI میان‌افزار مادربرد است که سخت‌افزار را در آغاز راه‌اندازی آماده و فرایند بوت را شروع می‌کند.\n\nPSU یا منبع تغذیه برق موردنیاز قطعات را فراهم می‌کند. HDMI برای انتقال دیجیتال تصویر و صدا به کار می‌رود و RJ45 معمولاً در اتصال کابلی اترنت استفاده می‌شود. دمای بالای CPU می‌تواند از خنک‌کاری ناکافی، گردوغبار یا خمیر حرارتی نامناسب ناشی شود. این فصل نقش قطعات اصلی و ارتباط آن‌ها را توضیح می‌دهد.',6),
 ('cat-computer',2,10,'معماری و نگهداری رایانه','اتصال‌ها، مجازی‌سازی، ذخیره‌سازی و عیب‌یابی', 'در این فصل با اجزای داخلی و روش نگهداری رایانه عمیق‌تر آشنا می‌شوی. USB رابطی رایج برای اتصال تجهیزات جانبی و انتقال داده و برق است. چیپ‌ست مادربرد مجموعه‌ای از کنترلرها و مسیرهای ارتباطی را هماهنگ می‌کند. Cache داده‌های پرتکرار را نزدیک CPU نگه می‌دارد تا دسترسی سریع‌تر شود. کارت گرافیک مدرن معمولاً از PCI Express استفاده می‌کند.\n\nحافظه ROM غیرفرّار است. Virtualization یا مجازی‌سازی اجازه می‌دهد چند محیط یا سیستم‌عامل مستقل از منابع یک سخت‌افزار استفاده کنند. NTFS فایل‌سیستم رایج در بسیاری از نصب‌های ویندوز است. SSDهای مصرفی معمولاً از حافظه NAND Flash برای نگهداری دائمی داده استفاده می‌کنند.\n\nهیت‌سینک گرما را از پردازنده پخش می‌کند و فن به دفع آن کمک می‌کند. ظرفیت RAM فضای کاری برنامه‌های فعال را فراهم می‌کند و بر توانایی اجرای هم‌زمان چند برنامه اثر دارد. درایور نرم‌افزاری است که به سیستم‌عامل امکان ارتباط با سخت‌افزار مشخص را می‌دهد.\n\nDPI تعداد نقاط در هر اینچ را برای وضوح یا تراکم خروجی چاپ بیان می‌کند. PXE امکان راه‌اندازی رایانه از طریق شبکه را فراهم می‌کند. HDD از صفحه‌های مکانیکی چرخان استفاده می‌کند، درحالی‌که SSD حافظه فلش دارد. Windows Memory Diagnostic ابزاری برای بررسی خطاهای احتمالی RAM در ویندوز است. هنگام عیب‌یابی باید نشانه‌ها را مرحله‌به‌مرحله بررسی کرد و پیش از تعویض قطعه، کابل، خنک‌کاری، تنظیمات و گزارش‌های خطا را نیز سنجید.',7);
 
--- Each numbered stage receives its own curated eight-question set. Sets may reuse questions
--- within the same chapter because the initial content bank has 15 questions per chapter.
-WITH RECURSIVE
-  stage_nums(stage_number) AS (
-    SELECT 1 UNION ALL SELECT stage_number + 1 FROM stage_nums WHERE stage_number < 20
-  ),
-  slot_nums(slot) AS (
-    SELECT 1 UNION ALL SELECT slot + 1 FROM slot_nums WHERE slot < 8
-  ),
-  question_nums(id, category_id, question_number) AS (
-    SELECT id, category_id, CAST(substr(id, -3) AS INTEGER)
-    FROM questions
-    WHERE id GLOB 'q-*' AND CAST(substr(id, -3) AS INTEGER) BETWEEN 1 AND 30
-  )
-INSERT OR IGNORE INTO learning_stage_questions
-  (category_id, chapter_number, stage_number, question_id, slot)
-SELECT q.category_id,
-  CASE WHEN s.stage_number <= 10 THEN 1 ELSE 2 END,
-  s.stage_number,
-  q.id,
-  slot_nums.slot
-FROM stage_nums s
-CROSS JOIN slot_nums
-JOIN question_nums q
-  ON q.question_number =
-    (CASE WHEN s.stage_number <= 10 THEN 1 ELSE 16 END)
-    + (((s.stage_number - 1) % 10) * 3 + slot_nums.slot - 1) % 15;
+-- Dedicated question pools and stage mappings are seeded by 0013_unique_stage_questions.sql.
