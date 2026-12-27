@@ -9,6 +9,12 @@ const AUTH_STORAGE_KEY = "mushmind.telegram.auth";
 let widgetConfig = null;
 const game = { sessionId: null, pendingSessionId: null, question: null, answered: false, finished: false, count: 0, questionLimit: 0, deadlineAt: 0, timerId: null, loading: false, orderedItems: [], retry: null };
 
+function telegramHaptic(type = "light") {
+  try {
+    if (tg?.isVersionAtLeast?.("6.1")) tg.HapticFeedback?.impactOccurred(type);
+  } catch { /* Haptics are optional and must never block gameplay. */ }
+}
+
 function stopQuestionTimer() {
   if (game.timerId) clearInterval(game.timerId);
   game.timerId = null;
@@ -581,6 +587,7 @@ async function submitAnswer(selected, selectedButton) {
     });
     const buttons = [...document.querySelectorAll(".game-option")];
     selectedButton.classList.add(result.correct ? "correct" : "incorrect");
+    try { tg?.HapticFeedback?.notificationOccurred?.(result.correct ? "success" : "error"); } catch { /* optional */ }
     if (!result.correct) buttons[result.correct_option]?.classList.add("correct");
     setGameMessage(result.timed_out
       ? "زمان پاسخ‌گویی تمام شد؛ این سؤال امتیازی نداشت."
@@ -635,7 +642,7 @@ document.getElementById("daily-quest-list").addEventListener("click", async (eve
 });
 
 document.querySelectorAll("[data-category]").forEach((button) => {
-  button.addEventListener("click", () => startGame(button.dataset.category));
+  button.addEventListener("click", () => { telegramHaptic("light"); void startGame(button.dataset.category); });
 });
 const authBack = document.getElementById("auth-back");
 const authStatus = document.getElementById("auth-status");
