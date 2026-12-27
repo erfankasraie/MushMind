@@ -42,6 +42,19 @@ The territory generates a finite 24px TileMapLayer at runtime. Blocks use a smal
 - `CubeSphereGeodesicStep` combines the projection inverse and parallel transport to advance a point along a great-circle step and return its new face/UV address. Angular distance is in radians on the unit sphere.
 - These utilities are experimental groundwork only; they are not connected to the player controller, camera, streaming, persistence or multiplayer sync.
 
+## Visualize spherical movement
+
+Open `scenes/debug/cube_sphere_geodesic_debugger.tscn` in the Godot editor and press **F6** to run it as a standalone diagnostic scene. It draws the six projected cube-sphere faces, animates a point along a great-circle path, and shows the current face/UV address.
+
+Controls:
+
+- `1`: Normalized Cube projection
+- `2`: Spherified Cube projection
+- `Space`: Pause / resume
+- `R`: Reset the path
+
+This is a visual math/debug harness only. It does not change the game's main scene or connect the spherical movement to the player controller.
+
 ## Run local logic checks
 
 From the repository root:
