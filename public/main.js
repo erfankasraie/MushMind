@@ -650,6 +650,19 @@ if (tg) {
     tg.setHeaderColor("#193f32");
     tg.setBackgroundColor("#193f32");
   }
-  refreshPlayer();
-  refreshExploration();
+
+  // Defer nonessential dashboard reads until the player approaches those sections.
+  const dataObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      observer.unobserve(entry.target);
+      if (entry.target.matches(".player-dashboard")) void refreshPlayer();
+      if (entry.target.matches(".exploration-section")) void refreshExploration();
+    });
+  }, { rootMargin: "320px 0px" });
+
+  const dashboard = document.querySelector(".player-dashboard");
+  const exploration = document.querySelector(".exploration-section");
+  if (dashboard) dataObserver.observe(dashboard);
+  if (exploration) dataObserver.observe(exploration);
 }
