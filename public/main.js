@@ -455,6 +455,20 @@ function renderLessonMarkdown(markdown) {
   }
   flushParagraph(); flushList(); flushQuote(); if (inCode) flushCode(); return root;
 }
+function splitLessonIntoPages(markdown) {
+  const normalized = String(markdown || "").replace(/\r\n?/g, "\n").trim();
+  const sections = normalized.split(/(?=^##\s)/m).map((part) => part.trim()).filter(Boolean);
+  const pages = [];
+  let current = "";
+  for (const section of sections) {
+    if (current && (current.length + section.length > 1500 || /^##\s/m.test(section))) {
+      pages.push(current);
+      current = section;
+    } else current = current ? current + "\n\n" + section : section;
+  }
+  if (current) pages.push(current);
+  return pages.length ? pages : [normalized];
+}
 async function fetchChapterMarkdown(chapter) {
   if (!chapter.lesson_url) throw new Error("نشانی کتاب این فصل در دسترس نیست.");
   const response = await fetch(chapter.lesson_url, { headers: { Accept: "text/markdown" } });
@@ -481,14 +495,37 @@ async function renderForestPath(payload) {
       const reader = document.createElement("details"); reader.className = "learning-reader"; reader.open = !chapter.read;
       const summary = document.createElement("summary"), summaryTitle = document.createElement("span"), meta = document.createElement("small");
       summaryTitle.textContent = "📖 مطالعه کتاب فصل"; meta.textContent = Number(chapter.estimated_minutes || 5).toLocaleString("fa-IR") + " دقیقه · قابل مرور دوباره"; summary.append(summaryTitle, meta); reader.append(summary);
-      const lesson = document.createElement("div"); lesson.className = "learning-lesson";
+      const lesson = document.createElement("div"); lesson.className = "learning-lesson learning-book";
       const lessonTitle = document.createElement("h4"); lessonTitle.textContent = chapter.title_fa;
       const loading = document.createElement("p"); loading.className = "learning-loading"; loading.textContent = "در حال آماده‌سازی کتاب…";
+      const page = document.createElement("div"); page.className = "learning-book-page"; page.setAttribute("aria-live", "polite");
+      const controls = document.createElement("div"); controls.className = "learning-book-controls";
+      const previous = document.createElement("button"); previous.type = "button"; previous.className = "book-page-button"; previous.textContent = "صفحه قبل";
+      const counter = document.createElement("span"); counter.className = "book-page-counter";
+      const next = document.createElement("button"); next.type = "button"; next.className = "book-page-button"; next.textContent = "صفحه بعد";
+      controls.append(previous, counter, next);
       lesson.append(lessonTitle, loading); reader.append(lesson); card.append(reader);
       try {
-        lesson.replaceChildren(lessonTitle, renderLessonMarkdown(await fetchChapterMarkdown(chapter)));
-        if (!chapter.read) { const button = document.createElement("button"); button.type = "button"; button.className = "forest-read-button"; button.dataset.markChapterRead = String(chapter.chapter_number); button.textContent = "مطالعه کردم؛ مسیر را باز کن"; lesson.append(button); }
-        else { const note = document.createElement("p"); note.className = "forest-read-note"; note.textContent = "مطالعه این فصل ثبت شده است؛ هر زمان خواستی می‌توانی کتاب را دوباره مرور کنی."; lesson.append(note); }
+        const pages = splitLessonIntoPages(await fetchChapterMarkdown(chapter));
+        let currentPage = 0;
+        const visitedPages = new Set([0]);
+        const readButton = document.createElement("button"); readButton.type = "button"; readButton.className = "forest-read-button"; readButton.dataset.markChapterRead = String(chapter.chapter_number); readButton.textContent = "مطالعه کردم؛ مسیر را باز کن";
+        const readNote = document.createElement("p"); readNote.className = "forest-read-note"; readNote.textContent = "مطالعه این فصل ثبت شده است؛ هر زمان خواستی می‌توانی کتاب را دوباره مرور کنی.";
+        const renderPage = () => {
+          page.classList.remove("is-turning");
+          page.replaceChildren(renderLessonMarkdown(pages[currentPage]));
+          counter.textContent = "صفحه " + (currentPage + 1).toLocaleString("fa-IR") + " از " + pages.length.toLocaleString("fa-IR");
+          previous.disabled = currentPage === 0;
+          next.disabled = currentPage === pages.length - 1;
+          readButton.disabled = !chapter.read && visitedPages.size !== pages.length;
+          requestAnimationFrame(() => page.classList.add("is-ready"));
+        };
+        previous.addEventListener("click", () => { if (currentPage > 0) { currentPage--; visitedPages.add(currentPage); renderPage(); } });
+        next.addEventListener("click", () => { if (currentPage < pages.length - 1) { currentPage++; visitedPages.add(currentPage); renderPage(); } });
+        lesson.replaceChildren(lessonTitle, page, controls);
+        renderPage();
+        if (!chapter.read) lesson.append(readButton);
+        else lesson.append(readNote);
       } catch (error) { loading.textContent = error.message || "بارگذاری کتاب ناموفق بود."; loading.classList.add("learning-error"); }
     } else { const note = document.createElement("p"); note.className = "forest-read-note"; note.textContent = "پس از شکست باس مرحله " + Number(chapter.unlock_after_stage || 0).toLocaleString("fa-IR") + "، این فصل و مطالب تازه‌اش آزاد می‌شود."; card.append(note); }
     const stageGrid = document.createElement("div"); stageGrid.className = "forest-stage-grid";
