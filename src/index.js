@@ -1022,9 +1022,17 @@ async function handleApi(request, env, url) {
           return json({ error: "session_incomplete" }, 409);
         }
         const completedAt = new Date().toISOString();
-        const completion = await env.DB.prepare(
-          "UPDATE game_sessions SET status = 'completed', completed_at = ? WHERE id = ? AND player_id = ? AND status = 'active' AND correct_answers >= 5"
-        ).bind(completedAt, sessionId, player.id).run();
+        const completionResults = await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE game_sessions SET status = 'completed', completed_at = ? WHERE id = ? AND player_id = ? AND status = 'active' AND correct_answers >= 5"
+          ).bind(completedAt, sessionId, player.id),
+          // D1 executes batch statements sequentially; changes() makes the reward conditional
+          // on this request being the one that transitioned the session to completed.
+          env.DB.prepare("UPDATE players SET coins = coins + ? WHERE id = ? AND changes() = 1")
+            .bind(PATH_RULES.stageCompletionCoins, player.id),
+        ]);
+        const completion = completionResults[0];
+        const coinsAwarded = completion.meta?.changes ? PATH_RULES.stageCompletionCoins : 0;
         if (completion.meta?.changes) {
           await env.DB.prepare(`
             INSERT INTO player_category_progress (player_id, category_id, highest_completed_stage, updated_at)
@@ -1052,7 +1060,7 @@ async function handleApi(request, env, url) {
       const summary = await env.DB.prepare(
         "SELECT id, score, status, started_at, completed_at, stage_number, lives_remaining, correct_answers FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(sessionId, player.id).first();
-      return json({ session: summary, failed: summary?.status === "abandoned", stage_completed: summary?.status === "completed" });
+      return json({ session: summary, failed: summary?.status === "abandoned", stage_completed: summary?.status === "completed", coins_awarded: summary?.status === "completed" ? (coinsAwarded || 0) : 0 });
     }
   }
 
