@@ -1454,7 +1454,7 @@ body { min-height: 100dvh; background: #102e27; }
   position: absolute;
   z-index: 5;
   left: 50%;
-  top: 24%;
+  top: 62%;
   transform: translate(-50%, -50%);
   min-width: 118px;
   min-height: 40px;
