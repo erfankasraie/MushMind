@@ -86,7 +86,9 @@ curl -X POST "https://api.telegram.org/bot$BOT_TOKEN/setWebhook" \
 - `POST /api/sessions/:id/complete`: پایان جلسه
 - `POST /telegram/webhook`: webhook تلگرام با هدر Secret
 
-درخواست‌های محافظت‌شده باید هدر `Authorization: tma <Telegram.WebApp.initData>` داشته باشند. امضای initData در Worker بررسی می‌شود و داده‌های قدیمی‌تر از ۲۴ ساعت پذیرفته نمی‌شوند.
+درخواست‌های محافظت‌شده در Telegram Mini App باید هدر `Authorization: tma <Telegram.WebApp.initData>` داشته باشند. امضای initData در Worker بررسی می‌شود و داده‌های قدیمی‌تر از ۲۴ ساعت پذیرفته نمی‌شوند.
+
+ورود مرورگری با Telegram Login OIDC انجام می‌شود. پس از تأیید هویت، Worker یک نشست تصادفی ۲۵۶ بیتی با اعتبار ۳۰ روز صادر می‌کند و آن را فقط در کوکی `__Host-mushmind_session` با ویژگی‌های `Secure; HttpOnly; SameSite=Lax; Path=/` قرار می‌دهد. مقدار خام نشست در D1 ذخیره نمی‌شود؛ فقط SHA-256 آن در جدول `browser_sessions` نگهداری می‌شود. نشست مرورگر با بستن تب یا مرورگر از بین نمی‌رود و پس از ۳۰ روز نیاز به ورود دوباره دارد. درخواست‌های تغییردهنده داده که با کوکی نشست احراز هویت می‌شوند، باید از همان Origin باشند. مسیر `POST /api/auth/logout` نشست جاری را باطل می‌کند. این سازوکار مستقل از اعتبارسنجی `Telegram.WebApp.initData` در Mini App است.
 
 ## محدوده نسخه فعلی
 
