@@ -17,7 +17,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	assert(world.WORLD_WIDTH == 512 and world.WORLD_HEIGHT == 96, "Starter region should span eight logical chunks")
+	assert(world.WORLD_WIDTH == 512 and world.WORLD_HEIGHT == 128, "Starter region should span sixteen logical chunks")
 	assert(world.chest_nodes.size() == 5, "All five knowledge chest tiers should be placed")
 	var cave_found := false
 	for x in range(world.WORLD_WIDTH):
