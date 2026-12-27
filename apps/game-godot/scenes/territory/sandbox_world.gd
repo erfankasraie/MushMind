@@ -255,11 +255,14 @@ func _draw() -> void:
 		&"sky_islands": sky_color = Color("#91c8e5")
 	draw_rect(Rect2(-10000, -2000, 30000, 5000), sky_color)
 	var sun_color := Color("#ffe4a0") if current_biome_id != &"crystal_caverns" else Color("#70d8e6")
-	# Pixel-stepped halo and sun disc.
-	draw_rect(Rect2(858, 68, 84, 84), Color(sun_color, 0.10))
-	draw_rect(Rect2(870, 80, 60, 60), Color(sun_color, 0.18))
-	draw_rect(Rect2(882, 92, 36, 36), sun_color.lightened(0.08))
-	draw_rect(Rect2(888, 98, 24, 24), Color("#fff3c9"))
+	var camera := get_viewport().get_camera_2d()
+	var camera_x := camera.global_position.x if camera else 0.0
+	var sun_x := camera_x * 0.82 + 900.0
+	# The sun moves more slowly than the camera, matching the distant parallax layers.
+	draw_rect(Rect2(sun_x - 42, 68, 84, 84), Color(sun_color, 0.10))
+	draw_rect(Rect2(sun_x - 30, 80, 60, 60), Color(sun_color, 0.18))
+	draw_rect(Rect2(sun_x - 18, 92, 36, 36), sun_color.lightened(0.08))
+	draw_rect(Rect2(sun_x - 12, 98, 24, 24), Color("#fff3c9"))
 	_draw_distant_landscape()
 	if current_biome_id == &"mushroom_meadow":
 		for x in range(90, WORLD_WIDTH * TILE_SIZE, 520):
@@ -486,7 +489,7 @@ func _add_biome_prop(kind: int, cell_x: int, surface_y: int) -> void:
 		glow.scale = Vector2(2.4, 2.4)
 		glow.modulate = Color("#78e7f2")
 		glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		glow.z_index = -1
+		glow.z_index = 1
 		glow.set_meta("phase", float(cell_x) * 0.13)
 		add_child(glow)
 		crystal_glows.append(glow)
