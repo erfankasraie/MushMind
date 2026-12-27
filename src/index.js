@@ -246,8 +246,8 @@ async function requirePlayer(request, env) {
   if (existing) return existing;
 
   const inserted = await env.DB.prepare(`
-    INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code, coins)
+    VALUES (?, ?, ?, ?, ?, ?, 100)
     ON CONFLICT(telegram_id) DO NOTHING
     RETURNING ${columns}
   `).bind(
