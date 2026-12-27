@@ -297,8 +297,7 @@ func _create_terrain() -> void:
 	add_child(terrain)
 
 
-func _make_tile_set() -> TileSet:
-	var tile_set := TileSet.new()
+func _make_tile_set() -> TileSet:	var tile_set := TileSet.new()
 	tile_set.tile_size = Vector2i(TILE_SIZE, TILE_SIZE)
 	tile_set.add_physics_layer()
 	tile_set.set_physics_layer_collision_layer(0, 1)
@@ -308,15 +307,16 @@ func _make_tile_set() -> TileSet:
 	atlas.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
 	# Register the atlas first so TileData can resolve the TileSet physics layers.
 	tile_set.add_source(atlas, ATLAS_SOURCE_ID)
-	for x in range(9):
-		var coords := Vector2i(x, 0)
-		atlas.create_tile(coords)
-		var data := atlas.get_tile_data(coords, 0)
-		data.set_collision_polygons_count(0, 1)
-		data.set_collision_polygon_points(0, 0, PackedVector2Array([
-			Vector2(0, 0), Vector2(TILE_SIZE, 0),
-			Vector2(TILE_SIZE, TILE_SIZE), Vector2(0, TILE_SIZE)
-		]))
+	for y in range(4):
+		for x in range(9):
+			var coords := Vector2i(x, y)
+			atlas.create_tile(coords)
+			var data := atlas.get_tile_data(coords, 0)
+			data.set_collision_polygons_count(0, 1)
+			data.set_collision_polygon_points(0, 0, PackedVector2Array([
+				Vector2(0, 0), Vector2(TILE_SIZE, 0),
+				Vector2(TILE_SIZE, TILE_SIZE), Vector2(0, TILE_SIZE)
+			]))
 	return tile_set
 
 
@@ -378,10 +378,8 @@ func _set_block(cell: Vector2i, tile_id: int) -> bool:
 	else:
 		world_edits[key] = tile_id
 	if _is_chunk_active(cell):
-		if tile_id == AIR:
-			terrain.erase_cell(cell)
-		else:
-			terrain.set_cell(cell, ATLAS_SOURCE_ID, Vector2i(tile_id - 1, 0))
+		for offset in [Vector2i.ZERO, Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			_refresh_tile_visual(cell + offset)
 	return true
 
 
@@ -447,7 +445,32 @@ func _load_chunk(chunk: Vector2i) -> void:
 				continue
 			var tile_id := get_block(cell)
 			if tile_id != AIR:
-				terrain.set_cell(cell, ATLAS_SOURCE_ID, Vector2i(tile_id - 1, 0))
+				terrain.set_cell(cell, ATLAS_SOURCE_ID, _atlas_coords_for_cell(cell, tile_id))
+
+
+func _atlas_coords_for_cell(cell: Vector2i, tile_id: int) -> Vector2i:
+	var above := get_block(cell + Vector2i.UP)
+	var left := get_block(cell + Vector2i.LEFT)
+	var right := get_block(cell + Vector2i.RIGHT)
+	var variant := 0
+	if tile_id == GRASS:
+		variant = 1 if above == AIR else 0
+	elif tile_id == DIRT and (left == AIR or right == AIR):
+		variant = 2
+	else:
+		var hash_value := absi(cell.x * 92837111 ^ cell.y * 689287499 ^ world_seed)
+		variant = hash_value % 4
+	return Vector2i(tile_id - 1, variant)
+
+
+func _refresh_tile_visual(cell: Vector2i) -> void:
+	if not _in_bounds(cell) or not _is_chunk_active(cell):
+		return
+	var tile_id := get_block(cell)
+	if tile_id == AIR:
+		terrain.erase_cell(cell)
+	else:
+		terrain.set_cell(cell, ATLAS_SOURCE_ID, _atlas_coords_for_cell(cell, tile_id))
 
 
 func _unload_chunk(chunk: Vector2i) -> void:
@@ -597,8 +620,7 @@ func _create_boundaries() -> void:
 		add_child(body)
 
 	var bottom := StaticBody2D.new()
-	bottom.name = "WorldBedrockBoundary"
-	bottom.position = Vector2(WORLD_WIDTH * TILE_SIZE / 2.0, WORLD_HEIGHT * TILE_SIZE + TILE_SIZE / 2.0)
+	bottom.name = "WorldBedrockBoundary"	bottom.position = Vector2(WORLD_WIDTH * TILE_SIZE / 2.0, WORLD_HEIGHT * TILE_SIZE + TILE_SIZE / 2.0)
 	var bottom_shape := CollisionShape2D.new()
 	var bottom_rect := RectangleShape2D.new()
 	bottom_rect.size = Vector2(WORLD_WIDTH * TILE_SIZE + TILE_SIZE * 2.0, TILE_SIZE)
@@ -630,13 +652,13 @@ func _create_hud() -> void:
 	hotbar_grid.add_theme_constant_override("v_separation", 4)
 	column.add_child(hotbar_grid)
 	var customize_button := Button.new()
-	customize_button.text = "CHARACTER • V"
+	customize_button.text = "Character • V"
 	customize_button.pressed.connect(_toggle_character_customization)
 	column.add_child(customize_button)
 	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
 	for index in range(item_ids.size()):
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(76, 38)
+		button.custom_minimum_size = Vector2(66, 34)
 		button.add_theme_font_size_override("font_size", 11)
 		button.pressed.connect(select_item.bind(item_ids[index]))
 		hotbar_grid.add_child(button)
@@ -646,9 +668,9 @@ func _create_hud() -> void:
 	mining_progress.show_percentage = false
 	column.add_child(mining_progress)
 	status_label = Label.new()
-	status_label.text = "A/D move • Space jump • LMB mine • RMB build • 1–9 hotbar • C craft • E chest • F5 save"
-	status_label.position = Vector2(14, 250)
-	status_label.add_theme_font_size_override("font_size", 12)
+	status_label.text = "A/D move  •  Space jump  •  LMB mine  •  RMB build  •  E interact  •  F5 save"
+	status_label.position = Vector2(14, 214)
+	status_label.add_theme_font_size_override("font_size", 10)
 	layer.add_child(status_label)
 	_create_crafting_panel(layer)
 	_create_quiz_panel(layer)
@@ -898,13 +920,12 @@ func _panel_style() -> StyleBoxFlat:
 	style.content_margin_bottom = 7
 	return style
 
-
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
 	var biome: Dictionary = BiomeCatalogScript.get_biome(current_biome_id)
-	hud_label.text = "MUSHMIND  •  %s\n%s  |  local exploration prototype" % [String(biome.name).to_upper(), String(biome.subtitle)]
-	hotbar_label.text = "Selected: %s (%d)   •   C Craft   •   V Character   •   E Chest   •   1–9 hotbar" % [String(selected_item).capitalize(), inventory.get_quantity(selected_item)]
+	hud_label.text = "MUSHMIND  •  %s" % String(biome.name).to_upper()
+	hotbar_label.text = "Selected: %s ×%d   •   C craft   •   V character   •   M map" % [String(selected_item).capitalize(), inventory.get_quantity(selected_item)]
 	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
 	var item_labels := ["Grass", "Dirt", "Stone", "Crystal", "Brick", "Lamp", "Wood", "Leaves", "Planks"]
 	for index in range(mini(hotbar_buttons.size(), item_ids.size())):
