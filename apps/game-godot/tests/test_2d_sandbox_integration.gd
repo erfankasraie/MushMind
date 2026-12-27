@@ -19,10 +19,10 @@ func _run() -> void:
 
 	var target := Vector2i(8, world._surface_y(8) + 1)
 	var original := world.get_block(target)
-	assert(original != world.AIR, "Expected generated dirt below the surface")
+	assert(original != 0, "Expected generated dirt below the surface")
 	var initial_drops := world.drops.size()
 	assert(world.mine_block(target), "Mining should remove a solid block")
-	assert(world.get_block(target) == world.AIR, "Mined tile must become visibly empty")
+	assert(world.get_block(target) == 0, "Mined tile must become visibly empty")
 	assert(world.drops.size() == initial_drops + 1, "Mining must spawn a visible drop")
 	var drop: Area2D = world.drops.back()
 	var item_id := StringName(drop.name.trim_prefix("Drop_"))
@@ -32,12 +32,13 @@ func _run() -> void:
 
 	world.select_item(item_id)
 	var placement := Vector2i(9, world._surface_y(9) - 1)
-	assert(world.get_block(placement) == world.AIR, "Placement target should be empty")
+	assert(world.get_block(placement) == 0, "Placement target should be empty")
 	world.player.global_position = world.terrain.to_global(world.terrain.map_to_local(placement + Vector2i(-2, 0)))
 	assert(world.place_block(placement, item_id), "Building should place the selected block")
-	assert(world.get_block(placement) != world.AIR, "Placed block must appear in terrain")
+	assert(world.get_block(placement) != 0, "Placed block must appear in terrain")
 
 	assert(world.save_world(), "Save should succeed")
+	var expected_item_count := world.inventory.get_quantity(item_id)
 	world.queue_free()
 	await process_frame
 
