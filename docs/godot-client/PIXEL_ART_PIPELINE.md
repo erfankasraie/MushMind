@@ -7,9 +7,9 @@
 - Pixel edges use nearest-neighbour texture filtering. The project enables 2D transform pixel snapping to reduce subpixel shimmer.
 - Character sprites use a 24px-grid silhouette and are drawn as layered pixel clusters so appearance parts can be recolored without duplicating complete spritesheets.
 
-## Original runtime material atlas
+## Hand-authored terrain and biome prop atlases
 
-`assets/pixel-art/mushroom_meadow_atlas.svg` is the hand-authored source atlas (216×96). It contains nine materials across four 24×24 variants. `systems/art/pixel_art_library.gd` rasterizes it and substitutes the active biome palette before creating the TileSet:
+`assets/pixel-art/mushroom_meadow_atlas.svg` is the hand-authored terrain source atlas (216×96). It contains nine materials across four 24×24 variants. `systems/art/pixel_art_library.gd` loads the imported SVG texture and remaps its authored palette for each biome before creating the TileSet:
 
 | Tile ID | Material | Visual treatment |
 |---:|---|---|
@@ -23,11 +23,11 @@
 | 8 | Leaves | Clustered foliage with transparent gaps |
 | 9 | Wood planks | Horizontal boards, seams and knots |
 
-The atlas is generated from each biome's existing nine-color palette. The same material identity therefore changes tint across Meadow, Woods, Library, Caverns and Sky Islands without changing block IDs, mining, crafting or save data. A separate grid-aligned backdrop pass adds distant ridge layers and biome-specific silhouettes: forest canopies, archive ruins, cavern crystals and Sky Islands cloud banks.
+The same material identity changes tint across Meadow, Woods, Library, Caverns and Sky Islands without changing block IDs, mining, crafting or save data. `assets/pixel-art/biome_props_atlas.svg` adds six hand-authored 72×120 prop cells: meadow mushroom, fern/grass tuft, ancient oak, archive arch, crystal cluster and sky bloom. `sandbox_world.gd` places biome-specific prop combinations at deterministic surface coordinates. The distant backdrop uses stepped polygon ridges, pixel highlights and biome-specific silhouettes/cloud layers.
 
 ## Character appearance
 
-The player is drawn as separate visual layers: backpack, face/skin, hair, headwear, coat, arms and boots. The first customization panel exposes four persistent palette choices and two shape choices:
+`assets/pixel-art/adventurer_sprite_sheet.svg` is a hand-authored five-pose, 120×48 sprite sheet. It provides idle, two run frames, jump and fall. `pixel_character.gd` builds `AnimatedSprite2D` animations from 24×48 atlas regions and remaps the skin, hair, coat and hat palette colors at runtime. The first customization panel exposes four persistent palette choices and two shape choices:
 
 - Skin tone: 4 options.
 - Hair color: 5 options.
@@ -36,7 +36,7 @@ The player is drawn as separate visual layers: backpack, face/skin, hair, headwe
 - Hair shape: 3 options.
 - Headwear shape: 2 options.
 
-The character controller drives idle, run, jump and fall visual states. Running uses a two-frame pixel-step animation. The appearance dictionary is stored in the existing local world save; older saves without this field retain the default appearance. A dedicated hand-authored character sprite sheet remains a follow-up art milestone.
+The character controller drives idle, run, jump and fall animations. The appearance dictionary is stored in the existing local world save; older saves without this field retain the default appearance. Hair/headwear shape selectors remain in the customization UI; the first sprite sheet currently changes palettes while the silhouette variants are future art work.
 
 ## In-game controls
 
@@ -54,4 +54,4 @@ The character controller drives idle, run, jump and fall visual states. Running 
 
 ## Current boundaries
 
-This is an original hand-authored SVG tile-atlas foundation, not yet a final production-quality game art pack. It currently has four 24×24 variants per material and simple neighborhood-aware selection; a full 47/48-mask autotile set, richer hand-painted biome props/backgrounds, animated character sprite sheets, equipment inventory and per-player cloud-synced appearance remain future work. The current appearance panel changes palettes, not body proportions or a complete wardrobe.
+This is an original hand-authored SVG art foundation, not yet a final production-quality game art pack. Terrain has four 24×24 variants per material and simple neighborhood-aware selection; full 47/48-mask autotiling, more prop variants and animations, biome-specific parallax layers, character equipment sprites, combat animation, equipment inventory and per-player cloud-synced appearance remain future work. The current appearance panel changes palettes, not body proportions or a complete wardrobe.
