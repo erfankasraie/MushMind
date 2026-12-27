@@ -1,6 +1,7 @@
 export const PATH_RULES = Object.freeze({
   startingCoins: 100,
   stageEntryCoins: 50,
+  stageCompletionCoins: 100,
   dailyRefillCoins: 50,
   dailyRefillSeconds: 24 * 60 * 60,
   livesPerStage: 3,
