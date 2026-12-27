@@ -34,7 +34,7 @@ const DATA := {
 		"crystal_chance": 97, "spawn_x": 8,
 		"palette": ["#8b916c", "#79634d", "#777b83", "#70b8bd", "#b2a68e", "#d4d7b8", "#654b3a", "#777b57", "#bd9b70"],
 		"points": [
-			{"id":"library_archive_door","name":"Archive Door","x":145,"y_offset":2,"hint":"A sealed doorway bears a sequence puzzle."},
+			{"id":"library_archive_door","name":"Archive Door","x":145,"y_offset":-1,"hint":"A sealed doorway bears a sequence puzzle."},
 			{"id":"library_star_chart","name":"Star Chart","x":375,"y_offset":-3,"hint":"A map of constellations unknown to the meadow."}
 		]
 	},
@@ -45,7 +45,7 @@ const DATA := {
 		"crystal_chance": 29, "spawn_x": 8,
 		"palette": ["#4c7477", "#625b66", "#566477", "#54c9e2", "#8b9db6", "#a8f3ed", "#51495b", "#427e82", "#8d7b91"],
 		"points": [
-			{"id":"cavern_crystal_heart","name":"Crystal Heart","x":255,"y_offset":28,"hint":"A resonant crystal pulses in the dark."}
+			{"id":"cavern_crystal_heart","name":"Crystal Heart","x":255,"y_offset":18,"hint":"A resonant crystal pulses in the dark."}
 		]
 	},
 	"sky_islands": {
