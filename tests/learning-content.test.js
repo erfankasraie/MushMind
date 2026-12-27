@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const migration = new URL("../migrations/0013_unique_stage_questions.sql", import.meta.url);
+
+test("every published topic stage has eight unique, stage-owned questions", async () => {
+  const sql = await readFile(migration, "utf8");
+  const rows = [...sql.matchAll(/\('cat-(database|it|computer)',(\d+),(\d+),'(mm-[^']+)',(\d+)\)/g)]
+    .map(([, category, chapter, stage, questionId, slot]) => ({
+      category, chapter: Number(chapter), stage: Number(stage), questionId, slot: Number(slot),
+    }));
+  assert.equal(rows.length, 480);
+  const pools = new Map();
+  for (const row of rows) {
+    const key = `${row.category}:${row.stage}`;
+    if (!pools.has(key)) pools.set(key, []);
+    pools.get(key).push(row);
+  }
+  assert.equal(pools.size, 60);
+  for (const [key, pool] of pools) {
+    assert.equal(pool.length, 8, `${key} must have eight questions`);
+    assert.deepEqual(pool.map((row) => row.slot).sort((a, b) => a - b), [1,2,3,4,5,6,7,8]);
+    assert.equal(new Set(pool.map((row) => row.questionId)).size, 8);
+  }
+  assert.equal(new Set(rows.map((row) => row.questionId)).size, 480);
+});
+
+test("each stage question belongs to its own topic, chapter, and stage", async () => {
+  const sql = await readFile(migration, "utf8");
+  const rows = [...sql.matchAll(/\('cat-(database|it|computer)',(\d+),(\d+),'(mm-[^']+)',(\d+)\)/g)];
+  for (const [, category, chapter, stage, questionId] of rows) {
+    assert.match(questionId, new RegExp(`^mm-${category}-c${chapter}-s${stage}-q[1-8]$`));
+  }
+});
+
+test("question seed inserts are idempotent and preserve the existing question bank", async () => {
+  const sql = await readFile(migration, "utf8");
+  assert.match(sql, /INSERT OR IGNORE INTO questions/);
+  assert.match(sql, /DELETE FROM learning_stage_questions/);
+  assert.doesNotMatch(sql, /DELETE FROM questions|DROP TABLE|DELETE FROM players|UPDATE players/);
+});
