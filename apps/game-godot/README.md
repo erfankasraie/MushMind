@@ -22,7 +22,7 @@ Press **F6** to run the current scene or **F5** to run the project.
 
 ## Current playable 2D sandbox
 
-The default game scene is a flat side-view Pixel Art sandbox. The local region is 512×96 tiles across eight logical 64×64 chunks. Spherical geography is reserved for the global map and region discovery, never rendered as curved local terrain.
+The default game scene is a flat side-view Pixel Art sandbox. The local region is 512×128 tiles across a grid of 8×2 (16) logical 64×64 chunks. Spherical geography is reserved for the global map and region discovery, never rendered as curved local terrain.
 
 Mining creates visible floating drops, pickup updates the hotbar, and building places a visible tile with a placement effect. Underground caves contain crystal deposits. The crafting panel provides stone-brick and crystal-lamp recipes. Five sequential knowledge chests use increasingly difficult questions; each correct answer unlocks the next tier and grants materials.
 
