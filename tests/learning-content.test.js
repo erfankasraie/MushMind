@@ -39,7 +39,7 @@ test("all stage mappings point to seeded question rows exactly once", async () =
 });
 
 test("each stage question belongs to its own topic, chapter, and stage", async () => {
-  const sql = await readFile(migration, "utf8");
+  const sql = await migration();
   const rows = [...sql.matchAll(/\('cat-(database|it|computer)',(\d+),(\d+),'(mm-[^']+)',(\d+)\)/g)];
   for (const [, category, chapter, stage, questionId] of rows) {
     assert.match(questionId, new RegExp(`^mm-${category}-c${chapter}-s${stage}-q[1-8]$`));
@@ -47,7 +47,7 @@ test("each stage question belongs to its own topic, chapter, and stage", async (
 });
 
 test("question seed inserts are idempotent and preserve the existing question bank", async () => {
-  const sql = await readFile(migration, "utf8");
+  const sql = await migration();
   assert.match(sql, /INSERT OR IGNORE INTO questions/);
   assert.match(sql, /DELETE FROM learning_stage_questions/);
   assert.doesNotMatch(sql, /^\s*(?:DELETE FROM questions|DROP TABLE|DELETE FROM players|UPDATE players)\b/im);
