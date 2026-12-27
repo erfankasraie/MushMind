@@ -117,8 +117,9 @@ func _test_invalid_inputs_are_rejected() -> void:
 		"Invalid face must be rejected.")
 	_check(not bool(_advance(0, Vector2(1.1, 0.0), Vector3.UP, 0.1, mode).valid),
 		"Out-of-range UV must be rejected.")
-	_check(not bool(_advance(0, Vector2.ZERO, Vector3.UP, 0.1, mode).valid),
-		"Zero tangent must be rejected.")
+	# At the center of +X face the surface normal is +X, so this projects to zero.
+	_check(not bool(_advance(0, Vector2.ZERO, Vector3.RIGHT, 0.1, mode).valid),
+		"Zero tangent after radial projection must be rejected.")
 	_check(not bool(_advance(0, Vector2.ZERO, Vector3.UP, -0.1, mode).valid),
 		"Negative angular distance must be rejected.")
 	_check(not bool(_advance(0, Vector2.ZERO, Vector3.UP, PI, mode).valid),
