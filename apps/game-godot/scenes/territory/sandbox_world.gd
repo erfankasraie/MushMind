@@ -1180,6 +1180,9 @@ func _refresh_hud() -> void:
 		var button: Button = hotbar_buttons[index]
 		button.text = "%d %s\n%d" % [index + 1, item_labels[index], inventory.get_quantity(item_ids[index])]
 		button.modulate = Color("#fff0bd") if selected_item == item_ids[index] else Color.WHITE
+	if is_instance_valid(tool_label):
+		var tool: Dictionary = TOOL_DEFINITIONS[selected_tool_index]
+		tool_label.text = "Tool: %s  •  %s" % [tool.label, tool.hint]
 	_refresh_craft_buttons()
 
 func _cycle_tool() -> void:
