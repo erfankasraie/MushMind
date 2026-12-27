@@ -526,6 +526,8 @@ async function renderForestPath(payload) {
         const readNote = document.createElement("p"); readNote.className = "forest-read-note"; readNote.textContent = "مطالعه این فصل ثبت شده است؛ هر زمان خواستی می‌توانی کتاب را دوباره مرور کنی.";
         const pageCount = () => Math.max(1, Math.ceil(pages.length / 2));
         const renderSpread = () => {
+          visitedPages.add(currentPage);
+          if (currentPage + 1 < pages.length) visitedPages.add(currentPage + 1);
           rightPage.replaceChildren(renderLessonMarkdown(pages[currentPage] || ""));
           leftPage.replaceChildren(renderLessonMarkdown(pages[currentPage + 1] || ""));
           leftPage.classList.toggle("is-empty", !pages[currentPage + 1]);
