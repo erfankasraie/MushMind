@@ -86,6 +86,7 @@ func _ready() -> void:
 	_create_boundaries()
 	player = PlayerScene.instantiate() as CharacterBody2D
 	add_child(player)
+	player.z_index = 2
 	player.global_position = Vector2(8 * TILE_SIZE, _surface_y(8) * TILE_SIZE - 16)
 	_create_chests()
 	_load_world()
@@ -301,6 +302,7 @@ func _spawn_drop(item_id: StringName, world_position: Vector2) -> Area2D:
 	drop.position = to_local(world_position)
 	drop.collision_layer = 0
 	drop.collision_mask = 1
+	drop.z_index = 4
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
 	circle.radius = 13.0
@@ -348,6 +350,7 @@ func _spawn_break_effect(world_position: Vector2, color: Color) -> void:
 		shard.polygon = PackedVector2Array([Vector2(-3, -3), Vector2(3, -3), Vector2(3, 3), Vector2(-3, 3)])
 		shard.color = color.lightened(float(i % 3) * 0.12)
 		shard.position = to_local(world_position)
+		shard.z_index = 4
 		add_child(shard)
 		var angle := TAU * float(i) / 7.0
 		var tween := create_tween()
@@ -364,6 +367,7 @@ func _spawn_place_effect(world_position: Vector2, color: Color) -> void:
 	])
 	flash.color = Color(color, 0.55)
 	flash.position = to_local(world_position)
+	flash.z_index = 4
 	add_child(flash)
 	var tween := create_tween()
 	tween.tween_property(flash, "modulate:a", 0.0, 0.22)
@@ -584,6 +588,7 @@ func _create_chests() -> void:
 		])
 		lock.color = Color("#f5d77b")
 		chest.add_child(lock)
+		chest.z_index = 3
 		add_child(chest)
 		chest_nodes[chest_id] = chest
 		_update_chest_visual(chest_id)
@@ -621,7 +626,8 @@ func _interact_with_nearest_chest() -> void:
 	quiz_question_label.text = "TIER %d KNOWLEDGE CHEST\n%s" % [int(data.tier), String(data.question)]
 	var buttons := quiz_panel.find_children("Answer*", "Button", true, false)
 	for index in range(buttons.size()):
-		buttons[index].text = String(data.options[index])
+		var answer_button := buttons[index] as Button
+		answer_button.text = String(data.options[index])
 	quiz_feedback_label.text = "Choose the correct answer to unlock the chest."
 	quiz_panel.visible = true
 	crafting_panel.visible = false
