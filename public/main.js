@@ -905,7 +905,7 @@ async function finishGame(failed = false) {
     const lost = failed || serverFailed || session?.status === "abandoned";
     stopQuestionTimer();
     document.getElementById("game-timer").textContent = lost ? "پایان تلاش" : "مرحله کامل شد";
-    document.getElementById("game-progress").textContent = lost ? "سه جان تمام شد" : "مرحله بعدی باز شد";
+    document.getElementById("game-progress").textContent = lost ? "سه جان تمام شد" : game.stageDetails?.is_boss ? "فصل آموزشی بعدی آزاد شد" : "مرحله بعدی باز شد";
     document.getElementById("game-question").textContent = lost
       ? `این تلاش تمام شد؛ ${Number(session?.correct_answers || game.correctAnswers).toLocaleString("fa-IR")} پاسخ درست دادی.`
       : `مرحله ${Number(session?.stage_number || game.stageNumber).toLocaleString("fa-IR")} را کامل کردی! امتیاز: ${Number(session.score).toLocaleString("fa-IR")}`;
@@ -913,7 +913,7 @@ async function finishGame(failed = false) {
     setGameMessage(lost
       ? "مرحله‌های قبلی جنگل حفظ شده‌اند. برای شروع دوباره همین مرحله ۵۰ سکه لازم است."
       : game.stageDetails?.is_boss
-        ? `👑 ${game.stageDetails.boss.name} را شکست دادی! ${Number(coinsAwarded || 0).toLocaleString("fa-IR")} سکه جایزه گرفتی.`
+        ? `👑 ${game.stageDetails.boss.name} را شکست دادی و ${Number(coinsAwarded || 0).toLocaleString("fa-IR")} سکه گرفتی! فصل بعدی کتاب آموزشی آزاد شد؛ بعد از بستن این پنجره می‌توانی آن را بخوانی.`
         : `آفرین! پنج پاسخ درست دادی و مسیرت یک مرحله جلو رفت؛ ${Number(coinsAwarded || 0).toLocaleString("fa-IR")} سکه جایزه گرفتی.`);
     const next = document.getElementById("game-next");
     next.textContent = lost ? "تلاش دوباره برای همین مرحله" : "بستن";
