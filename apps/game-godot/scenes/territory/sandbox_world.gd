@@ -603,7 +603,7 @@ func _interact_with_nearest_chest() -> void:
 		return
 	active_chest_id = chest_id
 	var data: Dictionary = _chest_data(chest_id)
-	quiz_question_label.text = "TIER %d KNOWLEDGE CHEST\\n%s" % [int(data.tier), String(data.question)]
+	quiz_question_label.text = "TIER %d KNOWLEDGE CHEST\n%s" % [int(data.tier), String(data.question)]
 	var buttons := quiz_panel.find_children("Answer*", "Button", true, false)
 	for index in range(buttons.size()):
 		buttons[index].text = String(data.options[index])
@@ -737,16 +737,6 @@ func _stringify_inventory(snapshot: Dictionary) -> Dictionary:
 func _generated_block(cell: Vector2i) -> int:
 	var surface := _surface_y(cell.x)
 	if cell.y < surface or _is_cave(cell, surface):
-		return AIR
-	if cell.y == surface:
-		return GRASS
-	if cell.y < surface + 6:
-		return DIRT
-	var hash_value := absi(cell.x * 92837111 ^ cell.y * 689287499 ^ world_seed)
-	return CRYSTAL if cell.y > surface + 7 and hash_value % 113 == 0 else STONE
-func _generated_block(cell: Vector2i) -> int:
-	var surface := _surface_y(cell.x)
-	if cell.y < surface:
 		return AIR
 	if cell.y == surface:
 		return GRASS
