@@ -5,7 +5,9 @@ const Topology = preload("res://core/world/cube_sphere_topology.gd")
 var failures: int = 0
 
 func _initialize() -> void:
-	if not Topology.can_instantiate() or not CubeProjection.can_instantiate():
+	var topology_script: Script = Topology
+	var projection_script: Script = CubeProjection
+	if not topology_script.can_instantiate() or not projection_script.can_instantiate():
 		push_error("Cube-sphere test dependencies failed to compile; aborting.")
 		quit(1)
 		return
