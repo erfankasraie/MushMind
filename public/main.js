@@ -12,6 +12,7 @@ const game = { sessionId: null, pendingSessionId: null, categorySlug: null, stag
 let playerSnapshot = null;
 let worldSnapshot = null;
 let activeForestSlug = null;
+let pendingForestSlug = null;
 
 function telegramHaptic(type = "light") {
   try {
@@ -529,9 +530,11 @@ async function loadForestPath(slug = activeForestSlug) {
 
 async function openForest(slug) {
   if (!hasAuth()) {
+    pendingForestSlug = slug;
     openAuth();
     return;
   }
+  pendingForestSlug = null;
   activeForestSlug = slug;
   document.getElementById("worlds").hidden = true;
   document.getElementById("forest-experience").hidden = false;
@@ -1031,6 +1034,11 @@ async function startTelegramOidcLogin() {
         showNotice("خوش اومدی " + (payload.player?.first_name || "کاوشگر") + "! حساب بازی متصل شد. 🍄");
         await refreshPlayer();
         void refreshExploration();
+        if (pendingForestSlug) {
+          const slug = pendingForestSlug;
+          pendingForestSlug = null;
+          void openForest(slug);
+        }
       } catch (error) {
         authStatus.textContent = error.message || "ورود انجام نشد.";
         loginButton.disabled = false;
