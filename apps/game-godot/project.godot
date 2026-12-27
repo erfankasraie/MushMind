@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="MushMind"
-run/main_scene="res://scenes/territory/territory.tscn"
+run/main_scene="res://scenes/territory/sandbox_world.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [display]
