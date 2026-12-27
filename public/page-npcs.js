@@ -1,12 +1,8 @@
 // Page-scoped NPC behavior. This module is intentionally isolated from the app startup.
 // Each host owns its state machine, timers and animation loop; sprites are embedded in its HTML.
-const spriteNode = document.getElementById("page-npc-sprites");
-let embeddedSprites = {};
-try {
-  embeddedSprites = JSON.parse(spriteNode?.textContent || "{}");
-} catch (error) {
-  console.warn("Embedded NPC sprites could not be read:", error);
-}
+const SPRITE_STATES = ["idle", "walk", "run", "hurt"];
+const spriteUrl = (family, variant, state) =>
+  `url("/npc-sprites/${family}${variant}-${state}.png")`;
 
 const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
 const random = (min, max) => min + Math.random() * (max - min);
@@ -23,11 +19,7 @@ function mount(host) {
     lines: (host.dataset.npcLines || "سلام! آماده‌ای؟").split("||").filter(Boolean),
     angry: (host.dataset.npcAngry || "اوه! آروم‌تر!").split("||").filter(Boolean)
   };
-  const sprite = (state) => {
-    const key = `${config.family}${config.variant}_${state}`;
-    const encoded = embeddedSprites[key]?.replace(/\s+/g, "");
-    return encoded ? `url("data:image/png;base64,${encoded}")` : "none";
-  };
+  const sprite = (state) => spriteUrl(config.family, config.variant, state);
 
   host.dataset.npcMounted = "1";
   const actor = document.createElement("button");
