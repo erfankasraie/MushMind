@@ -51,7 +51,9 @@ var world_seed := 41721
 var terrain: TileMapLayer
 var player: CharacterBody2D
 var inventory: LocalInventory
-var cells: Dictionary = {}
+var world_edits: Dictionary = {}
+var active_chunks: Dictionary = {}
+var last_player_chunk := Vector2i(-999, -999)
 var drops: Array[Area2D] = []
 var selected_item: StringName = &"dirt"
 var target_cell := Vector2i.ZERO
@@ -97,6 +99,7 @@ func _ready() -> void:
 	add_child(player)
 	player.z_index = 2
 	player.global_position = Vector2(8 * TILE_SIZE, _surface_y(8) * TILE_SIZE - 16)
+	_refresh_active_chunks(true)
 	_create_chests()
 	_load_world()
 	_create_target_preview()
@@ -112,6 +115,10 @@ func _process(delta: float) -> void:
 	if autosave_elapsed >= 30.0:
 		save_world(false)
 		autosave_elapsed = 0.0
+	var player_cell := terrain.local_to_map(terrain.to_local(player.global_position))
+	var player_chunk := _chunk_for_cell(player_cell)
+	if player_chunk != last_player_chunk:
+		_refresh_active_chunks()
 	var mouse_local := terrain.to_local(get_global_mouse_position())
 	target_cell = terrain.local_to_map(mouse_local)
 	target_valid = _in_bounds(target_cell) and _in_reach(target_cell)
@@ -230,13 +237,10 @@ func _make_atlas() -> Image:
 
 
 func _generate_world() -> void:
-	cells.clear()
-	for x in range(WORLD_WIDTH):
-		for y in range(_surface_y(x), WORLD_HEIGHT):
-			var cell := Vector2i(x, y)
-			var block_id := _generated_block(cell)
-			if block_id != AIR:
-				_set_block(cell, block_id)
+	world_edits.clear()
+	active_chunks.clear()
+	last_player_chunk = Vector2i(-999, -999)
+	terrain.clear()
 
 
 func _surface_y(x: int) -> int:
@@ -272,17 +276,89 @@ func _is_chest_room(cell: Vector2i) -> bool:
 func _set_block(cell: Vector2i, tile_id: int) -> bool:
 	if not _in_bounds(cell) or tile_id < AIR or tile_id > CRYSTAL_LAMP:
 		return false
-	if tile_id == AIR:
-		cells.erase(cell)
-		terrain.erase_cell(cell)
+	var key := _cell_key(cell)
+	var generated := _generated_block(cell)
+	if tile_id == generated:
+		world_edits.erase(key)
 	else:
-		cells[cell] = tile_id
-		terrain.set_cell(cell, ATLAS_SOURCE_ID, Vector2i(tile_id - 1, 0))
+		world_edits[key] = tile_id
+	if _is_chunk_active(cell):
+		if tile_id == AIR:
+			terrain.erase_cell(cell)
+		else:
+			terrain.set_cell(cell, ATLAS_SOURCE_ID, Vector2i(tile_id - 1, 0))
 	return true
 
 
 func get_block(cell: Vector2i) -> int:
-	return int(cells.get(cell, AIR))
+	if not _in_bounds(cell):
+		return AIR
+	var key := _cell_key(cell)
+	if world_edits.has(key):
+		return int(world_edits[key])
+	return _generated_block(cell)
+
+
+func _cell_key(cell: Vector2i) -> String:
+	return "%d,%d" % [cell.x, cell.y]
+
+
+func _chunk_for_cell(cell: Vector2i) -> Vector2i:
+	return Vector2i(
+		floori(float(cell.x) / float(CHUNK_SIZE)),
+		floori(float(cell.y) / float(CHUNK_SIZE))
+	)
+
+
+func _chunk_key(chunk: Vector2i) -> String:
+	return "%d,%d" % [chunk.x, chunk.y]
+
+
+func _is_chunk_active(cell: Vector2i) -> bool:
+	return active_chunks.has(_chunk_key(_chunk_for_cell(cell)))
+
+
+func _refresh_active_chunks(force: bool = false) -> void:
+	if not is_instance_valid(player) or not is_instance_valid(terrain):
+		return
+	if force:
+		for chunk in active_chunks.values():
+			_unload_chunk(chunk)
+		active_chunks.clear()
+	var player_cell := terrain.local_to_map(terrain.to_local(player.global_position))
+	var center := _chunk_for_cell(player_cell)
+	for key in active_chunks.keys():
+		var chunk: Vector2i = active_chunks[key]
+		if abs(chunk.x - center.x) > 2 or abs(chunk.y - center.y) > 1:
+			_unload_chunk(chunk)
+			active_chunks.erase(key)
+	for chunk_y in range(maxi(0, center.y - 1), mini(CHUNK_COUNT_Y, center.y + 2)):
+		for chunk_x in range(maxi(0, center.x - 2), mini(CHUNK_COUNT_X, center.x + 3)):
+			var chunk := Vector2i(chunk_x, chunk_y)
+			var key := _chunk_key(chunk)
+			if not active_chunks.has(key):
+				_load_chunk(chunk)
+				active_chunks[key] = chunk
+	last_player_chunk = center
+
+
+func _load_chunk(chunk: Vector2i) -> void:
+	var origin := chunk * CHUNK_SIZE
+	for local_y in range(CHUNK_SIZE):
+		for local_x in range(CHUNK_SIZE):
+			var cell := origin + Vector2i(local_x, local_y)
+			if not _in_bounds(cell):
+				continue
+			var tile_id := get_block(cell)
+			if tile_id != AIR:
+				terrain.set_cell(cell, ATLAS_SOURCE_ID, Vector2i(tile_id - 1, 0))
+
+
+func _unload_chunk(chunk: Vector2i) -> void:
+	var origin := chunk * CHUNK_SIZE
+	for local_y in range(CHUNK_SIZE):
+		for local_x in range(CHUNK_SIZE):
+			terrain.erase_cell(origin + Vector2i(local_x, local_y))
 
 
 func mine_block(cell: Vector2i) -> bool:
