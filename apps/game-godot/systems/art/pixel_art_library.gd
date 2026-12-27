@@ -2,12 +2,13 @@ extends RefCounted
 ## Loads the hand-authored 24px SVG atlas and applies the active biome palette.
 
 const ATLAS_PATH := "res://assets/pixel-art/mushroom_meadow_atlas.svg"
+const ATLAS_RESOURCE = preload("res://assets/pixel-art/mushroom_meadow_atlas.svg")
 const TILE := 24
 const COLUMNS := 9
 const VARIANTS := 4
 
 static func create_atlas(palette_hex: Array) -> Image:
-	var svg := FileAccess.get_file_as_string(ATLAS_PATH)
+	var svg := FileAccess.get_file_as_string(ATLAS_RESOURCE.resource_path)
 	if svg.is_empty():
 		push_error("Missing hand-authored MushMind tile atlas: " + ATLAS_PATH)
 		return Image.create(TILE * COLUMNS, TILE * VARIANTS, false, Image.FORMAT_RGBA8)
