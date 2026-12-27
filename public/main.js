@@ -704,6 +704,7 @@ async function submitAnswer(selected, selectedButton) {
     game.count += 1;
     game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
     game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
+    renderPathTrack();
     document.getElementById("game-progress").textContent = `درست ${game.correctAnswers}/۵ · ❤️ ${game.livesRemaining}`;
     const next = document.getElementById("game-next");
     if (result.failed) {
