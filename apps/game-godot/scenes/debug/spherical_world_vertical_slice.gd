@@ -57,6 +57,7 @@ func _ready() -> void:
 	_create_environment()
 	_create_planet()
 	_create_chunk_surface()
+	_create_chest_marker()
 	_create_avatar()
 	_create_camera()
 	_create_hud()
@@ -204,6 +205,22 @@ func _tile_color(tile_id: int) -> Color:
 		ChunkScript.TILE_STONE: return COLOR_STONE
 		ChunkScript.TILE_CRYSTAL: return COLOR_CRYSTAL
 	return Color.TRANSPARENT
+
+
+
+func _create_chest_marker() -> void:
+	var chest := MeshInstance3D.new()
+	chest.name = "KnowledgeChestMarker"
+	var box := BoxMesh.new()
+	box.size = Vector3(0.20, 0.14, 0.16)
+	chest.mesh = box
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color("#d99a43")
+	material.metallic = 0.18
+	material.roughness = 0.55
+	chest.material_override = material
+	chest.position = _cell_surface_point(Vector2(37.5, 32.5)) + spawn_normal * 0.12
+	add_child(chest)
 
 
 func _create_avatar() -> void:
