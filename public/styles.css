@@ -941,3 +941,5 @@ body { min-height: 100dvh; background: #102e27; }
   .learning-book-page { min-height: 240px; max-height: 56vh; padding: 16px; }
   .book-page-button { min-height: 38px; padding: 7px 10px; font-size: 12px; }
 }
+
+@media (prefers-reduced-motion: reduce) { .learning-book-page { transition: none; } }
