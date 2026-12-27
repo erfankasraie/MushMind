@@ -111,7 +111,7 @@ function updateInventory() {
 }
 function targetTile() {
   const px = player.x + player.w / 2 + player.facing * TILE * 1.25;
-  const py = player.y + player.h * .65;
+  const py = player.y + player.h * .65 + (player.grounded ? TILE * .75 : 0);
   return { x: Math.floor(px / TILE), y: Math.floor(py / TILE) };
 }
 function mine() {
