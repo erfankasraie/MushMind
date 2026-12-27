@@ -76,3 +76,8 @@ The sandbox animates lightweight Polygon2D motes with deterministic starting pos
 ## Current boundaries
 
 This is an original hand-authored SVG art foundation, not yet a final production-quality game art pack. Terrain has four 24×24 variants per material and neighborhood-aware exposed-edge selection for grass and dirt. This is a lightweight edge-aware atlas selector, not a full 47/48-mask autotile set. Biome props now sway subtly; ambient motes drift and pulse; crystal props receive animated radial glow sprites. The distant mountain, tree, ruin and cloud layers now move at separate camera-relative rates, with the sun on a slower parallax track. More prop variants and frame animations, richer parallax artwork, complete tool-specific impact frames, equipment inventory and per-player cloud-synced appearance remain future work. The current appearance panel changes palettes, not body proportions or a complete wardrobe.
+
+
+### Connected terrain edge selection
+
+Grass and dirt now select atlas variants from the four-way neighborhood around each tile. Exposed grass caps keep a continuous top silhouette while ledges receive directional edge variants; dirt reacts to newly exposed left/right faces and open caps. The selector remains deterministic per world seed and cell, and block edits refresh the edited tile plus its four orthogonal neighbors so mining and building update seams immediately. This is a lightweight edge-transition pass over the existing four authored variants, not a full 47/48-mask autotile system.
