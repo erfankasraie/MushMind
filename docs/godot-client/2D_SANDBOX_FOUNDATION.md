@@ -14,6 +14,9 @@ The local gameplay region is a flat side-view 2D Pixel Art sandbox. No spherical
 - Nine-slot clickable material hotbar and inventory HUD.
 - Crafting recipes for stone bricks, crystal lamps, and wood planks.
 - Five sequential knowledge chest tiers, from basic science through advanced mathematics and thermodynamics; correct answers award materials and unlock the next tier.
+- Five distinct biome regions with deterministic terrain profiles, palettes and local landmark discovery.
+- A stylized global globe map (M key / HUD button), fogged undiscovered regions, milestone-based biome unlocks and local region travel.
+- Separate terrain edit journals and saved player positions per biome; discovery and unlock state persist in save format v2, with v1 Meadow-save compatibility.
 - Sparse local JSON save/load for terrain edits, inventory, opened chests, seed, and player position, with 30-second autosave and save-on-desktop-close/mobile-pause; selected hotbar item is also restored.
 - End-to-end integration test for chunk streaming, tree harvesting, mining, drops, crafting, knowledge progression, building, save and reload.
 
@@ -25,11 +28,12 @@ The local gameplay region is a flat side-view 2D Pixel Art sandbox. No spherical
 - 1–9 or click a hotbar slot: select grass/dirt/stone/crystal/brick/lamp/wood/leaves/planks
 - C: open/close crafting
 - E: answer a nearby knowledge chest
+- M: open/close global discovery map
 - F5: save
 - F9: reload
 
 ## Explicit boundaries
-This is a local playable foundation. It does not yet include actual chunk streaming beyond the starter region, multiplayer, Cloudflare/Worker/D1 sync, authoritative inventory/economy, NPCs, and dynamic biome transitions. Those are subsequent milestones; the current branch does not alter production services or database state.
+This is a local playable foundation. It does not yet include network-backed region streaming, multiplayer, Cloudflare/Worker/D1 sync, authoritative inventory/economy, NPCs, Cube Sphere coordinate binding, or geodesic routes. The global map is schematic and its node positions are not yet real spherical coordinates. Those are subsequent milestones; the current branch does not alter production services or database state.
 
 ## Validation
 Run the full import check and end-to-end test from the repository root:
