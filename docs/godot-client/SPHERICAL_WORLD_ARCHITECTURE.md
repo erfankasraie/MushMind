@@ -17,6 +17,9 @@ The following are user-confirmed decisions, not implementation assumptions:
 - Camera: hybrid — player-controlled rotation plus automatic adjustment while moving.
 - Terrain generation: hybrid — authored biome/major structure rules plus deterministic procedural local terrain and decoration.
 - The installable Godot client performs rendering and local simulation; web/Telegram remains a lightweight companion client.
+- Global geography uses a hybrid mapping: a planet-level spherical address system maps to square local gameplay chunks.
+- Cave model: staged hybrid — 2D side-view caves in the initial implementation, with architecture reserved for optional 3D special spaces later.
+- Initial local gameplay chunk size: 64×64 tiles. A 128×128 size is a later optimization/alternative to benchmark, not a current requirement.
 - The server is authoritative for durable world edits, ownership, inventory, progression, rewards and player identity.
 
 ## 2. Core architecture principle
@@ -59,7 +62,7 @@ The canonical surface position should be represented by a stable spherical addre
 
 A global position can additionally be represented as a normalized 3D direction vector for geometric calculations. The stable cell address, not a floating-point vector alone, identifies persistent world content.
 
-**Selected architecture: hybrid global geography + local square gameplay chunks.** The planet-level coordinate/address system remains independent from the local 2D gameplay grid. Each active surface region is projected into square, locally oriented chunks suitable for TileMap-based Pixel Art gameplay. Local chunk coordinates are never used as the canonical planet address; a stable mapping connects each local chunk to its global spherical region. This preserves a coherent spherical map while keeping mining, building, collision and rendering practical.\n\nThe exact global surface indexing/tessellation and the projection/mapping rules between global regions and local square chunks remain an implementation design gate. They must be validated for seamless neighbor traversal, distortion limits, stable IDs and persistence before coding the full planet.
+**Selected architecture: hybrid global geography + local square gameplay chunks.** The planet-level coordinate/address system remains independent from the local 2D gameplay grid. Each active surface region is projected into square, locally oriented chunks suitable for TileMap-based Pixel Art gameplay. Local chunk coordinates are never used as the canonical planet address; a stable mapping connects each local chunk to its global spherical region. This preserves a coherent spherical map while keeping mining, building, collision and rendering practical.\n\nThe global surface indexing/tessellation and projection rules between global regions and local square chunks remain the next major architecture gate. Validate seamless neighbor traversal, distortion limits, stable IDs and persistence; when alternatives materially affect gameplay or long-term compatibility, present them to the user before choosing.
 
 ### Local gameplay frame
 
@@ -77,7 +80,7 @@ At face/cell boundaries, transform the local frame continuously. Do not reset th
 
 Caves and underground layers are connected spaces anchored to a stable surface entrance/region ID. They need their own local coordinate system and deterministic region identity. Entering a cave is a transition between connected spaces, not a teleport to an unrelated world.
 
-The exact cave topology (2D side-view layers, 3D volume, or a staged hybrid) remains a later product/technical decision and must be asked before implementation.
+**Confirmed cave direction:** implement 2D side-view caves first. Keep cave identity, entrances, persistence and space-transition interfaces independent of the renderer so selected special locations can support 3D spaces in a later phase without replacing the global world model.
 
 ## 4. Deterministic region generation
 
@@ -138,7 +141,7 @@ A region payload should separate:
 
 Do not create one Godot Node per ordinary tile. Use batched TileMapLayer/mesh or other measured rendering structures. Rebuild only affected presentation/collision sections after edits.
 
-Chunk dimensions and levels of detail are not fixed in this document. Benchmark on representative low-end Android hardware before selecting them.
+**Initial chunk target:** 64×64 tiles per local gameplay chunk. Treat this as the first benchmark configuration, not a permanent invariant. A 128×128 configuration is reserved as a later alternative if profiling shows that fewer, larger chunks improve streaming or storage efficiency. Chunk size and streaming radius must be measured on representative low-end Android hardware.
 
 ## 6. Persistence and synchronization
 
@@ -244,11 +247,11 @@ Do not skip ahead to a full planet, large-scale multiplayer or production data m
 These are deliberately unresolved. Present options and trade-offs, then ask the user before committing to one:
 
 1. **Global-to-local mapping:** choose and validate the global spherical address/indexing scheme and the projection rules that map it to local square gameplay chunks.
-2. **Cave representation:** 2D side-view layers vs 3D underground volume vs hybrid staged model.
+2. **Cave expansion:** the initial 2D cave implementation is confirmed; only ask again if a concrete 3D cave feature requires a product trade-off.
 3. **Resource determinism/security:** public deterministic resource placement vs server-hidden rare-resource layer vs another model.
 4. **Expansion policy:** frontier/remote-region allocation, cadence and population curve.
 5. **Offline edit policy:** read-only exploration vs queued edits with later validation.
-6. **Chunk size and streaming radius:** choose only after a prototype and device benchmarks.
+6. **Streaming radius and 128×128 adoption:** retain 64×64 initially; ask before making 128×128 the default or changing the gameplay/streaming model.
 
 ## 13. Current repository boundaries
 
@@ -256,4 +259,4 @@ These are deliberately unresolved. Present options and trade-offs, then ask the 
 - Existing territory backend PR is not assumed merged or production-ready.
 - This proposal does not authorize merging open PRs, applying D1 migrations, changing deployed Workers, or provisioning infrastructure.
 - Preserve the current Telegram Mini App and existing player data.
-- The next code slice should be isolated from production and should begin only after the first architecture decision gate is discussed with the user.
+- The next code slice should be isolated from production. Continue with reversible technical groundwork; pause and ask the user only at material decision gates, not for routine implementation details.
