@@ -48,6 +48,12 @@
             <span class="shortcut-icon">🍄</span><span><b>کلکسیون من</b><small>چیزهایی که کشف کردی</small></span><span class="shortcut-arrow">←</span>
           </button>
         </div>
+        <section class="home-territory" aria-label="قلمرو شخصی کاوشگر">
+          <div class="territory-avatar" id="home-player-avatar" aria-hidden="true">🧑‍🌾</div>
+          <div class="territory-copy"><span class="muted-label">قلمرو من</span><strong id="home-player-name">کاوشگر ماشرومیا</strong><small id="home-territory-caption">برای دیدن قلمروت وارد بازی شو.</small></div>
+          <div class="territory-level"><span>سطح</span><b id="home-player-level">—</b></div>
+          <button type="button" class="territory-open" data-go-page="collection" aria-label="دیدن قلمرو و نقشه">←</button>
+        </section>
         <div class="home-note"><span>✨</span><p>هر کشف، یک داستان تازه‌ست. با کنجکاوی پیش برو؛ عجله‌ای در کار نیست.</p></div>
       </section>
     </section>
@@ -123,7 +129,15 @@
       <section class="exploration-section" id="explore" aria-labelledby="explore-title">
         <div class="exploration-inner">
           <div class="section-heading"><div><span class="muted-label">ماجراجویی در ماشرومیا</span><h2 id="explore-title">چمنزار قارچی</h2></div><span class="quest-reset" id="explore-progress">۰ از ۳ کشف</span></div>
-          <p class="exploration-intro">هر نقطه یک کشف تازه و پاداش مخصوص خودش رو داره.</p>
+          <p class="exploration-intro">قلمروت با کشف‌های واقعی تو گسترش پیدا می‌کنه؛ روی هر نشان بزن تا جزئیاتش رو ببینی.</p>
+          <div class="territory-map stage-0" id="territory-map" aria-label="نقشه تعاملی قلمرو شخصی">
+            <div class="map-path map-path-one"></div><div class="map-path map-path-two"></div>
+            <div class="map-landmark landmark-home">🏡</div>
+            <div class="map-player" id="map-player-avatar" aria-label="شخصیت کاوشگر">🧑‍🌾</div>
+            <div class="map-stage-growth" id="map-stage-growth" aria-hidden="true"><span>🌱</span><span>🌿</span><span>🌳</span></div>
+            <div class="map-markers" id="map-markers"><p class="empty-quests">برای دیدن نقشه وارد بازی شو.</p></div>
+            <div class="map-legend"><span>🟡 کشف‌شده</span><span>🍄 قابل کشف</span><span>🔒 قفل‌شده</span></div>
+          </div>
           <div id="exploration-nodes" class="exploration-grid"><p class="empty-quests">برای بارگذاری نقشه وارد بازی شو.</p></div>
           <div class="collection-heading"><h3>دفتر کلکسیون</h3><span class="muted-label" id="collection-count">هنوز چیزی پیدا نکردی</span></div>
           <div id="collection-list" class="collection-list"><p class="empty-quests">قارچ‌هایی که پیدا می‌کنی اینجا نگهداری می‌شن.</p></div>
@@ -134,8 +148,8 @@
     <section class="app-page profile-page content-wrap" id="page-profile" data-page="profile" hidden>
       <div class="page-heading"><span class="muted-label">هویت کاوشگر تو</span><h1>پروفایل من</h1><p>مسیر رشد و دستاوردهایی که در ماشرومیا به دست آوردی.</p></div>
       <section class="profile-card">
-        <div class="profile-avatar">🍄</div>
-        <div><span class="muted-label">ماجراجوی ماشرومیا</span><h2>کاوشگر</h2><p>هر کشف، بخشی از داستان توئه.</p></div>
+        <div class="profile-avatar" id="profile-player-avatar">🧑‍🌾</div>
+        <div><span class="muted-label">ماجراجوی ماشرومیا</span><h2 id="profile-player-name">کاوشگر</h2><p>هر کشف، بخشی از داستان توئه.</p></div>
         <button class="profile-login" type="button" id="profile-login-button">ورود / حساب</button>
       </section>
       <div class="progress-card profile-progress-card">
