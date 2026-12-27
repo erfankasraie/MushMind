@@ -489,7 +489,7 @@ async function startGame(slug) {
       it: "فناوری اطلاعات",
       computer: "کامپیوتر",
     };
-    document.getElementById("game-title").textContent = session.forest_title_fa || categoryTitles[slug] || "آزمون MushMind";
+    document.getElementById("game-title").textContent = game.stageDetails?.is_boss ? `👹 ${game.stageDetails.boss.name}` : (session.forest_title_fa || categoryTitles[slug] || "آزمون MushMind");
     document.getElementById("game-progress").textContent = `مرحله ${game.stageNumber.toLocaleString("fa-IR")}${game.stageDetails?.is_boss ? ` · 👹 باس: ${game.stageDetails.boss.name}` : ""} · ❤️ ۳ جان · ورود ۵۰ سکه`;
     await loadQuestion(started.question ? started : null);
   } catch (error) {
@@ -620,7 +620,7 @@ async function loadQuestion(preloadedResult = null) {
     game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
     game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
     document.getElementById("game-progress").textContent =
-      `مرحله ${game.stageNumber.toLocaleString("fa-IR")} · درست ${game.correctAnswers.toLocaleString("fa-IR")}/۵ · ❤️ ${game.livesRemaining.toLocaleString("fa-IR")} · سؤال ${(game.count + 1).toLocaleString("fa-IR")}`;
+      `مرحله ${game.stageNumber.toLocaleString("fa-IR")}${game.stageDetails?.is_boss ? ` · 👹 ${game.stageDetails.boss.name}` : ""} · درست ${game.correctAnswers.toLocaleString("fa-IR")}/۵ · ❤️ ${game.livesRemaining.toLocaleString("fa-IR")} · سؤال ${(game.count + 1).toLocaleString("fa-IR")}`;
     document.getElementById("game-question").textContent = game.question.prompt;
     startQuestionTimer(result.deadline_at);
     if (game.question.challenge_type === "sequence") {
