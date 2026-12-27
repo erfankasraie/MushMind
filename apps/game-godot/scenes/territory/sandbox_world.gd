@@ -21,6 +21,9 @@ const STONE := 3
 const CRYSTAL := 4
 const STONE_BRICK := 5
 const CRYSTAL_LAMP := 6
+const WOOD := 7
+const LEAVES := 8
+const WOOD_PLANK := 9
 
 const BLOCKS := {
 	"grass": {"tile": GRASS, "color": Color("#75ad62"), "hardness": 0.35},
@@ -28,15 +31,20 @@ const BLOCKS := {
 	"stone": {"tile": STONE, "color": Color("#78828b"), "hardness": 1.1},
 	"crystal": {"tile": CRYSTAL, "color": Color("#64d2df"), "hardness": 1.5},
 	"stone_brick": {"tile": STONE_BRICK, "color": Color("#9aa2a8"), "hardness": 1.25},
-	"crystal_lamp": {"tile": CRYSTAL_LAMP, "color": Color("#b5f7f1"), "hardness": 0.8}
+	"crystal_lamp": {"tile": CRYSTAL_LAMP, "color": Color("#b5f7f1"), "hardness": 0.8},
+	"wood": {"tile": WOOD, "color": Color("#95613d"), "hardness": 0.65},
+	"leaves": {"tile": LEAVES, "color": Color("#5d9c58"), "hardness": 0.25},
+	"wood_plank": {"tile": WOOD_PLANK, "color": Color("#c08a57"), "hardness": 0.5}
 }
 const TILE_TO_ITEM := {
 	GRASS: &"grass", DIRT: &"dirt", STONE: &"stone", CRYSTAL: &"crystal",
-	STONE_BRICK: &"stone_brick", CRYSTAL_LAMP: &"crystal_lamp"
+	STONE_BRICK: &"stone_brick", CRYSTAL_LAMP: &"crystal_lamp",
+	WOOD: &"wood", LEAVES: &"leaves", WOOD_PLANK: &"wood_plank"
 }
 const RECIPES := {
 	"stone_brick": {"cost": {&"stone": 2}, "output": &"stone_brick", "amount": 1, "label": "Stone brick"},
-	"crystal_lamp": {"cost": {&"crystal": 3, &"stone": 1}, "output": &"crystal_lamp", "amount": 1, "label": "Crystal lamp"}
+	"crystal_lamp": {"cost": {&"crystal": 3, &"stone": 1}, "output": &"crystal_lamp", "amount": 1, "label": "Crystal lamp"},
+	"wood_plank": {"cost": {&"wood": 2}, "output": &"wood_plank", "amount": 2, "label": "Wood planks"}
 }
 const CHEST_DATA := [
 	{"id": "meadow_chest", "x": 28, "tier": 1, "question": "Which process converts atmospheric nitrogen into forms plants can use?", "options": ["Nitrogen fixation", "Photosynthesis", "Transpiration"], "answer": 0, "reward": &"crystal", "amount": 2},
@@ -274,7 +282,7 @@ func _is_chest_room(cell: Vector2i) -> bool:
 
 
 func _set_block(cell: Vector2i, tile_id: int) -> bool:
-	if not _in_bounds(cell) or tile_id < AIR or tile_id > CRYSTAL_LAMP:
+	if not _in_bounds(cell) or tile_id < AIR or tile_id > WOOD_PLANK:
 		return false
 	var key := _cell_key(cell)
 	var generated := _generated_block(cell)
