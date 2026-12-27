@@ -660,7 +660,7 @@ func _create_character_customization_panel(layer: CanvasLayer) -> void:
 	customization_panel = PanelContainer.new()
 	customization_panel.name = "CharacterCustomization"
 	customization_panel.position = Vector2(720, 12)
-	customization_panel.custom_minimum_size = Vector2(210, 190)
+	customization_panel.custom_minimum_size = Vector2(210, 260)
 	customization_panel.add_theme_stylebox_override("panel", _panel_style())
 	customization_panel.visible = false
 	layer.add_child(customization_panel)
@@ -670,7 +670,7 @@ func _create_character_customization_panel(layer: CanvasLayer) -> void:
 	heading.text = "TRAILBLAZER • APPEARANCE"
 	heading.add_theme_font_size_override("font_size", 13)
 	column.add_child(heading)
-	for part in ["skin", "hair", "coat", "hat"]:
+	for part in ["skin", "hair", "hair_style", "coat", "hat", "hat_style"]:
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(190, 30)
 		button.pressed.connect(_cycle_character_part.bind(part))
