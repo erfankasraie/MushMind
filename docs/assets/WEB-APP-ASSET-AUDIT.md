@@ -221,3 +221,35 @@ These are art-direction mappings, not final approved cover designs. Keep the thr
 ### Licensing and runtime status
 
 Both package `License.txt` files point only to CraftPix's general file-license page; the repository copy does not include package-specific license terms. Verify the applicable license and attribution requirements before production use. No assets were copied, converted, optimized or added to the web runtime during this audit.
+
+
+## Visual review — clouds and low-level monster icons
+
+Inspected representative exports from both packs, including multiple cloud color variants and a broad sample of the 32×32 monster icon set. Scope remains the MushMind **web learning app**.
+
+### Clouds (130-file package)
+
+- The package separates white, gray and black cloud families into eight shape groups, with five size/variation exports per shape, plus a small lightning set.
+- The white cloud sprites are soft, bright pixel-art forms with strong cyan/blue highlights. They can support a light, airy decorative treatment, but their palette is cooler and more saturated than the warm parchment book pages.
+- Gray and black variants are substantially darker and read as storm/weather effects. Lightning is a separate accent, not a suitable default page decoration.
+- **Recommendation:** optional, very restrained use on forest/collection landing headers or as a faint outer-page atmosphere. Do not place cloud sprites behind lesson text, inside the page text column, or across the page-turn animation. Avoid motion/parallax in the reading surface until readability and performance are proven. If used, prefer one white-cloud family and keep the page itself calm and high-contrast.
+
+### Low-level monster pixel icons (112-file package)
+
+- The package exports small 32×32 pixel-art creature portraits in transparent and background variants.
+- The reviewed sample contains a mix of mushroom-like creatures, insects, slimes, plant creatures, and other fantasy monsters. Importantly, several of the inspected icons (including Icon2–Icon4, Icon7, Icon9, and Icon23) have clear fungal/mushroom visual language; others are generic creatures and should not be assumed to fit MushMind.
+- The 32×32 scale is useful for compact badges, small chapter markers or achievement thumbnails when enlarged with nearest-neighbor/pixelated rendering. It is not detailed enough to serve as a large hero illustration without looking visibly upscaled.
+- **Recommendation:** this is a stronger thematic match than the generic monster pack name suggests. Shortlist only the mushroom/fungal and perhaps plant-like icons for optional learning achievement accents. Do not use the generic insect/slime/fantasy creatures as substitutes for the established Mushroom Boss characters or their portraits. Keep achievements semantically tied to learning progress, not combat or coin purchasing.
+- Prefer transparent exports over baked backgrounds where the UI supplies its own badge frame. Keep the 32×32 source pixels crisp and provide text labels/accessibility names; never rely on the tiny image alone to communicate achievement meaning.
+
+### Combined web-app art direction after this pass
+
+- **Book reader:** parchment page with live HTML/Markdown text, strong contrast and generous line spacing. No cloud, tree or creature texture behind paragraphs.
+- **Path/forest headers:** selected mushroom clusters and one restrained tree or cloud accent, with each path using a controlled palette.
+- **Achievements:** selected fungal/plant 32×32 portraits inside a consistent MushMind-designed badge frame; the frame, typography and status system remain shared across all achievements.
+- **Boss identity:** retain the already-established unique mushroom boss art and names. The low-level icon pack is only a possible secondary icon source, not a replacement boss roster.
+- **Circuit Cavern:** cloud and monster packs do not solve the cavern's visual identity; continue to source cave/mineral/crystal/fungal assets separately.
+
+### Licensing and runtime status
+
+Both package `License.txt` files point only to CraftPix's general license page; package-specific terms and attribution requirements are not included in the repository copy. Verify the applicable license before production use. This pass did not copy, convert, optimize or add any assets to the web runtime.
