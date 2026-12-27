@@ -72,7 +72,7 @@ Five separate flat 2D regions are available: Mushroom Meadow, Whispering Woods, 
 
 ## 24px Pixel Art pipeline
 
-The current visual milestone uses an original runtime-generated 24×24 material atlas with biome-aware palettes, nearest-neighbour filtering, and a layered customizable player. Press **V** to cycle skin, hair, coat and hat palettes; the appearance is saved with the local world. See [Pixel Art Pipeline](../../docs/godot-client/PIXEL_ART_PIPELINE.md). Run the art integration check with:
+The current visual milestone uses a hand-authored 216×96 SVG atlas containing nine 24×24 materials and four visual variants per material. Terrain selects grass top edges, exposed dirt edges and deterministic surface variations; biome palettes recolor the authored art. The HUD has also been tightened to leave more of the world visible. The player remains a layered prototype pending its dedicated sprite-sheet pass. Press **V** to cycle skin, hair, coat and hat palettes; the appearance is saved with the local world. See [Pixel Art Pipeline](../../docs/godot-client/PIXEL_ART_PIPELINE.md). Run the art integration check with:
 
 ```bash
 godot --headless --path apps/game-godot --script res://tests/test_pixel_art_system.gd
