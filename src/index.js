@@ -38,7 +38,7 @@ async function verifyTelegramWidgetAuth(data, botToken) {
   const now = Math.floor(Date.now() / 1000);
   if (authDate > now + 60 || now - authDate > DAY_SECONDS) return null;
   const entries = Object.entries(data).filter(([key]) => key !== "hash").sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
-  const checkString = entries.map(([key, value]) => `${key}=${value}`).join("\\n");
+  const checkString = entries.map(([key, value]) => `${key}=${value}`).join("\n");
   const secretKey = await crypto.subtle.digest("SHA-256", encoder.encode(botToken));
   if (!constantTimeEqual(hex(await hmac(new Uint8Array(secretKey), checkString)), hash)) return null;
   return {
