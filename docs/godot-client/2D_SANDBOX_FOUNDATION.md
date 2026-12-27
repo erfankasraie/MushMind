@@ -21,7 +21,7 @@ The local gameplay region is a flat side-view 2D Pixel Art sandbox. No spherical
 - Space/W/Up: jump
 - Hold left mouse button: mine
 - Right mouse button: place selected block
-- 1–6: select grass/dirt/stone/crystal/brick/lamp
+- 1–6 or click a hotbar slot: select grass/dirt/stone/crystal/brick/lamp
 - C: open/close crafting
 - E: answer a nearby knowledge chest
 - F5: save
