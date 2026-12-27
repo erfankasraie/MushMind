@@ -11,7 +11,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var meadow := BiomeCatalog.get_biome(&"mushroom_meadow")
-	var atlas_image: Image = PixelArtLibrary.create_atlas(meadow.palette, &"mushroom_meadow")
+	var atlas_image: Image = PixelArtLibrary.create_atlas(meadow.palette)
 	assert(atlas_image.get_width() == 24 * 9, "The material atlas should contain nine 24px tiles")
 	assert(atlas_image.get_height() == 24, "Every material tile should be 24px high")
 	assert(atlas_image.get_format() == Image.FORMAT_RGBA8, "The atlas should retain alpha for leaf tiles")
@@ -22,7 +22,7 @@ func _run() -> void:
 	assert(leaf_pixel.a == 0.0, "Leaf tiles should preserve transparent gaps")
 
 	var woods := BiomeCatalog.get_biome(&"whispering_woods")
-	var woods_atlas: Image = PixelArtLibrary.create_atlas(woods.palette, &"whispering_woods")
+	var woods_atlas: Image = PixelArtLibrary.create_atlas(woods.palette)
 	assert(atlas_image.get_pixel(24 * 6 + 5, 5) != woods_atlas.get_pixel(24 * 6 + 5, 5), "Biome palettes should tint the same material differently")
 
 	var save_path := "user://mushmind_pixel_art_test.json"
