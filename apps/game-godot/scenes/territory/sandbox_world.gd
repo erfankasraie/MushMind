@@ -724,7 +724,7 @@ func mine_block(cell: Vector2i) -> bool:
 	var item_id: StringName = TILE_TO_ITEM[tile_id]
 	_set_block(cell, AIR)
 	_spawn_drop(item_id, terrain.to_global(terrain.map_to_local(cell)))
-	_spawn_break_effect(terrain.to_global(terrain.map_to_local(cell)), BLOCKS[String(item_id)].color)
+	_spawn_break_effect(terrain.to_global(terrain.map_to_local(cell)), BLOCKS[String(item_id)].color, item_id)
 	_refresh_hud()
 	return true
 
@@ -837,19 +837,47 @@ func collect_drop(drop: Area2D, item_id: StringName) -> bool:
 	return true
 
 
-func _spawn_break_effect(world_position: Vector2, color: Color) -> void:
-	for i in range(7):
+func _spawn_break_effect(world_position: Vector2, color: Color, item_id: StringName) -> void:
+	var burst := Node2D.new()
+	burst.name = "BreakEffect_%s" % String(item_id)
+	burst.position = to_local(world_position)
+	burst.z_index = 4
+	add_child(burst)
+	var shard_count := 8 if item_id == &"crystal" or item_id == &"crystal_lamp" else 6
+	for index in range(shard_count):
 		var shard := Polygon2D.new()
-		shard.polygon = PackedVector2Array([Vector2(-3, -3), Vector2(3, -3), Vector2(3, 3), Vector2(-3, 3)])
-		shard.color = color.lightened(float(i % 3) * 0.12)
-		shard.position = to_local(world_position)
-		shard.z_index = 4
-		add_child(shard)
-		var angle := TAU * float(i) / 7.0
+		match item_id:
+			&"crystal", &"crystal_lamp":
+				shard.polygon = PackedVector2Array([Vector2(0, -5), Vector2(3, 0), Vector2(0, 5), Vector2(-3, 0)])
+			&"wood", &"wood_plank":
+				shard.polygon = PackedVector2Array([Vector2(-1, -5), Vector2(2, -4), Vector2(1, 5), Vector2(-2, 4)])
+			&"leaves":
+				shard.polygon = PackedVector2Array([Vector2(0, -4), Vector2(4, 0), Vector2(0, 4), Vector2(-4, 0)])
+			_:
+				shard.polygon = PackedVector2Array([Vector2(-3, -2), Vector2(2, -3), Vector2(3, 2), Vector2(-2, 3)])
+		shard.color = color.lightened(float(index % 3) * 0.13)
+		shard.position = Vector2.ZERO
+		burst.add_child(shard)
+		var angle := TAU * float(index) / float(shard_count) + randf_range(-0.18, 0.18)
+		var distance := randf_range(14.0, 30.0)
 		var tween := create_tween()
-		tween.tween_property(shard, "position", shard.position + Vector2(cos(angle), sin(angle)) * randf_range(15.0, 32.0), 0.28)
-		tween.parallel().tween_property(shard, "modulate:a", 0.0, 0.28)
-		tween.tween_callback(shard.queue_free)
+		tween.tween_property(shard, "position", Vector2(cos(angle), sin(angle)) * distance, 0.32)
+		tween.parallel().tween_property(shard, "rotation", randf_range(-1.1, 1.1), 0.32)
+		tween.parallel().tween_property(shard, "modulate:a", 0.0, 0.32)
+	# A brief ground-level puff makes heavy soil/stone breaks feel weightier.
+	if item_id == &"dirt" or item_id == &"grass" or item_id == &"stone" or item_id == &"stone_brick":
+		for index in range(3):
+			var dust := Polygon2D.new()
+			dust.polygon = PackedVector2Array([Vector2(-2, -2), Vector2(2, -2), Vector2(2, 2), Vector2(-2, 2)])
+			dust.color = color.lightened(0.24)
+			dust.position = Vector2(randf_range(-5.0, 5.0), 5.0)
+			burst.add_child(dust)
+			var dust_tween := create_tween()
+			dust_tween.tween_property(dust, "position", dust.position + Vector2(randf_range(-12.0, 12.0), randf_range(-8.0, -2.0)), 0.26)
+			dust_tween.parallel().tween_property(dust, "modulate:a", 0.0, 0.26)
+	var cleanup := create_tween()
+	cleanup.tween_interval(0.38)
+	cleanup.tween_callback(burst.queue_free)
 
 
 func _spawn_place_effect(world_position: Vector2, color: Color) -> void:
