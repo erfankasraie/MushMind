@@ -20,6 +20,7 @@ var selected_block_id: StringName = &"dirt"
 var target_cell: Vector2i = Vector2i.ZERO
 var target_is_valid: bool = false
 var inventory_label: Label
+var target_outline: Line2D
 
 
 func _ready() -> void:
@@ -57,12 +58,12 @@ func _process(_delta: float) -> void:
 	var next_target := terrain_layer.local_to_map(mouse_local)
 	if next_target != target_cell:
 		target_cell = next_target
-		queue_redraw()
 
 	var next_valid := _is_target_in_range(target_cell)
 	if next_valid != target_is_valid:
 		target_is_valid = next_valid
-		queue_redraw()
+
+	_update_target_outline()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -124,15 +125,36 @@ func _draw() -> void:
 			Color("#d95f59") if x % 2 == 0 else Color("#e0a84f")
 		)
 
-	if is_instance_valid(terrain_layer) and _is_cell_in_bounds(target_cell):
-		var center := to_local(terrain_layer.to_global(terrain_layer.map_to_local(target_cell)))
-		var marker_color := Color("#fff0a8") if target_is_valid else Color("#df7777")
-		draw_rect(
-			Rect2(center - Vector2(TILE_SIZE / 2.0, TILE_SIZE / 2.0), Vector2(TILE_SIZE, TILE_SIZE)),
-			marker_color,
-			false,
-			2.0
-		)
+
+
+func _create_target_outline() -> void:
+	target_outline = Line2D.new()
+	target_outline.name = "TargetOutline"
+	target_outline.points = PackedVector2Array([
+		Vector2(-TILE_SIZE / 2.0, -TILE_SIZE / 2.0),
+		Vector2(TILE_SIZE / 2.0, -TILE_SIZE / 2.0),
+		Vector2(TILE_SIZE / 2.0, TILE_SIZE / 2.0),
+		Vector2(-TILE_SIZE / 2.0, TILE_SIZE / 2.0)
+	])
+	target_outline.closed = true
+	target_outline.width = 2.0
+	target_outline.z_index = 3
+	add_child(target_outline)
+	_update_target_outline()
+
+
+func _update_target_outline() -> void:
+	if not is_instance_valid(target_outline) or not is_instance_valid(terrain_layer):
+		return
+	if not _is_cell_in_bounds(target_cell):
+		target_outline.visible = false
+		return
+
+	target_outline.visible = true
+	target_outline.position = to_local(
+		terrain_layer.to_global(terrain_layer.map_to_local(target_cell))
+	)
+	target_outline.default_color = Color("#fff0a8") if target_is_valid else Color("#df7777")
 
 
 func _create_block_definitions() -> void:
@@ -161,9 +183,10 @@ func _make_definition(
 func _create_terrain_layer() -> void:
 	terrain_layer = TileMapLayer.new()
 	terrain_layer.name = "GeneratedTerrain"
-	terrain_layer.z_index = -1
+	terrain_layer.z_index = 1
 	terrain_layer.tile_set = _build_runtime_tile_set()
 	add_child(terrain_layer)
+	_create_target_outline()
 
 
 func _build_runtime_tile_set() -> TileSet:
