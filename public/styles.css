@@ -699,3 +699,65 @@ body { min-height: 100dvh; background: #102e27; }
 @media (prefers-reduced-motion: reduce) {
   .app-nav .fitem.is-active .nav-icon { transform:none; }
 }
+
+
+/* v0.5 motion language: warm, playful, never blocking interaction. */
+@keyframes page-enter {
+  from { opacity:0; transform:translate3d(0,12px,0); }
+  to { opacity:1; transform:translate3d(0,0,0); }
+}
+@keyframes card-enter {
+  from { opacity:0; transform:translateY(13px) scale(.985); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+@keyframes mushroom-float {
+  0%,100% { transform:translateY(0) rotate(-1deg); }
+  50% { transform:translateY(-7px) rotate(1deg); }
+}
+@keyframes firefly-drift {
+  0%,100% { opacity:.15; transform:translate(0,0) scale(.75); }
+  50% { opacity:.8; transform:translate(10px,-14px) scale(1.15); }
+}
+@keyframes toast-in {
+  from { opacity:0; transform:translate(-50%,18px) scale(.96); }
+  to { opacity:1; transform:translate(-50%,0) scale(1); }
+}
+@keyframes burst-pop {
+  0% { opacity:0; transform:translate(-50%,-50%) scale(.3); }
+  18% { opacity:1; }
+  100% { opacity:0; transform:translate(calc(-50% + (var(--particle-index) - 2.5) * 28px),calc(-50% - 65px - (var(--particle-index) % 2) * 22px)) rotate(24deg) scale(1.15); }
+}
+.app-page:not([hidden]) { animation:page-enter .34s cubic-bezier(.2,.7,.25,1) both; }
+.home-hero::before,.home-hero::after { content:""; position:absolute; z-index:0; width:7px; height:7px; border-radius:50%; background:#f4d58c; box-shadow:0 0 16px 5px #f4d58c55; pointer-events:none; animation:firefly-drift 4.5s ease-in-out infinite; }
+.home-hero::before { top:24%; right:16%; }
+.home-hero::after { top:42%; left:13%; width:5px; height:5px; animation-delay:-2.2s; }
+.home-hero-copy { position:relative; z-index:1; }
+.world-page .mush { animation:mushroom-float 5.2s ease-in-out infinite; transform-origin:50% 80%; }
+.world-page .level:nth-child(2) .mush { animation-delay:-1.8s; }
+.world-page .level:nth-child(3) .mush { animation-delay:-3.2s; }
+.shortcut-card,.quest-claim,.explore-action,.primary-action,.profile-login,.app-nav .fitem,.start,.game-option { transition:transform .18s ease,filter .18s ease,background-color .18s ease,box-shadow .18s ease; }
+.shortcut-card:active,.primary-action:active,.quest-claim:active,.explore-action:active,.profile-login:active,.start:active { transform:scale(.975); }
+.shortcut-card:hover { border-color:#f4d58c66; background:#f4d58c12; }
+.shortcut-card.motion-in,.quest-page-card.motion-in,.quest-encouragement.motion-in,.profile-card.motion-in,.profile-progress-card.motion-in,.achievement-card.motion-in { animation:card-enter .45s cubic-bezier(.2,.7,.25,1) both; animation-delay:var(--motion-delay,0ms); }
+.exploration-node { animation:card-enter .42s cubic-bezier(.2,.7,.25,1) both; }
+.exploration-node:nth-child(2) { animation-delay:70ms; }
+.exploration-node:nth-child(3) { animation-delay:140ms; }
+.exploration-node.discovered { border-color:#f4d58c70; background:linear-gradient(145deg,#f4d58c20,#ffffff08); }
+.exploration-node.discovered .exploration-icon { animation:mushroom-float 3.8s ease-in-out infinite; }
+.collection-item { animation:card-enter .38s ease both; }
+.collection-item:nth-child(2) { animation-delay:55ms; }
+.collection-item:nth-child(3) { animation-delay:110ms; }
+.achievement-item.unlocked .achievement-icon { animation:mushroom-float 4s ease-in-out infinite; }
+.app-nav .fitem.is-active .nav-icon { animation:nav-pop .28s cubic-bezier(.2,.8,.2,1); }
+@keyframes nav-pop { 0% { transform:scale(.82); } 70% { transform:scale(1.18); } 100% { transform:scale(1); } }
+.discovery-toast { position:fixed; z-index:100; left:50%; bottom:calc(91px + env(safe-area-inset-bottom,0px)); display:flex; align-items:center; gap:12px; width:min(390px,calc(100% - 28px)); padding:13px 16px; border:1px solid #f4d58c66; border-radius:18px; color:#fff8e9; background:#173d30f2; box-shadow:0 14px 40px #061a14a8; backdrop-filter:blur(18px); opacity:0; transform:translate(-50%,18px) scale(.96); transition:opacity .28s ease,transform .28s ease; pointer-events:none; }
+.discovery-toast.is-visible { opacity:1; transform:translate(-50%,0) scale(1); }
+.discovery-toast-icon { display:grid; place-items:center; flex:0 0 42px; height:42px; border-radius:14px; background:#f4d58c20; font-size:24px; }
+.discovery-toast strong,.discovery-toast small { display:block; }
+.discovery-toast strong { color:#f4d58c; font-size:12px; }
+.discovery-toast small { margin-top:4px; color:#d5e5d7; font-size:10px; }
+.discovery-burst { position:fixed; z-index:101; top:42%; left:50%; pointer-events:none; }
+.discovery-burst span { position:absolute; font-size:21px; animation:burst-pop .95s ease-out both; animation-delay:calc(var(--particle-index) * 22ms); }
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
