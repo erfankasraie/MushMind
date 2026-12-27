@@ -622,8 +622,6 @@ async function renderForestPath(payload) {
         lesson.replaceChildren(bookHeader, stage, progressTrack, controls);
         art.style.backgroundImage = 'url("/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Open_book.png")';
         art.style.backgroundSize = "400% 300%"; art.style.backgroundPosition = "0% 0%";
-        lesson.append(chapter.read ? readNote : readButton.cloneNode(true));
-        if (chapter.read) readButton.disabled = false;
       } catch (error) { loading.textContent = error.message || "بارگذاری کتاب ناموفق بود."; loading.classList.add("learning-error"); }
     } else { const note = document.createElement("p"); note.className = "forest-read-note"; note.textContent = "پس از شکست باس مرحله " + Number(chapter.unlock_after_stage || 0).toLocaleString("fa-IR") + "، این فصل و مطالب تازه‌اش آزاد می‌شود."; card.append(note); }
     const stageGrid = document.createElement("div"); stageGrid.className = "forest-stage-grid";
