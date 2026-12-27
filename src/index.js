@@ -500,7 +500,7 @@ async function handleApi(request, env, url) {
       env.DB.prepare("SELECT highest_completed_stage FROM player_category_progress WHERE player_id = ? AND category_id = ?")
         .bind(player.id, forest.category_id).first(),
       env.DB.prepare(`
-        SELECT chapter_number, unlock_after_stage, title_fa, subtitle_fa, lesson_text, estimated_minutes
+        SELECT chapter_number, unlock_after_stage, title_fa, subtitle_fa, estimated_minutes
         FROM learning_chapters WHERE category_id = ? AND is_published = 1 ORDER BY chapter_number
       `).bind(forest.category_id).all(),
       env.DB.prepare("SELECT chapter_number FROM player_category_chapter_reads WHERE player_id = ? AND category_id = ?")
@@ -516,7 +516,7 @@ async function handleApi(request, env, url) {
         ...chapter,
         unlocked,
         read,
-        lesson_text: unlocked ? chapter.lesson_text : null,
+        lesson_url: unlocked ? `/books/${forest.slug}/chapter-${String(chapterNumber).padStart(2, "0")}.md` : null,
         stages: buildChapterStageStates(chapterNumber, highestCompletedStage, read),
       };
     });

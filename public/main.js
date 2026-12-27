@@ -419,93 +419,89 @@ document.getElementById("exploration-nodes").addEventListener("click", async (ev
   }
 });
 
-function renderForestPath(payload) {
-  const forest = payload.forest;
-  const progress = payload.progress || {};
-  const chapters = payload.chapters || [];
+function escapeMarkdownHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+function renderMarkdownInline(value) {
+  let html = escapeMarkdownHtml(value);
+  html = html.replace(/\x60([^\x60]+)\x60/g, "<code>$1</code>");
+  html = html.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  html = html.replace(/__([^_]+)__/g, "<strong>$1</strong>");
+  html = html.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  return html;
+}
+function renderLessonMarkdown(markdown) {
+  const root = document.createElement("div"); root.className = "learning-markdown";
+  const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
+  let paragraph = [], list = null, quote = [], code = [], inCode = false;
+  const flushParagraph = () => { if (!paragraph.length) return; const p = document.createElement("p"); p.innerHTML = paragraph.map(renderMarkdownInline).join("<br>"); root.append(p); paragraph = []; };
+  const flushList = () => { if (list) { root.append(list); list = null; } };
+  const flushQuote = () => { if (!quote.length) return; const block = document.createElement("blockquote"); block.innerHTML = quote.map((line) => "<p>" + renderMarkdownInline(line) + "</p>").join(""); root.append(block); quote = []; };
+  const flushCode = () => { const pre = document.createElement("pre"), node = document.createElement("code"); node.textContent = code.join("\n"); pre.append(node); root.append(pre); code = []; };
+  for (const rawLine of lines) {
+    const line = rawLine.trimEnd();
+    if (/^\s*\x60\x60\x60/.test(line)) { flushParagraph(); flushList(); flushQuote(); if (inCode) flushCode(); inCode = !inCode; continue; }
+    if (inCode) { code.push(rawLine); continue; }
+    if (!line.trim()) { flushParagraph(); flushList(); flushQuote(); continue; }
+    const heading = line.match(/^(#{1,4})\s+(.+)$/);
+    if (heading) { flushParagraph(); flushList(); flushQuote(); const h = document.createElement("h" + Math.min(5, heading[1].length + 1)); h.innerHTML = renderMarkdownInline(heading[2]); root.append(h); continue; }
+    const quoteLine = line.match(/^\s*>\s?(.*)$/);
+    if (quoteLine) { flushParagraph(); flushList(); quote.push(quoteLine[1]); continue; }
+    const unordered = line.match(/^\s*[-*+]\s+(.+)$/), ordered = line.match(/^\s*\d+[.)]\s+(.+)$/);
+    if (unordered || ordered) { flushParagraph(); flushQuote(); const type = unordered ? "ul" : "ol"; if (!list || list.tagName.toLowerCase() !== type) { flushList(); list = document.createElement(type); } const item = document.createElement("li"); item.innerHTML = renderMarkdownInline((unordered || ordered)[1]); list.append(item); continue; }
+    flushList(); flushQuote(); paragraph.push(line);
+  }
+  flushParagraph(); flushList(); flushQuote(); if (inCode) flushCode(); return root;
+}
+async function fetchChapterMarkdown(chapter) {
+  if (!chapter.lesson_url) throw new Error("نشانی کتاب این فصل در دسترس نیست.");
+  const response = await fetch(chapter.lesson_url, { headers: { Accept: "text/markdown" } });
+  if (!response.ok) throw new Error("بارگذاری کتاب این فصل ناموفق بود.");
+  return response.text();
+}
+async function renderForestPath(payload) {
+  const forest = payload.forest, progress = payload.progress || {}, chapters = payload.chapters || [];
   document.getElementById("forest-title").textContent = forest.forest_title_fa || forest.category_title_fa;
   document.getElementById("forest-description").textContent = forest.description_fa || "مسیر یادگیری این موضوع را قدم‌به‌قدم پیش برو.";
-  document.getElementById("forest-progress-caption").textContent =
-    `تا اینجا ${Number(progress.highest_completed_stage || 0).toLocaleString("fa-IR")} مرحله را کامل کردی · مرحله بعدی ${Number(progress.next_stage_number || 1).toLocaleString("fa-IR")} است.`;
-  const container = document.getElementById("forest-chapters");
-  container.replaceChildren();
-
-  chapters.forEach((chapter) => {
-    const card = document.createElement("article");
-    card.className = `forest-chapter-card${chapter.unlocked ? " is-unlocked" : " is-locked"}`;
-    const heading = document.createElement("div");
-    heading.className = "forest-chapter-heading";
-    const titleWrap = document.createElement("div");
-    const eyebrow = document.createElement("span");
-    eyebrow.className = "forest-chapter-eyebrow";
-    eyebrow.textContent = chapter.unlocked ? `فصل ${Number(chapter.chapter_number).toLocaleString("fa-IR")}` : "فصل قفل‌شده";
-    const title = document.createElement("h3");
-    title.textContent = chapter.title_fa;
-    const subtitle = document.createElement("p");
-    subtitle.textContent = chapter.subtitle_fa;
+  document.getElementById("forest-progress-caption").textContent = "تا اینجا " + Number(progress.highest_completed_stage || 0).toLocaleString("fa-IR") + " مرحله را کامل کردی · مرحله بعدی " + Number(progress.next_stage_number || 1).toLocaleString("fa-IR") + " است.";
+  const container = document.getElementById("forest-chapters"); container.replaceChildren();
+  for (const chapter of chapters) {
+    const card = document.createElement("article"); card.className = "forest-chapter-card" + (chapter.unlocked ? " is-unlocked" : " is-locked");
+    const heading = document.createElement("div"); heading.className = "forest-chapter-heading";
+    const titleWrap = document.createElement("div"), eyebrow = document.createElement("span"); eyebrow.className = "forest-chapter-eyebrow";
+    eyebrow.textContent = chapter.unlocked ? "فصل " + Number(chapter.chapter_number).toLocaleString("fa-IR") : "فصل قفل‌شده";
+    const title = document.createElement("h3"); title.textContent = chapter.title_fa;
+    const subtitle = document.createElement("p"); subtitle.textContent = chapter.subtitle_fa;
     titleWrap.append(eyebrow, title, subtitle);
-    const status = document.createElement("span");
-    status.className = "forest-chapter-status";
-    status.textContent = chapter.unlocked ? (chapter.read ? "✓ مطالعه‌شده" : "📖 کتاب تازه") : "🔒";
-    heading.append(titleWrap, status);
-    card.append(heading);
-
-    if (chapter.unlocked && chapter.lesson_text && !chapter.read) {
-      const lesson = document.createElement("div");
-      lesson.className = "learning-lesson";
-      const lessonTitle = document.createElement("h4");
-      lessonTitle.textContent = "کتاب این فصل";
-      lesson.append(lessonTitle);
-      chapter.lesson_text.split(/\n{2,}/).filter(Boolean).forEach((paragraph) => {
-        const p = document.createElement("p");
-        p.textContent = paragraph;
-        lesson.append(p);
-      });
-      const readButton = document.createElement("button");
-      readButton.type = "button";
-      readButton.className = "forest-read-button";
-      readButton.dataset.markChapterRead = String(chapter.chapter_number);
-      readButton.textContent = "مطالعه کردم؛ مسیر را باز کن";
-      lesson.append(readButton);
-      card.append(lesson);
-    } else if (chapter.unlocked && chapter.read) {
-      const readNote = document.createElement("p");
-      readNote.className = "forest-read-note";
-      readNote.textContent = "این فصل را خوانده‌ای؛ حالا می‌توانی فقط مرحلهٔ بعدی مسیر را ادامه بدهی.";
-      card.append(readNote);
-    } else {
-      const lockedNote = document.createElement("p");
-      lockedNote.className = "forest-read-note";
-      lockedNote.textContent = `پس از شکست باس مرحله ${Number(chapter.unlock_after_stage || 0).toLocaleString("fa-IR")}، این فصل و مطالب تازه‌اش آزاد می‌شود.`;
-      card.append(lockedNote);
-    }
-
-    const stageGrid = document.createElement("div");
-    stageGrid.className = "forest-stage-grid";
+    const status = document.createElement("span"); status.className = "forest-chapter-status"; status.textContent = chapter.unlocked ? (chapter.read ? "✓ مطالعه‌شده" : "📖 کتاب تازه") : "🔒";
+    heading.append(titleWrap, status); card.append(heading);
+    if (chapter.unlocked) {
+      const reader = document.createElement("details"); reader.className = "learning-reader"; reader.open = !chapter.read;
+      const summary = document.createElement("summary"), summaryTitle = document.createElement("span"), meta = document.createElement("small");
+      summaryTitle.textContent = "📖 مطالعه کتاب فصل"; meta.textContent = Number(chapter.estimated_minutes || 5).toLocaleString("fa-IR") + " دقیقه · قابل مرور دوباره"; summary.append(summaryTitle, meta); reader.append(summary);
+      const lesson = document.createElement("div"); lesson.className = "learning-lesson";
+      const lessonTitle = document.createElement("h4"); lessonTitle.textContent = chapter.title_fa;
+      const loading = document.createElement("p"); loading.className = "learning-loading"; loading.textContent = "در حال آماده‌سازی کتاب…";
+      lesson.append(lessonTitle, loading); reader.append(lesson); card.append(reader);
+      try {
+        lesson.replaceChildren(lessonTitle, renderLessonMarkdown(await fetchChapterMarkdown(chapter)));
+        if (!chapter.read) { const button = document.createElement("button"); button.type = "button"; button.className = "forest-read-button"; button.dataset.markChapterRead = String(chapter.chapter_number); button.textContent = "مطالعه کردم؛ مسیر را باز کن"; lesson.append(button); }
+        else { const note = document.createElement("p"); note.className = "forest-read-note"; note.textContent = "مطالعه این فصل ثبت شده است؛ هر زمان خواستی می‌توانی کتاب را دوباره مرور کنی."; lesson.append(note); }
+      } catch (error) { loading.textContent = error.message || "بارگذاری کتاب ناموفق بود."; loading.classList.add("learning-error"); }
+    } else { const note = document.createElement("p"); note.className = "forest-read-note"; note.textContent = "پس از شکست باس مرحله " + Number(chapter.unlock_after_stage || 0).toLocaleString("fa-IR") + "، این فصل و مطالب تازه‌اش آزاد می‌شود."; card.append(note); }
+    const stageGrid = document.createElement("div"); stageGrid.className = "forest-stage-grid";
     (chapter.stages || []).forEach((stage) => {
-      const node = document.createElement("button");
-      node.type = "button";
-      node.className = `forest-stage-node state-${stage.state}${stage.is_boss ? " is-boss" : ""}`;
-      node.disabled = !chapter.unlocked || !stage.playable;
-      node.dataset.startStage = String(stage.stage_number);
-      const number = document.createElement("strong");
-      number.textContent = Number(stage.stage_number).toLocaleString("fa-IR");
-      const label = document.createElement("small");
-      label.textContent = stage.state === "completed" ? "تکمیل‌شده" :
-        stage.state === "current" ? (chapter.read ? "ادامه مسیر" : "ابتدا کتاب") :
-        stage.is_boss ? "باس" : "قفل";
+      const node = document.createElement("button"); node.type = "button"; node.className = "forest-stage-node state-" + stage.state + (stage.is_boss ? " is-boss" : ""); node.disabled = !chapter.unlocked || !stage.playable; node.dataset.startStage = String(stage.stage_number);
+      const number = document.createElement("strong"); number.textContent = Number(stage.stage_number).toLocaleString("fa-IR");
+      const label = document.createElement("small"); label.textContent = stage.state === "completed" ? "تکمیل‌شده" : stage.state === "current" ? (chapter.read ? "ادامه مسیر" : "ابتدا کتاب") : stage.is_boss ? "باس" : "قفل";
       node.append(number, label);
-      if (stage.is_boss) {
-        const bossMark = document.createElement("span");
-        bossMark.className = "forest-boss-mark";
-        bossMark.textContent = "🍄👑";
-        node.append(bossMark);
-      }
+      if (stage.is_boss) { const mark = document.createElement("span"); mark.className = "forest-boss-mark"; mark.textContent = "🍄👑"; node.append(mark); }
       stageGrid.append(node);
     });
-    card.append(stageGrid);
-    container.append(card);
-  });
+    card.append(stageGrid); container.append(card);
+  }
 }
 
 async function loadForestPath(slug = activeForestSlug) {
@@ -518,7 +514,7 @@ async function loadForestPath(slug = activeForestSlug) {
   container.append(loading);
   try {
     const payload = await api(`/api/forests/${encodeURIComponent(slug)}/path`);
-    renderForestPath(payload);
+    await renderForestPath(payload);
   } catch (error) {
     container.replaceChildren();
     const message = document.createElement("p");

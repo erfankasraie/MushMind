@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 
-const migration = new URL("../migrations/0013_unique_stage_questions.sql", import.meta.url);
+const migrationsDir = new URL("../migrations/", import.meta.url);
+const migrationNames = (await readdir(migrationsDir)).filter((name) => /^0013_unique_stage_questions(?:_|\.sql)/.test(name)).sort();
+const migration = async () => (await Promise.all(migrationNames.map((name) => readFile(new URL(name, migrationsDir), "utf8")))).join("\n");
 
 test("every published topic stage has eight unique, stage-owned questions", async () => {
-  const sql = await readFile(migration, "utf8");
+  const sql = await migration();
   const rows = [...sql.matchAll(/\('cat-(database|it|computer)',(\d+),(\d+),'(mm-[^']+)',(\d+)\)/g)]
     .map(([, category, chapter, stage, questionId, slot]) => ({
       category, chapter: Number(chapter), stage: Number(stage), questionId, slot: Number(slot),
@@ -49,4 +51,14 @@ test("question seed inserts are idempotent and preserve the existing question ba
   assert.match(sql, /INSERT OR IGNORE INTO questions/);
   assert.match(sql, /DELETE FROM learning_stage_questions/);
   assert.doesNotMatch(sql, /^\s*(?:DELETE FROM questions|DROP TABLE|DELETE FROM players|UPDATE players)\b/im);
+});
+
+
+test("question migrations are split into small, ordered, idempotent batches", async () => {
+  assert.equal(migrationNames.length, 13);
+  for (const name of migrationNames) {
+    const sql = await readFile(new URL(name, migrationsDir), "utf8");
+    assert.ok(Buffer.byteLength(sql, "utf8") < 30000, name + " must stay below 30 KB");
+    assert.match(sql, /INSERT OR IGNORE/);
+  }
 });
