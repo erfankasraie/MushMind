@@ -1,0 +1,70 @@
+/* Page-owned NPCs: every host has its own character, timers and animation loop. */
+.app-page { position: relative; }
+.page-npc-host {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+.page-npc-host-modal { z-index: 2; }
+.page-npc-host[hidden] { display: none !important; }
+.page-npc {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 3px 2px #071b1766);
+  animation: page-npc-frames .8s steps(4,end) infinite;
+}
+.page-npc[data-state="idle"] { background-size: 400% 400%; }
+.page-npc[data-state="walk"] { background-size: 600% 400%; animation-duration: .72s; animation-timing-function: steps(6,end); }
+.page-npc[data-state="run"] { background-size: 800% 400%; animation-duration: .58s; animation-timing-function: steps(8,end); }
+.page-npc[data-state="hurt"] { background-size: 600% 400%; animation-duration: .65s; animation-timing-function: steps(6,end); animation-iteration-count: 1; filter: drop-shadow(0 0 7px #ff5a4d); }
+.page-npc.is-hop { animation-name: page-npc-hop, page-npc-frames; animation-duration: .5s, .8s; animation-timing-function: ease-out, steps(4,end); animation-iteration-count: 1, infinite; }
+.page-npc-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 3px);
+  width: max-content;
+  max-width: min(174px, 44vw);
+  padding: 6px 9px;
+  border: 1px solid #d5bd83;
+  border-radius: 9px 9px 9px 2px;
+  background: #fff7df;
+  color: #314b38;
+  box-shadow: 0 4px 12px #071b1740;
+  font: 700 10px/1.65 Vazirmatn, sans-serif;
+  text-align: center;
+  white-space: normal;
+  direction: rtl;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.page-npc-bubble[hidden] { display: none !important; }
+.page-npc-bubble::after {
+  position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px;
+  border-right: 1px solid #d5bd83; border-bottom: 1px solid #d5bd83;
+  background: #fff7df; content: ""; transform: translateX(-50%) rotate(45deg);
+}
+@keyframes page-npc-frames { from { background-position-x: 0%; } to { background-position-x: 100%; } }
+@keyframes page-npc-hop {
+  0%,100% { transform: translate(-50%,-50%) translateY(0) scale(1); }
+  42% { transform: translate(-50%,-50%) translateY(-17px) scale(1.05); }
+  72% { transform: translate(-50%,-50%) translateY(1px) scale(.98,1.03); }
+}
+@media (prefers-reduced-motion: reduce) { .page-npc { animation: none !important; } }
+
+.game-panel { position: relative; }

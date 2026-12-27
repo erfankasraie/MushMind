@@ -8,6 +8,7 @@
   <meta name="description" content="جنگل ذهن‌های کنجکاو؛ یک ماجراجویی تعاملی در ماشرومیا">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/page-npcs.css">
 </head>
 <body>
   <header class="top app-top">
@@ -20,6 +21,7 @@
 
   <main class="app-main" id="app-main">
     <section class="app-page home-page" id="page-home" data-page="home">
+      <div class="page-npc-host" data-page-npc="home" data-npc-family="orc" data-npc-variant="1" data-npc-name="گِلی" data-npc-lines="بالاخره بیدار شدی! قارچ‌ها منتظرتن 🍄||من نگهبان این خونه‌ام؛ اجاره‌ام یک قارچه!||امروز قراره کجا سرک بکشی؟" data-npc-angry="اِی! موهامو به‌هم نریز!||هی! من دکمه نیستم که هی بزنی!" aria-label="همراه این صفحه"></div>
       <div class="home-hero">
         <img class="home-hero-art" src="/art/mushroomia-landing.webp" alt="جهان جادویی ماشرومیا" fetchpriority="high">
         <div class="home-hero-shade"></div>
@@ -59,6 +61,7 @@
     </section>
 
     <section class="app-page world-page" id="page-world" data-page="world" hidden>
+      <div class="page-npc-host" data-page-npc="world" data-npc-family="orc" data-npc-variant="2" data-npc-name="بَرقی" data-npc-lines="نقشه رو دیدی؟ یه جای مخفی هم داره!||من راهو بلدم... تقریباً!||این دنیا بوی ماجراجویی می‌ده." data-npc-angry="آخ! حواست کجاست؟||با نقشه ور برو، نه با گوش من!" aria-label="همراه این صفحه"></div>
       <div class="page-heading content-wrap">
         <span class="muted-label">نقشه ماشرومیا</span>
         <h1>کدوم دنیا رو کشف می‌کنی؟</h1>
@@ -120,6 +123,7 @@
     </section>
 
     <section class="app-page quests-page content-wrap" id="page-quests" data-page="quests" hidden>
+      <div class="page-npc-host" data-page-npc="quests" data-npc-family="orc" data-npc-variant="3" data-npc-name="پوفک" data-npc-lines="یه مأموریت کوچولو هم قهرمان‌بازی حساب می‌شه!||قدم‌به‌قدم برو؛ منم همین‌طوری راه می‌رم.||پاداش‌ها رو چک کردی؟" data-npc-angry="اوه! داشتم فکر می‌کردم!||قلقلکم نده، تمرکزم می‌پره!" aria-label="همراه این صفحه"></div>
       <div class="page-heading">
         <span class="muted-label">قدم‌های کوچک، کشف‌های بزرگ</span>
         <h1>مأموریت‌های تو</h1>
@@ -133,6 +137,7 @@
     </section>
 
     <section class="app-page collection-page content-wrap" id="page-collection" data-page="collection" hidden>
+      <div class="page-npc-host" data-page-npc="collection" data-npc-family="vampire" data-npc-variant="1" data-npc-name="قارچ‌چین" data-npc-lines="این یکی کمیابه؟ بذار ببینم!||کلکسیونت جا برای یه کشف دیگه داره.||من فقط اومدم قارچ‌ها رو بو کنم!" data-npc-angry="به قارچ‌هام دست نزن!||آروم‌تر! اینا آثار هنری‌ان!" aria-label="همراه این صفحه"></div>
       <div class="page-heading">
         <span class="muted-label">رازهای پنهان چمنزار</span>
         <h1>اکتشاف و کلکسیون</h1>
@@ -158,6 +163,7 @@
     </section>
 
     <section class="app-page profile-page content-wrap" id="page-profile" data-page="profile" hidden>
+      <div class="page-npc-host" data-page-npc="profile" data-npc-family="vampire" data-npc-variant="2" data-npc-name="آمارچی" data-npc-lines="سطحت داره می‌ره بالا، آفرین!||هر کشف یه خاطره‌ست.||امتیازها رو شمردم؛ دوبار هم شمردم!" data-npc-angry="هی! داشتم حساب‌کتاب می‌کردم!||به نمودارم دست نزن!" aria-label="همراه این صفحه"></div>
       <div class="page-heading"><span class="muted-label">هویت کاوشگر تو</span><h1>پروفایل من</h1><p>مسیر رشد و دستاوردهایی که در ماشرومیا به دست آوردی.</p></div>
       <section class="profile-card">
         <div class="profile-avatar" id="profile-player-avatar">🧑‍🌾</div>
@@ -187,6 +193,7 @@
 
   <div class="game-back" id="game-back" hidden>
     <section class="game-panel" role="dialog" aria-modal="true" aria-labelledby="game-title">
+      <div class="page-npc-host page-npc-host-modal" data-page-npc="game" data-npc-family="vampire" data-npc-variant="3" data-npc-name="استادک" data-npc-lines="با دقت بخون؛ جواب توی سؤال قایم شده!||من جای تو بودم یه نفس عمیق می‌کشیدم.||فقط حدس نزن، فکر کن!" data-npc-angry="اوه! وسط آزمون ترسوندم!||حواسمو پرت نکن، دارم تقلب نمی‌کنم!" aria-label="همراه آزمون"></div>
       <div class="game-head"><div class="game-meta"><span id="game-progress">آماده‌ای؟</span><span id="game-timer" class="game-timer">—</span></div><button type="button" id="game-close" aria-label="بستن">×</button></div>
       <h2 id="game-title">آزمون MushMind</h2>
       <section class="game-boss-intro" id="game-boss-intro" hidden aria-live="polite">
@@ -207,6 +214,7 @@
 
   <div class="auth-back" id="auth-back" hidden>
     <section class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <div class="page-npc-host page-npc-host-modal" data-page-npc="auth" data-npc-family="orc" data-npc-variant="1" data-npc-name="کلیددار" data-npc-lines="سلام! کلید ورود همین دور و بره.||با خیال راحت وارد شو؛ من نگهبانی می‌دم.||تلگرام آماده‌ست؟" data-npc-angry="هی! کلید رو ازم نگیر!||آروم! هنوز درو باز نکردم!" aria-label="همراه ورود"></div>
       <button class="auth-close" id="auth-close" type="button" aria-label="بستن">×</button>
       <div class="auth-icon" aria-hidden="true">🍄</div><h2 id="auth-title">ورود به MushMind</h2>
       <p>با حساب تلگرامت وارد شو تا پیشرفت و دستاوردهایت ذخیره بشن.</p>
@@ -222,5 +230,6 @@
 
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script type="module" src="/main.js"></script>
+  <script type="module" src="/page-npcs.js"></script>
 </body>
 </html>
