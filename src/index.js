@@ -57,30 +57,32 @@ async function verifyTelegramInitData(initData, botToken) {
 
 async function requirePlayer(request, env) {
   const authorization = request.headers.get("authorization") || "";
-  const match = authorization.match(/^tma\s+(.+)$/i);
+  const match = authorization.match(/^tma\\s+(.+)$/i);
   if (!match) return null;
   const user = await verifyTelegramInitData(match[1], env.BOT_TOKEN);
   if (!user) return null;
 
   const telegramId = String(user.id);
-  await env.DB.prepare(`
+  const columns = "id, telegram_id, username, first_name, last_name, points, coins, xp, created_at";
+  const existing = await env.DB.prepare(
+    `SELECT ${columns} FROM players WHERE telegram_id = ?`
+  ).bind(telegramId).first();
+  if (existing) return existing;
+
+  const inserted = await env.DB.prepare(`
     INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code)
     VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT(telegram_id) DO UPDATE SET
-      username = excluded.username,
-      first_name = excluded.first_name,
-      last_name = excluded.last_name,
-      language_code = excluded.language_code,
-      updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    ON CONFLICT(telegram_id) DO NOTHING
+    RETURNING ${columns}
   `).bind(
     `tg_${telegramId}`, telegramId, user.username || null, user.first_name || null,
     user.last_name || null, user.language_code || null
-  ).run();
+  ).first();
 
-  const player = await env.DB.prepare(
-    "SELECT id, telegram_id, username, first_name, last_name, points, coins, xp, created_at FROM players WHERE telegram_id = ?"
+  // A concurrent first request may have inserted the player after our initial lookup.
+  return inserted || await env.DB.prepare(
+    `SELECT ${columns} FROM players WHERE telegram_id = ?`
   ).bind(telegramId).first();
-  return player;
 }
 
 async function telegramApi(env, method, payload) {
@@ -157,12 +159,12 @@ async function handleApi(request, env, url) {
   if (!player) return json({ error: "telegram_auth_required" }, 401);
 
   const today = utcDateKey();
-  await env.DB.prepare(`
-    INSERT OR IGNORE INTO player_daily_quests (player_id, quest_id, quest_date)
-    SELECT ?, id, ? FROM daily_quest_definitions WHERE is_active = 1
-  `).bind(player.id, today).run();
 
   if (request.method === "GET" && url.pathname === "/api/me") {
+    await env.DB.prepare(`
+      INSERT OR IGNORE INTO player_daily_quests (player_id, quest_id, quest_date)
+      SELECT ?, id, ? FROM daily_quest_definitions WHERE is_active = 1
+    `).bind(player.id, today).run();
     const [daily, achievements] = await Promise.all([
       env.DB.prepare(`
         SELECT d.id, d.title_fa, d.description_fa, d.target, d.reward_xp, d.reward_coins,
