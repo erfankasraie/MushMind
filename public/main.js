@@ -1413,13 +1413,13 @@ if (tg?.BackButton) {
     if (!gameBack.hidden) { closeGame(); return; }
     if (!authBack.hidden) { closeAuth(); return; }
     if (activePage !== "home") showPage("home");
-initAmbientNPCs();
   });
   const modalObserver = new MutationObserver(syncMiniAppBackButton);
   modalObserver.observe(gameBack, { attributes: true, attributeFilter: ["hidden"] });
   modalObserver.observe(authBack, { attributes: true, attributeFilter: ["hidden"] });
 }
 showPage("home");
+initAmbientNPCs();
 if (hasAuth()) {
   void refreshPlayer({ retries: 0 });
   void refreshExploration();
