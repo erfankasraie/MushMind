@@ -11,7 +11,7 @@ const SOURCE_PALETTE := [
 ]
 
 static func create_atlas(palette_hex: Array) -> Image:
-	var image := ATLAS_RESOURCE.get_image().duplicate()
+	var image: Image = ATLAS_RESOURCE.get_image().duplicate()
 	if image.is_empty():
 		push_error("Could not load the hand-authored MushMind tile atlas.")
 		return Image.create(TILE * COLUMNS, TILE * VARIANTS, false, Image.FORMAT_RGBA8)
@@ -22,7 +22,7 @@ static func create_atlas(palette_hex: Array) -> Image:
 		target_colors.append(Color(String(palette_hex[index])) if index < palette_hex.size() else source_colors[index])
 	for y in range(image.get_height()):
 		for x in range(image.get_width()):
-			var pixel := image.get_pixel(x, y)
+			var pixel: Color = image.get_pixel(x, y)
 			for index in range(9):
 				if pixel.is_equal_approx(source_colors[index]):
 					image.set_pixel(x, y, target_colors[index])
