@@ -57,6 +57,7 @@ var target_cell := Vector2i.ZERO
 var target_valid := false
 var hud_label: Label
 var hotbar_label: Label
+var hotbar_buttons: Array[Button] = []
 var target_preview: Polygon2D
 var status_label: Label
 var mining_cell := Vector2i(-999, -999)
@@ -418,20 +419,32 @@ func _create_hud() -> void:
 	hud_label.add_theme_font_size_override("font_size", 15)
 	column.add_child(hud_label)
 	hotbar_label = Label.new()
-	hotbar_label.add_theme_font_size_override("font_size", 14)
+	hotbar_label.add_theme_font_size_override("font_size", 13)
 	column.add_child(hotbar_label)
+	var hotbar_grid := GridContainer.new()
+	hotbar_grid.columns = 3
+	hotbar_grid.add_theme_constant_override("h_separation", 4)
+	hotbar_grid.add_theme_constant_override("v_separation", 4)
+	column.add_child(hotbar_grid)
+	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp"]
+	for index in range(item_ids.size()):
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(76, 38)
+		button.add_theme_font_size_override("font_size", 11)
+		button.pressed.connect(select_item.bind(item_ids[index]))
+		hotbar_grid.add_child(button)
+		hotbar_buttons.append(button)
 	mining_progress = ProgressBar.new()
 	mining_progress.custom_minimum_size = Vector2(230, 10)
 	mining_progress.show_percentage = false
 	column.add_child(mining_progress)
 	status_label = Label.new()
 	status_label.text = "A/D move • Space jump • LMB mine • RMB build • C craft • E chest • F5 save"
-	status_label.position = Vector2(14, 116)
+	status_label.position = Vector2(14, 190)
 	status_label.add_theme_font_size_override("font_size", 12)
 	layer.add_child(status_label)
 	_create_crafting_panel(layer)
 	_create_quiz_panel(layer)
-
 
 func _create_crafting_panel(layer: CanvasLayer) -> void:
 	crafting_panel = PanelContainer.new()
