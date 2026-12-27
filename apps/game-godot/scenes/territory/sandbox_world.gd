@@ -170,6 +170,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_4: select_item(&"crystal")
 			KEY_5: select_item(&"stone_brick")
 			KEY_6: select_item(&"crystal_lamp")
+			KEY_7: select_item(&"wood")
+			KEY_8: select_item(&"leaves")
+			KEY_9: select_item(&"wood_plank")
 			KEY_C: _toggle_crafting()
 			KEY_E: _interact_with_nearest_chest()
 			KEY_F5: save_world()
@@ -535,7 +538,7 @@ func _create_hud() -> void:
 	hotbar_grid.add_theme_constant_override("h_separation", 4)
 	hotbar_grid.add_theme_constant_override("v_separation", 4)
 	column.add_child(hotbar_grid)
-	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp"]
+	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
 	for index in range(item_ids.size()):
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(76, 38)
@@ -549,7 +552,7 @@ func _create_hud() -> void:
 	column.add_child(mining_progress)
 	status_label = Label.new()
 	status_label.text = "A/D move • Space jump • LMB mine • RMB build • C craft • E chest • F5 save"
-	status_label.position = Vector2(14, 190)
+	status_label.position = Vector2(14, 250)
 	status_label.add_theme_font_size_override("font_size", 12)
 	layer.add_child(status_label)
 	_create_crafting_panel(layer)
@@ -616,9 +619,9 @@ func _refresh_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
 	hud_label.text = "MUSHMIND  •  MEADOW REGION\nInventory  |  local prototype"
-	hotbar_label.text = "Selected: %s (%d)   •   C Craft   •   E Chest" % [String(selected_item).capitalize(), inventory.get_quantity(selected_item)]
-	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp"]
-	var item_labels := ["Grass", "Dirt", "Stone", "Crystal", "Brick", "Lamp"]
+	hotbar_label.text = "Selected: %s (%d)   •   C Craft   •   E Chest   •   1–9 hotbar" % [String(selected_item).capitalize(), inventory.get_quantity(selected_item)]
+	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
+	var item_labels := ["Grass", "Dirt", "Stone", "Crystal", "Brick", "Lamp", "Wood", "Leaves", "Planks"]
 	for index in range(mini(hotbar_buttons.size(), item_ids.size())):
 		var button: Button = hotbar_buttons[index]
 		button.text = "%d %s\n%d" % [index + 1, item_labels[index], inventory.get_quantity(item_ids[index])]
