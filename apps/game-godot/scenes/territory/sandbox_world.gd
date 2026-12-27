@@ -207,7 +207,7 @@ func _make_tile_set() -> TileSet:
 	var atlas := TileSetAtlasSource.new()
 	atlas.texture = ImageTexture.create_from_image(_make_atlas())
 	atlas.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
-	for x in range(6):
+	for x in range(9):
 		var coords := Vector2i(x, 0)
 		atlas.create_tile(coords)
 		var data := atlas.get_tile_data(coords, 0)
@@ -221,13 +221,14 @@ func _make_tile_set() -> TileSet:
 
 
 func _make_atlas() -> Image:
-	var image := Image.create(TILE_SIZE * 6, TILE_SIZE, false, Image.FORMAT_RGBA8)
+	var image := Image.create(TILE_SIZE * 9, TILE_SIZE, false, Image.FORMAT_RGBA8)
 	image.fill(Color.TRANSPARENT)
 	var atlas_colors := [
 		Color("#75ad62"), Color("#a87955"), Color("#78828b"),
-		Color("#64d2df"), Color("#9aa2a8"), Color("#b5f7f1")
+		Color("#64d2df"), Color("#9aa2a8"), Color("#b5f7f1"),
+		Color("#95613d"), Color("#5d9c58"), Color("#c08a57")
 	]
-	for x in range(6):
+	for x in range(9):
 		var base: Color = atlas_colors[x]
 		for y in range(TILE_SIZE):
 			for px in range(TILE_SIZE):
