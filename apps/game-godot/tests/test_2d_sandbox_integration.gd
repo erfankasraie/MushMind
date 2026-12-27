@@ -30,6 +30,7 @@ func _run() -> void:
 	assert(world.collect_drop(drop, item_id), "Drop pickup should succeed")
 	assert(world.inventory.get_quantity(item_id) == before_pickup + 1, "Pickup must update inventory")
 
+	assert(not world.can_craft(&"crystal_lamp"), "Crystal lamp should require mined crystal")
 	assert(world.can_craft(&"stone_brick"), "Starter stone should allow a stone-brick recipe")
 	assert(world.craft_item(&"stone_brick"), "Crafting should consume materials and create output")
 	assert(world.inventory.get_quantity(&"stone_brick") == 1, "Crafted item must enter inventory")
@@ -39,6 +40,8 @@ func _run() -> void:
 	world._interact_with_nearest_chest()
 	assert(world.active_chest_id == "meadow_chest", "Nearby knowledge chest should open its quiz")
 	var crystal_before_reward := world.inventory.get_quantity(&"crystal")
+	world._answer_chest_question(2)
+	assert(not world.opened_chests.has("meadow_chest"), "Wrong answer must not unlock the chest")
 	world._answer_chest_question(0)
 	assert(world.opened_chests.has("meadow_chest"), "Correct answer should unlock the chest")
 	assert(world.inventory.get_quantity(&"crystal") == crystal_before_reward + 2, "Chest reward should enter inventory")
