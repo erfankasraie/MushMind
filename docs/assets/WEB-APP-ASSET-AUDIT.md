@@ -163,3 +163,29 @@ The included `readme.txt` only identifies a font used in the pack's preview; `Li
 - `PNG/bookmarks.png` contains small colored bookmark icons. They can inform chapter markers, but their color coding currently reads as elemental categories, not MushMind curriculum topics.
 
 This confirms the strongest value of this package is its book mechanics and page-turn motion, rather than its complete visual identity or generic UI icon set.
+
+
+## Visual review — RPG book icons and fantasy UI icons
+
+The next two P0 packages were inspected from their PNG exports. This is a representative visual pass across the book series (files 1, 5, 10, 15, 20, 25, 30, 35, 40, 45 and 50 in `PNG/without background/`) plus the main fantasy UI icon atlas (`PNG/Gui_icons2.png`). It is not a pixel-by-pixel approval of every individual icon.
+
+### 50 RPG book icons
+
+- The set contains 50 individually rendered book illustrations, with both `PNG/background/` and `PNG/without background/` variants.
+- The covers vary widely: elemental/crystal emblems, leaf and nature motifs, arcane symbols, parchment, open pages, a gear/technology cover, and several saturated magical designs.
+- The visual language is glossy, high-contrast, richly shaded fantasy illustration. It is not pixel art and does not visually match the animated-book pack's simpler pixel-art presentation.
+- Some concepts are semantically useful for the web learning library: the green leaf/nature book (sample 20), the gear/technology book (sample 45), the open manuscript (sample 35), and restrained parchment/book forms. The set also contains many highly magical/crystal/weapon-like motifs that do not map naturally to MushMind's learning topics.
+- The illustrations are large and visually dominant. They should not be used as tiny 16–32 px UI glyphs; they would need to be displayed as larger cover art with consistent crop, scale and framing.
+- **Recommendation:** do not adopt the pack as the global book-cover system. Keep a small candidate subset for optional chapter/collection artwork only after a cohesive cover treatment is defined. The three forest/topic identities should remain custom and recognizable, rather than being assigned arbitrary fantasy books. Avoid mixing these glossy illustrations directly into the pixel-art page-turn animation without a deliberate art-direction bridge.
+
+### Basic fantasy 16×16 UI icons
+
+- `PNG/Gui_icons2.png` is a compact atlas of small pixel-art icons. The visible categories include navigation/utility symbols, locks and status marks, tools/weapons, armor, potions, gems, food/resources, and several creature-like or equipment icons.
+- The small pixel scale is suitable for dense UI only when rendered at an integer scale (or with pixelated rendering); at native 16×16 it is too small for primary touch controls and should be paired with text labels or larger hit targets.
+- Its palette is broad and saturated, with many game-combat and inventory semantics. A substantial portion is irrelevant to a learning web app, and weapon/armor imagery should not become the main navigation language.
+- **Potential selective uses:** tiny secondary indicators, resource/collection decoration, locked/unlocked states only where the actual symbol is unambiguous, and occasional achievement accents. Prefer existing accessible text labels for actions and status.
+- **Recommendation:** treat this as a source atlas, not a ready-made icon system. Select individual icons only after reviewing the separated exports and checking their meaning at actual mobile size. Do not copy the full atlas or replace semantic HTML controls with image-only icons.
+
+### Cross-pack art-direction decision
+
+The three P0 packs do not share one consistent rendering style: the animated book is pixel-art animation, the 50 RPG books are glossy painted illustrations, and the 16×16 UI atlas is pixel art. For the web reader, keep the animated-book mechanics as the interaction reference, use live HTML for all Persian text, and define one MushMind-specific cover/icon language before selecting any mixed-style artwork. No runtime files have been copied or modified as part of this visual review.
