@@ -20,23 +20,40 @@ If your executable is named `godot4`, use that command instead.
 
 Press **F6** to run the current scene or **F5** to run the project.
 
+## Current playable 2D sandbox
+
+The default game scene is a flat side-view Pixel Art sandbox. The local region is 512×128 tiles across a grid of 8×2 (16) logical 64×64 chunks. Only nearby chunks are rendered and collidable; distant chunks unload while their sparse edits remain saved. Spherical geography is reserved for the global map and region discovery, never rendered as curved local terrain.
+
+Mining creates visible floating drops, pickup updates the hotbar, and building places a visible tile with a placement effect. Underground caves contain crystal deposits; procedural trees provide harvestable wood and leaves. The crafting panel provides stone-brick, crystal-lamp and wood-plank recipes. Five sequential knowledge chests use increasingly difficult questions in underground treasure rooms; each correct answer unlocks the next tier and grants materials.
+
 ## Controls
 
 - Move: A / D or Left / Right arrows
 - Jump: Space, W, Up arrow, or Enter
-- Mine targeted block: left mouse button or F
-- Place selected block: right mouse button or G
-- Select block: 1 Grass, 2 Dirt, 3 Stone
+- Mine: hold left mouse button
+- Place selected block: right mouse button
+- Select material: 1–9 or click a hotbar slot
+- Crafting: C
+- Interact with nearby knowledge chest: E
+- Save: F5
+- Reload: F9
 
-The territory generates a finite 24px TileMapLayer at runtime. Blocks use a small original procedural pixel atlas and TileSet collision polygons. The target cell is highlighted when it is within interaction range.
+Run the milestone integration check:
+
+```bash
+godot --headless --path apps/game-godot --script res://tests/test_2d_sandbox_integration.gd
+```
+
+See [2D Sandbox Foundation](../../docs/godot-client/2D_SANDBOX_FOUNDATION.md).
 
 ## Current prototype boundaries
 
 - This is a local-only 2D personal-territory prototype.
 - The player, terrain, mining, placement and inventory are client-side.
-- The local test inventory starts with sample materials and resets when the game restarts.
-- No account login, cloud sync, D1 writes, inventory persistence, XP, Coins, Spores, ownership or production rewards are connected.
-- This is not yet a chunk-streamed world and is not the final art pipeline.
+- The local inventory and sparse terrain edits persist in a JSON save; nearby chunks stream in and out around the player.
+- Autosave runs every 30 seconds, on desktop close, and when the app is paused.
+- No account login, cloud sync, D1 writes, server-authoritative inventory, XP, Coins, Spores, ownership or production rewards are connected.
+- This is not yet an infinite or globally synchronized world and is not the final art pipeline.
 
 ## Run the inventory logic check
 

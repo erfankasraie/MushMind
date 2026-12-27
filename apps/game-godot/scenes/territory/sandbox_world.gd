@@ -1,0 +1,925 @@
+extends Node2D
+## Flat, side-view 2D sandbox. Global spherical geography is intentionally outside this scene.
+## Local region coordinates are square; the starter region streams in 64x64 logical chunks.
+
+const InventoryScript = preload("res://systems/inventory/local_inventory.gd")
+const PlayerScene = preload("res://scenes/player/player.tscn")
+
+const TILE_SIZE := 24
+const CHUNK_SIZE := 64
+const CHUNK_COUNT_X := 8
+const CHUNK_COUNT_Y := 2
+const WORLD_WIDTH := CHUNK_SIZE * CHUNK_COUNT_X
+const WORLD_HEIGHT := CHUNK_SIZE * CHUNK_COUNT_Y
+const ATLAS_SOURCE_ID := 0
+const SAVE_PATH := "user://mushmind_sandbox_save.json"
+
+const AIR := 0
+const GRASS := 1
+const DIRT := 2
+const STONE := 3
+const CRYSTAL := 4
+const STONE_BRICK := 5
+const CRYSTAL_LAMP := 6
+const WOOD := 7
+const LEAVES := 8
+const WOOD_PLANK := 9
+
+const BLOCKS := {
+	"grass": {"tile": GRASS, "color": Color("#75ad62"), "hardness": 0.35},
+	"dirt": {"tile": DIRT, "color": Color("#a87955"), "hardness": 0.45},
+	"stone": {"tile": STONE, "color": Color("#78828b"), "hardness": 1.1},
+	"crystal": {"tile": CRYSTAL, "color": Color("#64d2df"), "hardness": 1.5},
+	"stone_brick": {"tile": STONE_BRICK, "color": Color("#9aa2a8"), "hardness": 1.25},
+	"crystal_lamp": {"tile": CRYSTAL_LAMP, "color": Color("#b5f7f1"), "hardness": 0.8},
+	"wood": {"tile": WOOD, "color": Color("#95613d"), "hardness": 0.65},
+	"leaves": {"tile": LEAVES, "color": Color("#5d9c58"), "hardness": 0.25},
+	"wood_plank": {"tile": WOOD_PLANK, "color": Color("#c08a57"), "hardness": 0.5}
+}
+const TILE_TO_ITEM := {
+	GRASS: &"grass", DIRT: &"dirt", STONE: &"stone", CRYSTAL: &"crystal",
+	STONE_BRICK: &"stone_brick", CRYSTAL_LAMP: &"crystal_lamp",
+	WOOD: &"wood", LEAVES: &"leaves", WOOD_PLANK: &"wood_plank"
+}
+const RECIPES := {
+	"stone_brick": {"cost": {&"stone": 2}, "output": &"stone_brick", "amount": 1, "label": "Stone brick"},
+	"crystal_lamp": {"cost": {&"crystal": 3, &"stone": 1}, "output": &"crystal_lamp", "amount": 1, "label": "Crystal lamp"},
+	"wood_plank": {"cost": {&"wood": 2}, "output": &"wood_plank", "amount": 2, "label": "Wood planks"}
+}
+const CHEST_DATA := [
+	{"id": "meadow_chest", "x": 28, "tier": 1, "question": "Which process converts atmospheric nitrogen into forms plants can use?", "options": ["Nitrogen fixation", "Photosynthesis", "Transpiration"], "answer": 0, "reward": &"crystal", "amount": 2},
+	{"id": "deep_chest", "x": 94, "depth": 18, "tier": 2, "question": "A radioactive isotope has a half-life of 10 years. What fraction remains after 20 years?", "options": ["One half", "One quarter", "One eighth"], "answer": 1, "reward": &"stone", "amount": 18},
+	{"id": "crystal_chest", "x": 164, "depth": 38, "tier": 3, "question": "What balances a star's inward gravitational pull during stable main-sequence fusion?", "options": ["Magnetic levitation", "Radiation and gas pressure gradients", "Centrifugal force alone"], "answer": 1, "reward": &"crystal", "amount": 8},
+	{"id": "archive_chest", "x": 300, "depth": 60, "tier": 4, "question": "For a real symmetric matrix, eigenvectors belonging to distinct eigenvalues are:", "options": ["Orthogonal", "Always parallel", "Always equal in length"], "answer": 0, "reward": &"crystal", "amount": 12},
+	{"id": "ancient_chest", "x": 460, "depth": 88, "tier": 5, "question": "At constant temperature and volume, which thermodynamic potential is minimized at equilibrium?", "options": ["Enthalpy", "Helmholtz free energy", "Gibbs free energy"], "answer": 1, "reward": &"crystal", "amount": 20}
+]
+
+var save_path := SAVE_PATH
+var world_seed := 41721
+var terrain: TileMapLayer
+var player: CharacterBody2D
+var inventory: LocalInventory
+var world_edits: Dictionary = {}
+var active_chunks: Dictionary = {}
+var last_player_chunk := Vector2i(-999, -999)
+var drops: Array[Area2D] = []
+var selected_item: StringName = &"dirt"
+var target_cell := Vector2i.ZERO
+var target_valid := false
+var hud_label: Label
+var hotbar_label: Label
+var hotbar_buttons: Array[Button] = []
+var target_preview: Polygon2D
+var status_label: Label
+var mining_cell := Vector2i(-999, -999)
+var mining_elapsed := 0.0
+var mining_progress: ProgressBar
+var save_notice := ""
+var save_notice_time := 0.0
+var autosave_elapsed := 0.0
+var crafting_panel: PanelContainer
+var craft_buttons: Dictionary = {}
+var quiz_panel: PanelContainer
+var quiz_question_label: Label
+var quiz_feedback_label: Label
+var active_chest_id := ""
+var opened_chests: Dictionary = {}
+var chest_nodes: Dictionary = {}
+var chest_room_centers: Array[Vector2i] = []
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		save_world(false)
+
+
+func _ready() -> void:
+	inventory = InventoryScript.new()
+	inventory.changed.connect(_refresh_hud)
+	inventory.add_item(&"grass", 12)
+	inventory.add_item(&"dirt", 30)
+	inventory.add_item(&"stone", 16)
+	_cache_chest_rooms()
+	_create_terrain()
+	_generate_world()
+	_create_boundaries()
+	player = PlayerScene.instantiate() as CharacterBody2D
+	add_child(player)
+	player.z_index = 2
+	player.global_position = Vector2(8 * TILE_SIZE, _surface_y(8) * TILE_SIZE - 16)
+	_refresh_active_chunks(true)
+	_create_chests()
+	_load_world()
+	_create_target_preview()
+	_create_hud()
+	_refresh_hud()
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(player):
+		return
+	autosave_elapsed += delta
+	if autosave_elapsed >= 30.0:
+		save_world(false)
+		autosave_elapsed = 0.0
+	var player_cell := terrain.local_to_map(terrain.to_local(player.global_position))
+	var player_chunk := _chunk_for_cell(player_cell)
+	if player_chunk != last_player_chunk:
+		_refresh_active_chunks()
+	var mouse_local := terrain.to_local(get_global_mouse_position())
+	target_cell = terrain.local_to_map(mouse_local)
+	target_valid = _in_bounds(target_cell) and _in_reach(target_cell)
+	_update_preview()
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and target_valid:
+		if mining_cell != target_cell:
+			mining_cell = target_cell
+			mining_elapsed = 0.0
+		var tile_id := get_block(target_cell)
+		if tile_id != AIR:
+			var hardness := _hardness(tile_id)
+			mining_elapsed += delta
+			if mining_progress:
+				mining_progress.value = clampf(mining_elapsed / hardness * 100.0, 0.0, 100.0)
+			if mining_elapsed >= hardness:
+				mine_block(target_cell)
+				mining_cell = Vector2i(-999, -999)
+				mining_elapsed = 0.0
+	else:
+		mining_cell = Vector2i(-999, -999)
+		mining_elapsed = 0.0
+		if mining_progress:
+			mining_progress.value = 0.0
+	if save_notice_time > 0.0:
+		save_notice_time -= delta
+		if save_notice_time <= 0.0 and status_label:
+			status_label.text = "A/D move • Space jump • LMB mine • RMB build • 1–9 hotbar • C craft • E chest • F5 save"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			if target_valid:
+				place_block(target_cell, selected_item)
+			get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_1: select_item(&"grass")
+			KEY_2: select_item(&"dirt")
+			KEY_3: select_item(&"stone")
+			KEY_4: select_item(&"crystal")
+			KEY_5: select_item(&"stone_brick")
+			KEY_6: select_item(&"crystal_lamp")
+			KEY_7: select_item(&"wood")
+			KEY_8: select_item(&"leaves")
+			KEY_9: select_item(&"wood_plank")
+			KEY_C: _toggle_crafting()
+			KEY_E: _interact_with_nearest_chest()
+			KEY_F5: save_world()
+			KEY_F9: load_world()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(-10000, -2000, 30000, 5000), Color("#8bcbd0"))
+	draw_circle(Vector2(900, 110), 38.0, Color("#ffe4a0"))
+	for x in range(90, WORLD_WIDTH * TILE_SIZE, 520):
+		draw_rect(Rect2(x, 105 + (x % 3) * 22, 72, 18), Color("#eff2d8"))
+		draw_rect(Rect2(x + 16, 88 + (x % 3) * 22, 40, 20), Color("#eff2d8"))
+	for x in range(12, WORLD_WIDTH, 27):
+		var sy := _surface_y(x)
+		var base := Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, sy * TILE_SIZE)
+		draw_rect(Rect2(base.x - 3, base.y - 14, 6, 14), Color("#f0dfc0"))
+		draw_rect(Rect2(base.x - 10, base.y - 21, 20, 9), Color("#d95f68") if x % 2 == 0 else Color("#e0a84f"))
+		draw_rect(Rect2(base.x - 4, base.y - 19, 3, 3), Color("#fff1d2"))
+
+
+func _create_terrain() -> void:
+	terrain = TileMapLayer.new()
+	terrain.name = "ChunkedTerrain"
+	terrain.z_index = 1
+	terrain.tile_set = _make_tile_set()
+	add_child(terrain)
+
+
+func _make_tile_set() -> TileSet:
+	var tile_set := TileSet.new()
+	tile_set.tile_size = Vector2i(TILE_SIZE, TILE_SIZE)
+	tile_set.add_physics_layer()
+	tile_set.set_physics_layer_collision_layer(0, 1)
+	tile_set.set_physics_layer_collision_mask(0, 1)
+	var atlas := TileSetAtlasSource.new()
+	atlas.texture = ImageTexture.create_from_image(_make_atlas())
+	atlas.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
+	for x in range(9):
+		var coords := Vector2i(x, 0)
+		atlas.create_tile(coords)
+		var data := atlas.get_tile_data(coords, 0)
+		data.set_collision_polygons_count(0, 1)
+		data.set_collision_polygon_points(0, 0, PackedVector2Array([
+			Vector2(0, 0), Vector2(TILE_SIZE, 0),
+			Vector2(TILE_SIZE, TILE_SIZE), Vector2(0, TILE_SIZE)
+		]))
+	tile_set.add_source(atlas, ATLAS_SOURCE_ID)
+	return tile_set
+
+
+func _make_atlas() -> Image:
+	var image := Image.create(TILE_SIZE * 9, TILE_SIZE, false, Image.FORMAT_RGBA8)
+	image.fill(Color.TRANSPARENT)
+	var atlas_colors := [
+		Color("#75ad62"), Color("#a87955"), Color("#78828b"),
+		Color("#64d2df"), Color("#9aa2a8"), Color("#b5f7f1"),
+		Color("#95613d"), Color("#5d9c58"), Color("#c08a57")
+	]
+	for x in range(9):
+		var base: Color = atlas_colors[x]
+		for y in range(TILE_SIZE):
+			for px in range(TILE_SIZE):
+				var color := base
+				if x == 0 and y < 5:
+					color = Color("#75ad62")
+				elif (px * 7 + y * 11 + x * 3) % 17 == 0:
+					color = color.lightened(0.22)
+				elif (px * 5 + y * 3 + x) % 19 == 0:
+					color = color.darkened(0.20)
+				if px == 0 or y == 0:
+					color = color.darkened(0.17)
+				image.set_pixel(x * TILE_SIZE + px, y, color)
+	return image
+
+
+func _generate_world() -> void:
+	world_edits.clear()
+	active_chunks.clear()
+	last_player_chunk = Vector2i(-999, -999)
+	terrain.clear()
+
+
+func _surface_y(x: int) -> int:
+	var wave := sin(float(x) * 0.07) * 2.2 + sin(float(x) * 0.021) * 3.0
+	return clampi(22 + roundi(wave), 16, 28)
+
+
+func _is_cave(cell: Vector2i, surface: int) -> bool:
+	if cell.y < surface + 9:
+		return false
+	var x := float(cell.x)
+	var y := float(cell.y)
+	var tunnel := sin(x * 0.105 + sin(y * 0.12) * 1.8) + cos(y * 0.17 + sin(x * 0.045) * 2.0)
+	var chamber := sin(x * 0.041 + 1.2) * cos(y * 0.075 - 0.4)
+	return tunnel > 1.18 or (chamber > 0.72 and cell.y > surface + 13)
+
+
+func _cache_chest_rooms() -> void:
+	chest_room_centers.clear()
+	for data in CHEST_DATA:
+		var depth := int(data.get("depth", 0))
+		if depth > 0:
+			chest_room_centers.append(Vector2i(int(data.x), _surface_y(int(data.x)) + depth))
+
+
+func _is_chest_room(cell: Vector2i) -> bool:
+	for center in chest_room_centers:
+		if absi(cell.x - center.x) <= 2 and absi(cell.y - center.y) <= 2:
+			return true
+	return false
+
+
+func _set_block(cell: Vector2i, tile_id: int) -> bool:
+	if not _in_bounds(cell) or tile_id < AIR or tile_id > WOOD_PLANK:
+		return false
+	var key := _cell_key(cell)
+	var generated := _generated_block(cell)
+	if tile_id == generated:
+		world_edits.erase(key)
+	else:
+		world_edits[key] = tile_id
+	if _is_chunk_active(cell):
+		if tile_id == AIR:
+			terrain.erase_cell(cell)
+		else:
+			terrain.set_cell(cell, ATLAS_SOURCE_ID, Vector2i(tile_id - 1, 0))
+	return true
+
+
+func get_block(cell: Vector2i) -> int:
+	if not _in_bounds(cell):
+		return AIR
+	var key := _cell_key(cell)
+	if world_edits.has(key):
+		return int(world_edits[key])
+	return _generated_block(cell)
+
+
+func _cell_key(cell: Vector2i) -> String:
+	return "%d,%d" % [cell.x, cell.y]
+
+
+func _chunk_for_cell(cell: Vector2i) -> Vector2i:
+	return Vector2i(
+		floori(float(cell.x) / float(CHUNK_SIZE)),
+		floori(float(cell.y) / float(CHUNK_SIZE))
+	)
+
+
+func _chunk_key(chunk: Vector2i) -> String:
+	return "%d,%d" % [chunk.x, chunk.y]
+
+
+func _is_chunk_active(cell: Vector2i) -> bool:
+	return active_chunks.has(_chunk_key(_chunk_for_cell(cell)))
+
+
+func _refresh_active_chunks(force: bool = false) -> void:
+	if not is_instance_valid(player) or not is_instance_valid(terrain):
+		return
+	if force:
+		for key in active_chunks.keys():
+			var loaded_chunk: Vector2i = active_chunks[key]
+			_unload_chunk(loaded_chunk)
+		active_chunks.clear()
+	var player_cell := terrain.local_to_map(terrain.to_local(player.global_position))
+	var center := _chunk_for_cell(player_cell)
+	for key in active_chunks.keys():
+		var chunk: Vector2i = active_chunks[key]
+		if abs(chunk.x - center.x) > 2 or abs(chunk.y - center.y) > 1:
+			_unload_chunk(chunk)
+			active_chunks.erase(key)
+	for chunk_y in range(maxi(0, center.y - 1), mini(CHUNK_COUNT_Y, center.y + 2)):
+		for chunk_x in range(maxi(0, center.x - 2), mini(CHUNK_COUNT_X, center.x + 3)):
+			var chunk := Vector2i(chunk_x, chunk_y)
+			var key := _chunk_key(chunk)
+			if not active_chunks.has(key):
+				_load_chunk(chunk)
+				active_chunks[key] = chunk
+	last_player_chunk = center
+
+
+func _load_chunk(chunk: Vector2i) -> void:
+	var origin := chunk * CHUNK_SIZE
+	for local_y in range(CHUNK_SIZE):
+		for local_x in range(CHUNK_SIZE):
+			var cell := origin + Vector2i(local_x, local_y)
+			if not _in_bounds(cell):
+				continue
+			var tile_id := get_block(cell)
+			if tile_id != AIR:
+				terrain.set_cell(cell, ATLAS_SOURCE_ID, Vector2i(tile_id - 1, 0))
+
+
+func _unload_chunk(chunk: Vector2i) -> void:
+	var origin := chunk * CHUNK_SIZE
+	for local_y in range(CHUNK_SIZE):
+		for local_x in range(CHUNK_SIZE):
+			terrain.erase_cell(origin + Vector2i(local_x, local_y))
+
+
+func mine_block(cell: Vector2i) -> bool:
+	var tile_id := get_block(cell)
+	if tile_id == AIR or not _in_bounds(cell):
+		return false
+	var item_id: StringName = TILE_TO_ITEM[tile_id]
+	_set_block(cell, AIR)
+	_spawn_drop(item_id, terrain.to_global(terrain.map_to_local(cell)))
+	_spawn_break_effect(terrain.to_global(terrain.map_to_local(cell)), BLOCKS[String(item_id)].color)
+	_refresh_hud()
+	return true
+
+
+func place_block(cell: Vector2i, item_id: StringName = &"") -> bool:
+	var chosen := selected_item if item_id.is_empty() else item_id
+	if not _in_bounds(cell) or get_block(cell) != AIR or not BLOCKS.has(String(chosen)):
+		return false
+	if not _in_reach(cell) or inventory.get_quantity(chosen) <= 0:
+		return false
+	if player and player.global_position.distance_to(terrain.to_global(terrain.map_to_local(cell))) < TILE_SIZE * 0.9:
+		return false
+	var tile_id: int = int(BLOCKS[String(chosen)].tile)
+	if not inventory.consume_item(chosen, 1):
+		return false
+	if not _set_block(cell, tile_id):
+		inventory.add_item(chosen, 1)
+		return false
+	_spawn_place_effect(terrain.to_global(terrain.map_to_local(cell)), BLOCKS[String(chosen)].color)
+	_refresh_hud()
+	return true
+
+
+func _spawn_drop(item_id: StringName, world_position: Vector2) -> Area2D:
+	var drop := Area2D.new()
+	drop.name = "Drop_%s" % String(item_id)
+	drop.position = to_local(world_position)
+	drop.collision_layer = 0
+	drop.collision_mask = 1
+	drop.z_index = 4
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 13.0
+	shape.shape = circle
+	drop.add_child(shape)
+	var visual := Polygon2D.new()
+	visual.polygon = PackedVector2Array([
+		Vector2(-7, -7), Vector2(7, -7), Vector2(7, 7), Vector2(-7, 7)
+	])
+	visual.color = BLOCKS[String(item_id)].color
+	drop.add_child(visual)
+	var shine := Polygon2D.new()
+	shine.polygon = PackedVector2Array([Vector2(-4, -5), Vector2(1, -5), Vector2(1, -2), Vector2(-4, -2)])
+	shine.color = Color(1, 1, 1, 0.75)
+	drop.add_child(shine)
+	drop.body_entered.connect(_on_drop_body_entered.bind(drop, item_id))
+	add_child(drop)
+	drops.append(drop)
+	var tween := create_tween()
+	tween.set_loops()
+	tween.tween_property(drop, "position:y", drop.position.y - 5.0, 0.55).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(drop, "position:y", drop.position.y + 5.0, 0.55).set_trans(Tween.TRANS_SINE)
+	return drop
+
+
+func _on_drop_body_entered(body: Node2D, drop: Area2D, item_id: StringName) -> void:
+	if body == player:
+		collect_drop(drop, item_id)
+
+
+func collect_drop(drop: Area2D, item_id: StringName) -> bool:
+	if not is_instance_valid(drop) or not TILE_TO_ITEM.values().has(item_id):
+		return false
+	inventory.add_item(item_id, 1)
+	drops.erase(drop)
+	drop.queue_free()
+	_show_notice("+1 %s" % String(item_id).capitalize())
+	_refresh_hud()
+	return true
+
+
+func _spawn_break_effect(world_position: Vector2, color: Color) -> void:
+	for i in range(7):
+		var shard := Polygon2D.new()
+		shard.polygon = PackedVector2Array([Vector2(-3, -3), Vector2(3, -3), Vector2(3, 3), Vector2(-3, 3)])
+		shard.color = color.lightened(float(i % 3) * 0.12)
+		shard.position = to_local(world_position)
+		shard.z_index = 4
+		add_child(shard)
+		var angle := TAU * float(i) / 7.0
+		var tween := create_tween()
+		tween.tween_property(shard, "position", shard.position + Vector2(cos(angle), sin(angle)) * randf_range(15.0, 32.0), 0.28)
+		tween.parallel().tween_property(shard, "modulate:a", 0.0, 0.28)
+		tween.tween_callback(shard.queue_free)
+
+
+func _spawn_place_effect(world_position: Vector2, color: Color) -> void:
+	var flash := Polygon2D.new()
+	flash.polygon = PackedVector2Array([
+		Vector2(-TILE_SIZE / 2.0, -TILE_SIZE / 2.0), Vector2(TILE_SIZE / 2.0, -TILE_SIZE / 2.0),
+		Vector2(TILE_SIZE / 2.0, TILE_SIZE / 2.0), Vector2(-TILE_SIZE / 2.0, TILE_SIZE / 2.0)
+	])
+	flash.color = Color(color, 0.55)
+	flash.position = to_local(world_position)
+	flash.z_index = 4
+	add_child(flash)
+	var tween := create_tween()
+	tween.tween_property(flash, "modulate:a", 0.0, 0.22)
+	tween.tween_callback(flash.queue_free)
+
+
+func _create_target_preview() -> void:
+	target_preview = Polygon2D.new()
+	target_preview.polygon = PackedVector2Array([
+		Vector2(-TILE_SIZE / 2.0, -TILE_SIZE / 2.0), Vector2(TILE_SIZE / 2.0, -TILE_SIZE / 2.0),
+		Vector2(TILE_SIZE / 2.0, TILE_SIZE / 2.0), Vector2(-TILE_SIZE / 2.0, TILE_SIZE / 2.0)
+	])
+	target_preview.z_index = 5
+	target_preview.color = Color(0.95, 0.95, 0.65, 0.16)
+	add_child(target_preview)
+
+
+func _update_preview() -> void:
+	if not target_preview:
+		return
+	target_preview.visible = _in_bounds(target_cell)
+	target_preview.position = to_local(terrain.to_global(terrain.map_to_local(target_cell)))
+	if get_block(target_cell) == AIR:
+		target_preview.color = Color(0.45, 0.95, 0.55, 0.28) if target_valid else Color(0.9, 0.35, 0.3, 0.14)
+	else:
+		target_preview.color = Color(1.0, 0.9, 0.5, 0.20) if target_valid else Color(0.9, 0.35, 0.3, 0.14)
+
+
+func _create_boundaries() -> void:
+	for x_pos in [-TILE_SIZE / 2.0, WORLD_WIDTH * TILE_SIZE + TILE_SIZE / 2.0]:
+		var body := StaticBody2D.new()
+		body.position = Vector2(x_pos, WORLD_HEIGHT * TILE_SIZE / 2.0)
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(TILE_SIZE, WORLD_HEIGHT * TILE_SIZE * 2.0)
+		shape.shape = rect
+		body.add_child(shape)
+		add_child(body)
+
+	var bottom := StaticBody2D.new()
+	bottom.name = "WorldBedrockBoundary"
+	bottom.position = Vector2(WORLD_WIDTH * TILE_SIZE / 2.0, WORLD_HEIGHT * TILE_SIZE + TILE_SIZE / 2.0)
+	var bottom_shape := CollisionShape2D.new()
+	var bottom_rect := RectangleShape2D.new()
+	bottom_rect.size = Vector2(WORLD_WIDTH * TILE_SIZE + TILE_SIZE * 2.0, TILE_SIZE)
+	bottom_shape.shape = bottom_rect
+	bottom.add_child(bottom_shape)
+	add_child(bottom)
+
+
+func _create_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "SandboxHUD"
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(14, 12)
+	panel.add_theme_stylebox_override("panel", _panel_style())
+	layer.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	panel.add_child(column)
+	hud_label = Label.new()
+	hud_label.add_theme_font_size_override("font_size", 15)
+	column.add_child(hud_label)
+	hotbar_label = Label.new()
+	hotbar_label.add_theme_font_size_override("font_size", 13)
+	column.add_child(hotbar_label)
+	var hotbar_grid := GridContainer.new()
+	hotbar_grid.columns = 3
+	hotbar_grid.add_theme_constant_override("h_separation", 4)
+	hotbar_grid.add_theme_constant_override("v_separation", 4)
+	column.add_child(hotbar_grid)
+	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
+	for index in range(item_ids.size()):
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(76, 38)
+		button.add_theme_font_size_override("font_size", 11)
+		button.pressed.connect(select_item.bind(item_ids[index]))
+		hotbar_grid.add_child(button)
+		hotbar_buttons.append(button)
+	mining_progress = ProgressBar.new()
+	mining_progress.custom_minimum_size = Vector2(230, 10)
+	mining_progress.show_percentage = false
+	column.add_child(mining_progress)
+	status_label = Label.new()
+	status_label.text = "A/D move • Space jump • LMB mine • RMB build • 1–9 hotbar • C craft • E chest • F5 save"
+	status_label.position = Vector2(14, 250)
+	status_label.add_theme_font_size_override("font_size", 12)
+	layer.add_child(status_label)
+	_create_crafting_panel(layer)
+	_create_quiz_panel(layer)
+
+func _create_crafting_panel(layer: CanvasLayer) -> void:
+	crafting_panel = PanelContainer.new()
+	crafting_panel.position = Vector2(280, 12)
+	crafting_panel.add_theme_stylebox_override("panel", _panel_style())
+	crafting_panel.visible = false
+	layer.add_child(crafting_panel)
+	var column := VBoxContainer.new()
+	crafting_panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "WORKBENCH RECIPES"
+	heading.add_theme_font_size_override("font_size", 14)
+	column.add_child(heading)
+	for recipe_id in RECIPES:
+		var recipe: Dictionary = RECIPES[recipe_id]
+		var button := Button.new()
+		button.text = String(recipe.label)
+		button.pressed.connect(craft_item.bind(StringName(recipe_id)))
+		column.add_child(button)
+		craft_buttons[StringName(recipe_id)] = button
+
+
+func _create_quiz_panel(layer: CanvasLayer) -> void:
+	quiz_panel = PanelContainer.new()
+	quiz_panel.position = Vector2(280, 205)
+	quiz_panel.custom_minimum_size = Vector2(320, 190)
+	quiz_panel.add_theme_stylebox_override("panel", _panel_style())
+	quiz_panel.visible = false
+	layer.add_child(quiz_panel)
+	var column := VBoxContainer.new()
+	quiz_panel.add_child(column)
+	quiz_question_label = Label.new()
+	quiz_question_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quiz_question_label.custom_minimum_size = Vector2(290, 55)
+	column.add_child(quiz_question_label)
+	for index in range(3):
+		var answer_button := Button.new()
+		answer_button.name = "Answer%d" % index
+		answer_button.pressed.connect(_answer_chest_question.bind(index))
+		column.add_child(answer_button)
+	quiz_feedback_label = Label.new()
+	quiz_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(quiz_feedback_label)
+
+
+func _panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.07, 0.12, 0.16, 0.88)
+	style.border_color = Color("#a9c5a1")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(5)
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	style.content_margin_top = 7
+	style.content_margin_bottom = 7
+	return style
+
+
+func _refresh_hud() -> void:
+	if not is_instance_valid(hud_label):
+		return
+	hud_label.text = "MUSHMIND  •  MEADOW REGION\nInventory  |  local prototype"
+	hotbar_label.text = "Selected: %s (%d)   •   C Craft   •   E Chest   •   1–9 hotbar" % [String(selected_item).capitalize(), inventory.get_quantity(selected_item)]
+	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
+	var item_labels := ["Grass", "Dirt", "Stone", "Crystal", "Brick", "Lamp", "Wood", "Leaves", "Planks"]
+	for index in range(mini(hotbar_buttons.size(), item_ids.size())):
+		var button: Button = hotbar_buttons[index]
+		button.text = "%d %s\n%d" % [index + 1, item_labels[index], inventory.get_quantity(item_ids[index])]
+		button.modulate = Color("#fff0bd") if selected_item == item_ids[index] else Color.WHITE
+	_refresh_craft_buttons()
+
+func select_item(item_id: StringName) -> void:
+	if BLOCKS.has(String(item_id)):
+		selected_item = item_id
+		_refresh_hud()
+
+
+func _toggle_crafting() -> void:
+	if crafting_panel:
+		crafting_panel.visible = not crafting_panel.visible
+		if crafting_panel.visible and quiz_panel:
+			quiz_panel.visible = false
+
+
+func can_craft(recipe_id: StringName) -> bool:
+	if not RECIPES.has(String(recipe_id)):
+		return false
+	var recipe: Dictionary = RECIPES[String(recipe_id)]
+	for ingredient in recipe.cost:
+		if inventory.get_quantity(StringName(ingredient)) < int(recipe.cost[ingredient]):
+			return false
+	return true
+
+
+func craft_item(recipe_id: StringName) -> bool:
+	if not can_craft(recipe_id):
+		_show_notice("Not enough materials")
+		return false
+	var recipe: Dictionary = RECIPES[String(recipe_id)]
+	for ingredient in recipe.cost:
+		if not inventory.consume_item(StringName(ingredient), int(recipe.cost[ingredient])):
+			return false
+	inventory.add_item(StringName(recipe.output), int(recipe.amount))
+	_show_notice("Crafted %s" % String(recipe.label))
+	_refresh_hud()
+	return true
+
+
+func _refresh_craft_buttons() -> void:
+	for recipe_id in craft_buttons:
+		var button: Button = craft_buttons[recipe_id]
+		button.disabled = not can_craft(StringName(recipe_id))
+
+
+func _create_chests() -> void:
+	for data in CHEST_DATA:
+		var chest_id := String(data.id)
+		var chest := Node2D.new()
+		chest.name = "Chest_%s" % chest_id
+		var depth := int(data.get("depth", 0))
+		var chest_y := _surface_y(int(data.x)) - 1 if depth <= 0 else _surface_y(int(data.x)) + depth
+		var cell := Vector2i(int(data.x), chest_y)
+		chest.position = terrain.to_global(terrain.map_to_local(cell))
+		var body := Polygon2D.new()
+		body.polygon = PackedVector2Array([
+			Vector2(-12, -7), Vector2(12, -7), Vector2(12, 8), Vector2(-12, 8)
+		])
+		body.color = Color("#a66a3f")
+		chest.add_child(body)
+		var lid := Polygon2D.new()
+		lid.polygon = PackedVector2Array([
+			Vector2(-13, -11), Vector2(13, -11), Vector2(11, -5), Vector2(-11, -5)
+		])
+		lid.color = Color("#d69a55")
+		chest.add_child(lid)
+		var lock := Polygon2D.new()
+		lock.polygon = PackedVector2Array([
+			Vector2(-2, -5), Vector2(2, -5), Vector2(2, 1), Vector2(-2, 1)
+		])
+		lock.color = Color("#f5d77b")
+		chest.add_child(lock)
+		chest.z_index = 3
+		add_child(chest)
+		chest_nodes[chest_id] = chest
+		_update_chest_visual(chest_id)
+
+
+func _chest_prerequisite_met(chest_id: String) -> bool:
+	var data := _chest_data(chest_id)
+	var tier := int(data.get("tier", 1))
+	if tier <= 1:
+		return true
+	var prerequisite_id := String(CHEST_DATA[tier - 2].id)
+	return opened_chests.has(prerequisite_id)
+
+
+func _update_chest_visual(chest_id: String) -> void:
+	if not chest_nodes.has(chest_id):
+		return
+	var chest: Node2D = chest_nodes[chest_id]
+	if opened_chests.has(chest_id):
+		chest.modulate = Color(0.55, 0.75, 0.58, 0.72)
+	elif _chest_prerequisite_met(chest_id):
+		chest.modulate = Color.WHITE
+	else:
+		chest.modulate = Color(0.48, 0.50, 0.56, 0.72)
+
+
+func _nearest_chest_id() -> String:
+	var nearest := ""
+	var best_distance := TILE_SIZE * 2.4
+	for data in CHEST_DATA:
+		var chest_id := String(data.id)
+		if opened_chests.has(chest_id) or not chest_nodes.has(chest_id) or not _chest_prerequisite_met(chest_id):
+			continue
+		var chest: Node2D = chest_nodes[chest_id]
+		var distance := player.global_position.distance_to(chest.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			nearest = chest_id
+	return nearest
+
+
+func _interact_with_nearest_chest() -> void:
+	var chest_id := _nearest_chest_id()
+	if chest_id.is_empty():
+		_show_notice("No locked chest nearby")
+		return
+	active_chest_id = chest_id
+	var data: Dictionary = _chest_data(chest_id)
+	quiz_question_label.text = "TIER %d KNOWLEDGE CHEST\n%s" % [int(data.tier), String(data.question)]
+	var buttons := quiz_panel.find_children("Answer*", "Button", true, false)
+	for index in range(buttons.size()):
+		var answer_button := buttons[index] as Button
+		answer_button.text = String(data.options[index])
+	quiz_feedback_label.text = "Choose the correct answer to unlock the chest."
+	quiz_panel.visible = true
+	crafting_panel.visible = false
+
+
+func _chest_data(chest_id: String) -> Dictionary:
+	for data in CHEST_DATA:
+		if String(data.id) == chest_id:
+			return data
+	return {}
+
+
+func _answer_chest_question(answer_index: int) -> void:
+	if active_chest_id.is_empty():
+		return
+	var data := _chest_data(active_chest_id)
+	if answer_index != int(data.answer):
+		quiz_feedback_label.text = "Not quite. Think it through and try again."
+		return
+	opened_chests[active_chest_id] = true
+	inventory.add_item(StringName(data.reward), int(data.amount))
+	for chest_id in chest_nodes:
+		_update_chest_visual(String(chest_id))
+	quiz_panel.visible = false
+	_show_notice("Tier %d chest unlocked: +%d %s" % [int(data.tier), int(data.amount), String(data.reward)])
+	active_chest_id = ""
+
+
+func _show_notice(message: String) -> void:
+	if status_label:
+		status_label.text = message
+		save_notice_time = 1.4
+
+
+func _hardness(tile_id: int) -> float:
+	var item_id: StringName = TILE_TO_ITEM.get(tile_id, &"dirt")
+	return float(BLOCKS[String(item_id)].hardness)
+
+
+func _in_bounds(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < WORLD_WIDTH and cell.y < WORLD_HEIGHT
+
+
+func _in_reach(cell: Vector2i) -> bool:
+	if not is_instance_valid(player):
+		return false
+	var player_cell := terrain.local_to_map(terrain.to_local(player.global_position))
+	return Vector2(player_cell).distance_to(Vector2(cell)) <= 5.0
+
+
+func save_world(show_notice: bool = true) -> bool:
+	var edits: Dictionary = world_edits.duplicate()
+	var data := {
+		"version": 1,
+		"seed": world_seed,
+		"edits": edits,
+		"inventory": _stringify_inventory(inventory.get_snapshot()),
+		"opened_chests": opened_chests.keys(),
+		"selected_item": String(selected_item),
+		"player_x": player.global_position.x if player else 0.0,
+		"player_y": player.global_position.y if player else 0.0
+	}
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
+	if file == null:
+		if show_notice:
+			_show_notice("Save failed: cannot open save file")
+		return false
+	file.store_string(JSON.stringify(data))
+	file.close()
+	if show_notice:
+		_show_notice("World saved locally")
+	return true
+
+
+func load_world() -> bool:
+	if not FileAccess.file_exists(save_path):
+		return false
+	var file := FileAccess.open(save_path, FileAccess.READ)
+	if file == null:
+		return false
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary or int(parsed.get("version", 0)) != 1:
+		return false
+	world_seed = int(parsed.get("seed", world_seed))
+	_generate_world()
+	var edits: Dictionary = parsed.get("edits", {})
+	for key in edits:
+		var parts := String(key).split(",")
+		if parts.size() == 2:
+			_set_block(Vector2i(int(parts[0]), int(parts[1])), int(edits[key]))
+	inventory = InventoryScript.new()
+	inventory.changed.connect(_refresh_hud)
+	var saved_inventory: Dictionary = parsed.get("inventory", {})
+	for item in saved_inventory:
+		inventory.add_item(StringName(item), int(saved_inventory[item]))
+	opened_chests.clear()
+	for chest_id in parsed.get("opened_chests", []):
+		opened_chests[String(chest_id)] = true
+	for chest_id in chest_nodes:
+		_update_chest_visual(String(chest_id))
+	var saved_selection := StringName(parsed.get("selected_item", "dirt"))
+	if BLOCKS.has(String(saved_selection)):
+		selected_item = saved_selection
+	if player:
+		player.global_position = Vector2(float(parsed.get("player_x", player.global_position.x)), float(parsed.get("player_y", player.global_position.y)))
+	_refresh_active_chunks(true)
+	_refresh_hud()
+	return true
+
+
+func _load_world() -> void:
+	if FileAccess.file_exists(save_path):
+		# Player is created after terrain; defer full restore until its node exists.
+		call_deferred("_restore_after_player_ready")
+
+
+func _restore_after_player_ready() -> void:
+	load_world()
+
+
+func _stringify_inventory(snapshot: Dictionary) -> Dictionary:
+	var result := {}
+	for item in snapshot:
+		result[String(item)] = int(snapshot[item])
+	return result
+
+
+func _generated_block(cell: Vector2i) -> int:
+	var tree_tile := _generated_tree_block(cell)
+	if tree_tile != AIR:
+		return tree_tile
+	var surface := _surface_y(cell.x)
+	if cell.y < surface or _is_cave(cell, surface) or _is_chest_room(cell):
+		return AIR
+	if cell.y == surface:
+		return GRASS
+	if cell.y < surface + 6:
+		return DIRT
+	var hash_value := absi(cell.x * 92837111 ^ cell.y * 689287499 ^ world_seed)
+	return CRYSTAL if cell.y > surface + 7 and hash_value % 113 == 0 else STONE
+
+
+func _generated_tree_block(cell: Vector2i) -> int:
+	for base_x in range(maxi(10, cell.x - 2), mini(WORLD_WIDTH - 10, cell.x + 3)):
+		if not _is_tree_base(base_x):
+			continue
+		var surface := _surface_y(base_x)
+		var vertical_offset := surface - cell.y
+		var horizontal_offset := absi(cell.x - base_x)
+		if horizontal_offset == 0 and vertical_offset >= 1 and vertical_offset <= 5:
+			return WOOD
+		if vertical_offset >= 4 and vertical_offset <= 7 and horizontal_offset <= 2:
+			return LEAVES
+	return AIR
+
+
+func _is_tree_base(x: int) -> bool:
+	var tree_hash := absi(x * 73856093 ^ world_seed * 19349663)
+	return tree_hash % 37 == 0
