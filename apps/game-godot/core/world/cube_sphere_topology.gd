@@ -3,7 +3,7 @@ extends RefCounted
 ## Cube-face coordinate traversal prototype. This handles topology only;
 ## it does not define a geodesic movement model or tangent-frame rotation.
 
-const Projection = preload("res://core/world/cube_sphere_projection.gd")
+const CubeProjection = preload("res://core/world/cube_sphere_projection.gd")
 
 ## Remaps possibly out-of-face UV coordinates onto the adjacent cube face.
 ## At exact shared edges, the current face wins ties to avoid coordinate jitter.
@@ -28,16 +28,16 @@ static func _select_face(point: Vector3, current_face: int) -> int:
 	if is_equal_approx(current_component, maximum):
 		return current_face
 	if absf(point.x) >= absf(point.y) and absf(point.x) >= absf(point.z):
-		return Projection.Face.POSITIVE_X if point.x >= 0.0 else Projection.Face.NEGATIVE_X
+		return CubeProjection.Face.POSITIVE_X if point.x >= 0.0 else CubeProjection.Face.NEGATIVE_X
 	if absf(point.y) >= absf(point.z):
-		return Projection.Face.POSITIVE_Y if point.y >= 0.0 else Projection.Face.NEGATIVE_Y
-	return Projection.Face.POSITIVE_Z if point.z >= 0.0 else Projection.Face.NEGATIVE_Z
+		return CubeProjection.Face.POSITIVE_Y if point.y >= 0.0 else CubeProjection.Face.NEGATIVE_Y
+	return CubeProjection.Face.POSITIVE_Z if point.z >= 0.0 else CubeProjection.Face.NEGATIVE_Z
 
 
 static func _face_axis(face: int) -> int:
 	match face:
-		Projection.Face.POSITIVE_X, Projection.Face.NEGATIVE_X: return 0
-		Projection.Face.POSITIVE_Y, Projection.Face.NEGATIVE_Y: return 1
+		CubeProjection.Face.POSITIVE_X, CubeProjection.Face.NEGATIVE_X: return 0
+		CubeProjection.Face.POSITIVE_Y, CubeProjection.Face.NEGATIVE_Y: return 1
 		_: return 2
 
 
@@ -45,34 +45,34 @@ static func _face_cube_point_unclamped(face: int, uv: Vector2) -> Vector3:
 	var u: float = uv.x
 	var v: float = uv.y
 	match face:
-		Projection.Face.POSITIVE_X: return Vector3(1.0, v, -u)
-		Projection.Face.NEGATIVE_X: return Vector3(-1.0, v, u)
-		Projection.Face.POSITIVE_Y: return Vector3(u, 1.0, -v)
-		Projection.Face.NEGATIVE_Y: return Vector3(u, -1.0, v)
-		Projection.Face.POSITIVE_Z: return Vector3(u, v, 1.0)
-		Projection.Face.NEGATIVE_Z: return Vector3(-u, v, -1.0)
+		CubeProjection.Face.POSITIVE_X: return Vector3(1.0, v, -u)
+		CubeProjection.Face.NEGATIVE_X: return Vector3(-1.0, v, u)
+		CubeProjection.Face.POSITIVE_Y: return Vector3(u, 1.0, -v)
+		CubeProjection.Face.NEGATIVE_Y: return Vector3(u, -1.0, v)
+		CubeProjection.Face.POSITIVE_Z: return Vector3(u, v, 1.0)
+		CubeProjection.Face.NEGATIVE_Z: return Vector3(-u, v, -1.0)
 	return Vector3.ZERO
 
 
 static func _direction_to_face_uv(point: Vector3, face: int) -> Vector2:
 	var denominator: float
 	match face:
-		Projection.Face.POSITIVE_X:
+		CubeProjection.Face.POSITIVE_X:
 			denominator = point.x
 			return Vector2(-point.z / denominator, point.y / denominator)
-		Projection.Face.NEGATIVE_X:
+		CubeProjection.Face.NEGATIVE_X:
 			denominator = -point.x
 			return Vector2(point.z / denominator, point.y / denominator)
-		Projection.Face.POSITIVE_Y:
+		CubeProjection.Face.POSITIVE_Y:
 			denominator = point.y
 			return Vector2(point.x / denominator, -point.z / denominator)
-		Projection.Face.NEGATIVE_Y:
+		CubeProjection.Face.NEGATIVE_Y:
 			denominator = -point.y
 			return Vector2(point.x / denominator, point.z / denominator)
-		Projection.Face.POSITIVE_Z:
+		CubeProjection.Face.POSITIVE_Z:
 			denominator = point.z
 			return Vector2(point.x / denominator, point.y / denominator)
-		Projection.Face.NEGATIVE_Z:
+		CubeProjection.Face.NEGATIVE_Z:
 			denominator = -point.z
 			return Vector2(-point.x / denominator, point.y / denominator)
 	return Vector2.ZERO
