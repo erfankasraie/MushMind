@@ -1,5 +1,5 @@
 -- Stage mapping batch 3/4; 120 rows. Idempotent.
-INSERT INTO learning_stage_questions
+INSERT OR IGNORE INTO learning_stage_questions
   (category_id, chapter_number, stage_number, question_id, slot)
 VALUES
 ('cat-it',2,11,'mm-it-c2-s11-q1',1),

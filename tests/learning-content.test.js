@@ -29,7 +29,7 @@ test("every published topic stage has eight unique, stage-owned questions", asyn
 });
 
 test("all stage mappings point to seeded question rows exactly once", async () => {
-  const sql = await readFile(migration, "utf8");
+  const sql = await migration();
   const inserted = [...sql.matchAll(/\('(mm-[^']+)','cat-(database|it|computer)'/g)].map(([, id]) => id);
   const mapped = [...sql.matchAll(/\('cat-(database|it|computer)',\d+,\d+,'(mm-[^']+)',\d+\)/g)].map(([, , id]) => id);
   assert.equal(inserted.length, 480);
@@ -59,6 +59,7 @@ test("question migrations are split into small, ordered, idempotent batches", as
   for (const name of migrationNames) {
     const sql = await readFile(new URL(name, migrationsDir), "utf8");
     assert.ok(Buffer.byteLength(sql, "utf8") < 30000, name + " must stay below 30 KB");
-    assert.match(sql, /INSERT OR IGNORE/);
+    if (name.includes("_replace_stage_mappings")) assert.match(sql, /DELETE FROM learning_stage_questions/);
+    else assert.match(sql, /INSERT OR IGNORE/);
   }
 });
