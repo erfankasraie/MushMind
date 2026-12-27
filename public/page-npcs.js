@@ -11,7 +11,8 @@ try {
 const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
 const random = (min, max) => min + Math.random() * (max - min);
 const pick = (items) => items[Math.floor(Math.random() * items.length)];
-const DIRECTIONS = { down: 0, up: 1, left: 2, right: 3 };
+// Sprite-sheet rows follow the source art order: down, left, right, up.
+const DIRECTIONS = { down: 0, left: 1, right: 2, up: 3 };
 function mount(host) {
   if (host.dataset.npcMounted === "1") return;
 
