@@ -1,0 +1,119 @@
+/* Shared ambient NPC layer: persistent pixel-art residents across MushMind pages. */
+.ambient-npc-layer {
+  position: fixed;
+  inset: calc(72px + var(--tg-content-safe-area-inset-top, 0px)) 0 calc(92px + env(safe-area-inset-bottom, 0px));
+  z-index: 11;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+.ambient-npc-layer[hidden] { display: none !important; }
+.ambient-npc {
+  position: absolute;
+  display: block;
+  width: clamp(42px, 5.4vw, 58px);
+  height: clamp(42px, 5.4vw, 58px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 3px 2px #071b1766);
+  transition: filter .16s ease;
+}
+.ambient-npc:focus-visible {
+  outline: 2px solid #f4d58c;
+  outline-offset: 3px;
+  border-radius: 5px;
+}
+.ambient-npc {
+  --npc-frame-count: 4;
+  --npc-frame-duration: .82s;
+  animation: ambient-npc-frames var(--npc-frame-duration) steps(var(--npc-frame-count), end) infinite;
+}
+.ambient-npc[data-state="idle"] { background-size: 400% 400%; }
+.ambient-npc[data-state="walk"] {
+  --npc-frame-count: 6;
+  --npc-frame-duration: .72s;
+  background-size: 600% 400%;
+}
+.ambient-npc[data-state="run"] {
+  --npc-frame-count: 8;
+  --npc-frame-duration: .58s;
+  background-size: 800% 400%;
+}
+.ambient-npc[data-state="hurt"] {
+  --npc-frame-count: 6;
+  --npc-frame-duration: .68s;
+  background-size: 600% 400%;
+  animation-iteration-count: 1;
+  filter: drop-shadow(0 0 7px #ff5a4d) drop-shadow(0 3px 2px #071b1766);
+}
+.ambient-npc.is-angry { filter: drop-shadow(0 0 8px #ff5a4d); }
+.ambient-npc.is-jumping {
+  animation-name: ambient-npc-hop, ambient-npc-frames;
+  animation-duration: .5s, var(--npc-frame-duration);
+  animation-timing-function: ease-out, steps(var(--npc-frame-count), end);
+  animation-iteration-count: 1, infinite;
+}
+.ambient-npc-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 3px);
+  z-index: 2;
+  display: block;
+  width: max-content;
+  max-width: min(176px, 44vw);
+  padding: 6px 9px;
+  border: 1px solid #d5bd83;
+  border-radius: 9px 9px 9px 2px;
+  background: #fff7df;
+  color: #314b38;
+  box-shadow: 0 4px 12px #071b1740;
+  font: 700 10px/1.65 Vazirmatn, sans-serif;
+  text-align: center;
+  white-space: normal;
+  direction: rtl;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.ambient-npc-bubble[hidden] { display: none !important; }
+.ambient-npc-bubble::after {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  border-right: 1px solid #d5bd83;
+  border-bottom: 1px solid #d5bd83;
+  background: #fff7df;
+  content: "";
+  transform: translateX(-50%) rotate(45deg);
+}
+@keyframes ambient-npc-frames {
+  from { background-position-x: 0%; }
+  to { background-position-x: 100%; }
+}
+@keyframes ambient-npc-hop {
+  0%, 100% { transform: translate(-50%, -50%) translateY(0) scale(1); }
+  42% { transform: translate(-50%, -50%) translateY(-17px) scale(1.05); }
+  72% { transform: translate(-50%, -50%) translateY(1px) scale(.98, 1.03); }
+}
+@media (max-width: 520px) {
+  .ambient-npc-layer {
+    inset: calc(64px + var(--tg-content-safe-area-inset-top, 0px)) 0 calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+  .ambient-npc { width: 46px; height: 46px; }
+  .ambient-npc-bubble { max-width: min(148px, 42vw); font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ambient-npc { animation: none !important; }
+  .ambient-npc[data-state] { animation: none !important; }
+}

@@ -1,4 +1,6 @@
 import "@fontsource-variable/vazirmatn";
+import { initAmbientNPCs } from "./ambient-npcs.js";
+import "./ambient-npcs.css";
 
 const levels = [...document.querySelectorAll(".level")];
 const footer = document.getElementById("footer");
@@ -1417,6 +1419,7 @@ if (tg?.BackButton) {
   modalObserver.observe(authBack, { attributes: true, attributeFilter: ["hidden"] });
 }
 showPage("home");
+initAmbientNPCs();
 if (hasAuth()) {
   void refreshPlayer({ retries: 0 });
   void refreshExploration();
