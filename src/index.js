@@ -767,6 +767,11 @@ async function handleApi(request, env, url) {
         env.DB.prepare(
           "INSERT INTO game_sessions (id, player_id, category_id, question_limit, time_limit_seconds, player_level, stage_number, lives_remaining, correct_answers, wrong_answers) SELECT ?, ?, ?, 8, ?, ?, ?, 3, 0, 0 WHERE changes() = 1"
         ).bind(requestedSessionId, player.id, category.id, config.time_limit_seconds, level, stageNumber),
+        env.DB.prepare(`
+          INSERT INTO player_coin_refills (player_id, last_refill_at)
+          SELECT ?, ? WHERE (SELECT coins FROM players WHERE id = ?) < 50
+          ON CONFLICT(player_id) DO UPDATE SET last_refill_at = excluded.last_refill_at
+        `).bind(player.id, new Date().toISOString(), player.id),
       ]);
       if (!chargedAndCreated[0]?.meta?.changes || !chargedAndCreated[1]?.meta?.changes) {
         return json({ error: "insufficient_coins" }, 409);
@@ -947,7 +952,7 @@ async function handleApi(request, env, url) {
       }
       const answerId = crypto.randomUUID();
       const points = correct ? 10 : 0;
-      const coins = correct ? 5 : 0;
+      const coins = 0;
       const xp = timedOut ? 0 : XP_REWARDS.answer + (correct ? XP_REWARDS.correctAnswerBonus : 0);
       const today = utcDateKey();
       const results = await env.DB.batch([
