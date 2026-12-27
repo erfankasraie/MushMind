@@ -1614,3 +1614,56 @@ body { min-height: 100dvh; background: #102e27; }
 @media (prefers-reduced-motion: reduce) {
   .magic-book-art, .magic-book-spread { transition: none; }
 }
+
+
+/* Sequential, immersive book reading: one physical page per turn. */
+.magic-book-reader {
+  padding: 0 !important;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 760px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.magic-book-reader .magic-book-stage {
+  transition: transform .46s cubic-bezier(.2,.72,.24,1);
+  will-change: transform;
+}
+.magic-book-reader .magic-book-stage.is-camera-pullback {
+  transform: scale(.92);
+}
+.magic-book-reader .magic-book-spread {
+  transition: opacity .12s ease;
+}
+.magic-book-reader .magic-book-leaf.is-empty {
+  visibility: hidden;
+}
+.magic-book-reader .learning-book-controls {
+  justify-content: center;
+  gap: 16px;
+  margin: 8px auto 0;
+}
+@media (max-width: 639px) {
+  .magic-book-reader .magic-book-stage { width: 100%; aspect-ratio: 1 / 1.04; }
+  .magic-book-reader .magic-book-spread {
+    inset: 34% 8% 12% 8%;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    gap: 5%;
+  }
+  .magic-book-reader .magic-book-leaf {
+    display: block;
+    padding: 1% 2%;
+    font-size: clamp(7px, 2.05vw, 9px);
+    line-height: 1.42;
+  }
+  .magic-book-reader .magic-book-leaf-left { padding-left: 4%; }
+  .magic-book-reader .magic-book-leaf-right { padding-right: 4%; }
+  .magic-book-reader .magic-book-leaf .learning-markdown p { margin-bottom: 3px; line-height: 1.42; }
+  .magic-book-reader .magic-book-leaf .learning-markdown h2,
+  .magic-book-reader .magic-book-leaf .learning-markdown h3,
+  .magic-book-reader .magic-book-leaf .learning-markdown h4 { font-size: 1.04em; line-height: 1.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .magic-book-reader .magic-book-stage { transition: none; }
+}
