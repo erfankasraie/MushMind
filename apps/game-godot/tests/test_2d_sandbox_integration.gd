@@ -55,6 +55,21 @@ func _run() -> void:
 	assert(world.collect_drop(drop, item_id), "Drop pickup should succeed")
 	assert(world.inventory.get_quantity(item_id) == before_pickup + 1, "Pickup must update inventory")
 
+	var tree_x := 50
+	var tree_surface := world._surface_y(tree_x)
+	var tree_trunk_cell := Vector2i(tree_x, tree_surface - 1)
+	assert(world.get_block(tree_trunk_cell) == world.WOOD, "Procedural trees should have harvestable trunks")
+	assert(world.get_block(Vector2i(tree_x, tree_surface - 6)) == world.LEAVES, "Procedural trees should have leaf canopies")
+	for offset in range(2):
+		var wood_cell := Vector2i(tree_x, tree_surface - 1 - offset)
+		assert(world.mine_block(wood_cell), "Tree trunk blocks should be mineable")
+		var wood_drop: Area2D = world.drops.back()
+		assert(world.collect_drop(wood_drop, &"wood"), "Wood drops should be collectible")
+	assert(world.inventory.get_quantity(&"wood") == 2, "Harvesting two trunk blocks should yield two wood")
+
+	assert(world.can_craft(&"wood_plank"), "Harvested wood should unlock plank crafting")
+	assert(world.craft_item(&"wood_plank"), "Wood should craft into planks")
+	assert(world.inventory.get_quantity(&"wood_plank") == 2, "Plank recipe should yield two planks")
 	assert(not world.can_craft(&"crystal_lamp"), "Crystal lamp should require mined crystal")
 	assert(world.can_craft(&"stone_brick"), "Starter stone should allow a stone-brick recipe")
 	assert(world.craft_item(&"stone_brick"), "Crafting should consume materials and create output")
@@ -87,6 +102,7 @@ func _run() -> void:
 	assert(world.save_world(), "Save should succeed")
 	var expected_item_count := world.inventory.get_quantity(item_id)
 	var expected_bricks := world.inventory.get_quantity(&"stone_brick")
+	var expected_planks := world.inventory.get_quantity(&"wood_plank")
 	world.queue_free()
 	await process_frame
 
@@ -99,6 +115,7 @@ func _run() -> void:
 	assert(restored.get_block(placement) != 0, "Placed block should survive reload")
 	assert(restored.inventory.get_quantity(item_id) == expected_item_count, "Inventory should survive reload")
 	assert(restored.inventory.get_quantity(&"stone_brick") == expected_bricks, "Crafted items should survive reload")
+	assert(restored.inventory.get_quantity(&"wood_plank") == expected_planks, "Wood planks should survive reload")
 	assert(restored.opened_chests.has("meadow_chest"), "Chest unlock state should survive reload")
 	assert(restored.get_block(far_cell) == restored.DIRT, "Edits in unloaded chunks should survive reload")
 	restored.player.global_position = restored.terrain.to_global(restored.terrain.map_to_local(far_cell))
