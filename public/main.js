@@ -376,7 +376,6 @@ async function startGame(slug) {
       body: JSON.stringify({
         category_slug: slug,
         session_id: game.pendingSessionId,
-        include_first_question: true,
       }),
     });
     const { session } = started;
