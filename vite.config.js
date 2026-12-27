@@ -10,6 +10,11 @@ export default defineConfig({
     closeBundle() {
       copyFileSync(resolve("public/_headers"), resolve("dist/_headers"));
       cpSync(resolve("public/books"), resolve("dist/books"), { recursive: true });
+      cpSync(
+        resolve("public/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG"),
+        resolve("dist/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG"),
+        { recursive: true }
+      );
     }
   }],
   build: {
