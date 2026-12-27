@@ -43,6 +43,8 @@ func _run() -> void:
 	visual.call("set_appearance", "coat", 3)
 	visual.call("set_appearance", "skin", 1)
 	visual.call("set_appearance", "hat", 2)
+	visual.call("set_appearance", "hair_style", 1)
+	visual.call("set_appearance", "hat_style", 1)
 	assert(visual.call("appearance_label", "hair") == "Rust", "Hair palette selection should update")
 	assert(world.save_world(false), "Customized appearance should save")
 	world.queue_free()
@@ -59,6 +61,8 @@ func _run() -> void:
 	assert(int(appearance.coat) == 3, "Coat customization should survive reload")
 	assert(int(appearance.skin) == 1, "Skin customization should survive reload")
 	assert(int(appearance.hat) == 2, "Hat customization should survive reload")
+	assert(int(appearance.hair_style) == 1, "Hair style should survive reload")
+	assert(int(appearance.hat_style) == 1, "Hat style should survive reload")
 
 	restored.queue_free()
 	await process_frame
