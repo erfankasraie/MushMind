@@ -83,6 +83,9 @@ func _run() -> void:
 	assert(world.get_block(target) == 0, "Mined tile must become visibly empty")
 	assert(world.drops.size() == initial_drops + 1, "Mining must spawn a visible drop")
 	var drop: Area2D = world.drops.back()
+	var item_icon := drop.get_node("ItemIcon") as Sprite2D
+	assert(item_icon.texture != null, "Collected materials should render a pixel-art item icon")
+	assert(item_icon.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Item icons should preserve crisp pixel edges")
 	var item_id := StringName(drop.name.trim_prefix("Drop_"))
 	var before_pickup: int = world.inventory.get_quantity(item_id)
 	assert(world.collect_drop(drop, item_id), "Drop pickup should succeed")
@@ -99,6 +102,15 @@ func _run() -> void:
 		var wood_drop: Area2D = world.drops.back()
 		assert(world.collect_drop(wood_drop, &"wood"), "Wood drops should be collectible")
 	assert(world.inventory.get_quantity(&"wood") == 2, "Harvesting two trunk blocks should yield two wood")
+	var icon_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
+	var icon_signatures: Dictionary = {}
+	for icon_id in icon_ids:
+		var icon_image: Image = world._make_item_icon(icon_id).get_image()
+		assert(icon_image.get_size() == Vector2i(24, 24), "Every item icon should use the 24px art grid")
+		var signature := icon_image.get_data().hex_encode()
+		assert(not icon_signatures.has(signature), "Each material should have its own icon silhouette")
+		icon_signatures[signature] = true
+	assert(icon_signatures.size() == icon_ids.size(), "All nine materials should have visually distinct item icons")
 
 	assert(world.can_craft(&"wood_plank"), "Harvested wood should unlock plank crafting")
 	assert(world.craft_item(&"wood_plank"), "Wood should craft into planks")
