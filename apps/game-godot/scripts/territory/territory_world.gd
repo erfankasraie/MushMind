@@ -117,6 +117,8 @@ func _draw() -> void:
 	_draw_cloud(Vector2(180, 115))
 	_draw_cloud(Vector2(610, 155))
 	_draw_cloud(Vector2(1320, 105))
+	_draw_platform(Rect2(350, 380, 180, 20))
+	_draw_platform(Rect2(690, 300, 140, 20))
 
 	for x in range(12, WORLD_WIDTH, 32):
 		var surface := _surface_y(x)
@@ -390,6 +392,17 @@ func _draw_cloud(origin: Vector2) -> void:
 	draw_rect(Rect2(origin.x, origin.y, 52, 16), cloud)
 	draw_rect(Rect2(origin.x + 12, origin.y - 10, 26, 12), cloud)
 	draw_rect(Rect2(origin.x + 42, origin.y + 5, 20, 11), cloud)
+
+
+func _draw_platform(rect: Rect2) -> void:
+	draw_rect(rect, Color("#78533e"))
+	draw_rect(Rect2(rect.position.x, rect.position.y, rect.size.x, 6), Color("#85b96b"))
+	draw_line(
+		Vector2(rect.position.x, rect.position.y + rect.size.y),
+		Vector2(rect.end.x, rect.position.y + rect.size.y),
+		Color("#4e453c"),
+		2.0
+	)
 
 
 func _draw_mushroom(origin: Vector2, cap_color: Color) -> void:
