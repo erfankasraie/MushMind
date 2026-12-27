@@ -52,7 +52,7 @@ func _test_remapped_coordinates_stay_in_face_bounds() -> void:
 
 func _test_crossing_is_continuous_for_both_projections() -> void:
 	var samples := [-0.75, -0.25, 0.0, 0.25, 0.75]
-	for mode in [CubeProjection.CubeProjectionMode.NORMALIZED_CUBE, CubeProjection.CubeProjectionMode.SPHERIFIED_CUBE]:
+	for mode in [CubeProjection.ProjectionMode.NORMALIZED_CUBE, CubeProjection.ProjectionMode.SPHERIFIED_CUBE]:
 		for face in range(6):
 			for t in samples:
 				var pairs := _crossing_pairs(t)
