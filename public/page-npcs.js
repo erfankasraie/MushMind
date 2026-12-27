@@ -12,13 +12,6 @@ const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.m
 const random = (min, max) => min + Math.random() * (max - min);
 const pick = (items) => items[Math.floor(Math.random() * items.length)];
 const DIRECTIONS = { down: 0, up: 1, left: 2, right: 3 };
-const OBSTACLE_SELECTOR = [
-  "h1", "h2", "h3", "p", "button", "a", "article", ".card",
-  ".shortcut-card", ".home-territory", ".territory-map", ".daily-card",
-  ".exploration-node", ".collection-item", ".profile-card", ".progress-card",
-  ".achievement-card", ".forest-chapter-card", ".game-question", ".game-options"
-].join(",");
-
 function mount(host) {
   if (host.dataset.npcMounted === "1") return;
 
@@ -79,68 +72,31 @@ function mount(host) {
   function rebuildPoints() {
     const rect = bounds();
     points.length = 0;
-    if (rect.width < 120 || rect.height < 120) return;
+    if (rect.width < 100 || rect.height < 100) return;
 
-    // Measure real page content once per layout change. Test the NPC's full
-    // footprint, not just its center, so it doesn't walk through text/cards.
-    const obstacles = [...(host.parentElement || host).querySelectorAll(OBSTACLE_SELECTOR)]
-      .filter((element) => !element.closest(".page-npc-host") && element.getClientRects().length)
-      .map((element) => {
-        const box = element.getBoundingClientRect();
-        return {
-          left: box.left - rect.left - 30,
-          right: box.right - rect.left + 30,
-          top: box.top - rect.top - 28,
-          bottom: box.bottom - rect.top + 26
-        };
-      });
+    // Page companions roam independently; route selection does not inspect
+    // headings, cards, buttons, text or any other page content.
+    const marginX = Math.min(48, Math.max(28, rect.width * 0.06));
+    const marginY = Math.min(64, Math.max(44, rect.height * 0.07));
+    const usableWidth = Math.max(1, rect.width - marginX * 2);
+    const usableHeight = Math.max(1, rect.height - marginY * 2);
+    const columns = Math.max(3, Math.min(8, Math.floor(usableWidth / 105)));
+    const rows = Math.max(3, Math.min(9, Math.floor(usableHeight / 100)));
 
-    const add = (px, py, force = false) => {
-      const marginX = 28, marginTop = 48, marginBottom = 34;
-      if (px < marginX || py < marginTop || px > rect.width - marginX || py > rect.height - marginBottom) return;
-      if (!force && obstacles.some((box) =>
-        px > box.left && px < box.right && py > box.top && py < box.bottom
-      )) return;
-      if (!points.some((point) => Math.hypot(point.x - px, point.y - py) < 42)) {
-        points.push({ x: px, y: py });
-      }
-    };
-
-    // Start with the same kind of perimeter routes used in the reference:
-    // roam beside and below the main content rather than across the reading area.
-    const stepY = Math.max(62, Math.min(92, rect.height / 7));
-    for (let py = 58; py <= rect.height - 38; py += stepY) {
-      add(32, py);
-      add(rect.width - 32, py);
-      add(rect.width * .12, py);
-      add(rect.width * .88, py);
-    }
-    for (let px = 32; px <= rect.width - 28; px += Math.max(58, rect.width / 7)) {
-      add(px, rect.height - 38);
-    }
-
-    // Some pages have cards that cover almost the entire viewport. Search a
-    // coarse grid for any genuinely free floor space before using safe margins.
-    if (points.length < 3) {
-      const step = 58;
-      for (let py = 58; py <= rect.height - 38; py += step) {
-        for (let px = 30; px <= rect.width - 30; px += step) add(px, py);
-      }
-    }
-
-    // Last-resort perimeter points keep the NPC alive on very dense pages.
-    // These are constrained to the outer 8%/bottom strip, never the center.
-    if (!points.length) {
-      for (const py of [Math.max(58, rect.height * .18), rect.height * .5, rect.height - 38]) {
-        add(30, py, true);
-        add(rect.width - 30, py, true);
-      }
-      for (const px of [rect.width * .2, rect.width * .5, rect.width * .8]) {
-        add(px, rect.height - 38, true);
+    // Scatter destinations over the whole page, including content areas.
+    for (let row = 0; row <= rows; row++) {
+      for (let column = 0; column <= columns; column++) {
+        const px = marginX + usableWidth * column / columns + random(-18, 18);
+        const py = marginY + usableHeight * row / rows + random(-16, 16);
+        if (!points.some((point) => Math.hypot(point.x - px, point.y - py) < 52)) {
+          points.push({
+            x: Math.max(36, Math.min(rect.width - 36, px)),
+            y: Math.max(44, Math.min(rect.height - 44, py))
+          });
+        }
       }
     }
   }
-
   function chooseDestination() {
     if (!points.length) rebuildPoints();
     const available = points.filter((point) =>
