@@ -3,7 +3,7 @@ const footer = document.getElementById("footer");
 const notice = document.querySelector(".notice-back");
 const gameBack = document.getElementById("game-back");
 const tg = window.Telegram?.WebApp;
-const game = { sessionId: null, question: null, answered: false, finished: false, count: 0, questionLimit: 0, deadlineAt: 0, timerId: null, loading: false, orderedItems: [], retry: null };
+const game = { sessionId: null, pendingSessionId: null, question: null, answered: false, finished: false, count: 0, questionLimit: 0, deadlineAt: 0, timerId: null, loading: false, orderedItems: [], retry: null };
 
 function stopQuestionTimer() {
   if (game.timerId) clearInterval(game.timerId);
@@ -52,47 +52,64 @@ document.addEventListener("click", (event) => {
   if (event.target === notice || event.target.closest(".notice button")) notice.hidden = true;
 });
 
-async function api(path, options = {}, timeoutMs = 12000) {
+async function api(path, options = {}, timeoutMs = 15000) {
   if (!tg?.initData) throw new Error("برای ورود و بازی، MushMind را از داخل بات تلگرام باز کن.");
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(path, {
-      ...options,
-      signal: controller.signal,
-      cache: "no-store",
-      headers: {
-        "content-type": "application/json",
-        authorization: `tma ${tg.initData}`,
-        ...(options.headers || {}),
-      },
-    });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const messages = {
-        category_has_no_questions: "برای این مرحله هنوز سؤالی ثبت نشده است.",
-        category_not_found: "این مرحله در حال حاضر فعال نیست.",
-        question_already_answered: "این سؤال قبلاً پاسخ داده شده است.",
-        session_not_active: "این دور بازی دیگر فعال نیست؛ یک دور تازه شروع کن.",
-        session_not_found: "جلسه بازی پیدا نشد؛ دوباره شروع کن.",
-        telegram_auth_required: "اعتبار ورود تلگرام منقضی شده؛ مینی‌اپ را دوباره باز کن.",
-        quest_not_completed: "این مأموریت هنوز کامل نشده است.",
-        quest_already_claimed: "پاداش این مأموریت قبلاً دریافت شده است.",
-        quest_not_found: "این مأموریت دیگر در دسترس نیست.",
-        exploration_node_not_found: "این نقطه در دسترس نیست یا هنوز قفل است.",
-      };
-      throw new Error(messages[payload.error] || `سرور درخواست را نپذیرفت (خطای ${response.status}). دوباره تلاش کن.`);
-    }
-    return payload;
-  } catch (error) {
-    if (error.name === "AbortError") throw new Error("پاسخ سرور بیش از ۱۲ ثانیه طول کشید. اتصال را بررسی کن و دوباره بزن.");
-    if (error instanceof TypeError) throw new Error("ارتباط با سرور برقرار نشد. اینترنت را بررسی کن و دوباره تلاش کن.");
-    throw error;
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
+  const method = (options.method || "GET").toUpperCase();
+  // GETs are safe to retry. Session creation uses a stable ID and is idempotent.
+  const retryable = method === "GET" || (method === "POST" && path === "/api/sessions" && Boolean(options.body));
+  const attempts = retryable ? 2 : 1;
+  let lastError;
 
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const response = await fetch(path, {
+        ...options,
+        signal: controller.signal,
+        cache: "no-store",
+        headers: {
+          "content-type": "application/json",
+          authorization: `tma ${tg.initData}`,
+          ...(options.headers || {}),
+        },
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const messages = {
+          category_has_no_questions: "برای این مرحله هنوز سؤالی ثبت نشده است.",
+          category_not_found: "این مرحله در حال حاضر فعال نیست.",
+          question_already_answered: "این سؤال قبلاً پاسخ داده شده است.",
+          session_not_active: "این دور بازی دیگر فعال نیست؛ یک دور تازه شروع کن.",
+          session_not_found: "جلسه بازی پیدا نشد؛ دوباره شروع کن.",
+          session_conflict: "درخواست شروع بازی با یک جلسه دیگر تداخل داشت؛ دوباره تلاش کن.",
+          telegram_auth_required: "اعتبار ورود تلگرام منقضی شده؛ مینی‌اپ را دوباره باز کن.",
+          quest_not_completed: "این مأموریت هنوز کامل نشده است.",
+          quest_already_claimed: "پاداش این مأموریت قبلاً دریافت شده است.",
+          quest_not_found: "این مأموریت دیگر در دسترس نیست.",
+          exploration_node_not_found: "این نقطه در دسترس نیست یا هنوز قفل است.",
+        };
+        throw new Error(messages[payload.error] || `سرور درخواست را نپذیرفت (خطای ${response.status}). دوباره تلاش کن.`);
+      }
+      return payload;
+    } catch (error) {
+      lastError = error;
+      const transient = error.name === "AbortError" || error instanceof TypeError;
+      if (!transient || attempt + 1 >= attempts) break;
+      await new Promise((resolve) => setTimeout(resolve, 450));
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  if (lastError?.name === "AbortError") {
+    throw new Error("پاسخ سرور پس از دو تلاش به‌موقع نرسید. اتصال اینترنت را بررسی کن و دوباره تلاش کن.");
+  }
+  if (lastError instanceof TypeError) {
+    throw new Error("ارتباط با سرور پس از دو تلاش برقرار نشد. اینترنت را بررسی کن و دوباره تلاش کن.");
+  }
+  throw lastError || new Error("ارتباط با سرور برقرار نشد.");
+}
 function renderDailyQuests(quests = []) {
   const list = document.getElementById("daily-quest-list");
   list.replaceChildren();
@@ -349,27 +366,15 @@ async function startGame(slug) {
   setGameMessage("");
   try {
     if (!tg?.initData) throw new Error("برای شروع بازی، ابتدا از طریق بات تلگرام وارد MushMind شو.");
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 10000);
-    let categories;
-    try {
-      const response = await fetch("/api/categories", { cache: "no-store", signal: controller.signal });
-      if (!response.ok) throw new Error(`دریافت مرحله‌ها ناموفق بود (خطای ${response.status}).`);
-      categories = await response.json();
-    } catch (error) {
-      if (error.name === "AbortError") throw new Error("دریافت فهرست مرحله‌ها بیش از ۱۰ ثانیه طول کشید. دوباره تلاش کن.");
-      throw error;
-    } finally {
-      clearTimeout(timeoutId);
-    }
-    const category = categories.categories?.find((item) => item.slug === slug);
-    if (!category) throw new Error("این مرحله در حال حاضر فعال نیست.");
+    game.pendingSessionId ||= crypto.randomUUID();
     document.getElementById("game-progress").textContent = "ساخت جلسه بازی";
     const { session } = await api("/api/sessions", {
-      method: "POST", body: JSON.stringify({ category_id: category.id }),
+      method: "POST",
+      body: JSON.stringify({ category_slug: slug, session_id: game.pendingSessionId }),
     });
     if (!session?.id) throw new Error("سرور جلسه بازی را ایجاد نکرد. دوباره تلاش کن.");
     game.sessionId = session.id;
+    game.pendingSessionId = null;
     game.count = 0;
     game.questionLimit = session.question_limit;
     game.finished = false;
