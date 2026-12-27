@@ -573,16 +573,22 @@ async function renderForestPath(payload) {
           tick();
         });
         const renderSpread = () => {
-          rightPage.replaceChildren(renderLessonMarkdown(pages[currentPage] || ""));
-          leftPage.replaceChildren(renderLessonMarkdown(currentPage > 0 ? (pages[currentPage - 1] || "") : ""));
-          leftPage.classList.toggle("is-empty", currentPage === 0);
-          visitedPages.add(currentPage);
-          const visibleEnd = currentPage + 1;
-          counter.textContent = "صفحهٔ " + visibleEnd.toLocaleString("fa-IR") + " از " + pageCount().toLocaleString("fa-IR");
+          const leftIndex = currentPage;
+          const rightIndex = currentPage + 1;
+          leftPage.replaceChildren(renderLessonMarkdown(pages[leftIndex] || ""));
+          rightPage.replaceChildren(renderLessonMarkdown(pages[rightIndex] || ""));
+          leftPage.classList.toggle("is-empty", leftIndex >= pages.length);
+          rightPage.classList.toggle("is-empty", rightIndex >= pages.length);
+          visitedPages.add(leftIndex);
+          if (rightIndex < pages.length) visitedPages.add(rightIndex);
+          const visibleEnd = Math.min(currentPage + 2, pages.length);
+          const firstLabel = (currentPage + 1).toLocaleString("fa-IR");
+          const lastLabel = visibleEnd.toLocaleString("fa-IR");
+          counter.textContent = (visibleEnd > currentPage + 1 ? "صفحات " + firstLabel + " تا " + lastLabel : "صفحهٔ " + firstLabel) + " از " + pageCount().toLocaleString("fa-IR");
           progressFill.style.width = (visibleEnd / pages.length * 100) + "%";
           progressTrack.setAttribute("aria-valuenow", String(visibleEnd));
           previous.disabled = currentPage === 0;
-          next.disabled = currentPage >= pages.length - 1;
+          next.disabled = currentPage + 2 >= pages.length;
           readButton.disabled = !chapter.read && visitedPages.size < pages.length;
         };
         const openBook = async () => {
@@ -643,7 +649,7 @@ async function renderForestPath(payload) {
         readButton.openBook = openBook;
         const turnPage = async (direction) => {
           if (!opened || turnInProgress) return;
-          const target = currentPage + (direction === "next" ? 1 : -1);
+          const target = currentPage + (direction === "next" ? 2 : -2);
           if (target < 0 || target >= pages.length) return;
           turnInProgress = true; previous.disabled = true; next.disabled = true;
           spread.classList.add("is-turning");
