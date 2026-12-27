@@ -19,6 +19,17 @@ func _run() -> void:
 
 	assert(world.WORLD_WIDTH == 512 and world.WORLD_HEIGHT == 128, "Starter region should span sixteen logical chunks")
 	assert(world.chest_nodes.size() == 5, "All five knowledge chest tiers should be placed")
+	assert(world.active_chunks.size() < 16, "Only nearby chunks should be resident")
+	var far_cell := Vector2i(500, world._surface_y(500) - 1)
+	assert(world._set_block(far_cell, world.DIRT), "Edits in unloaded chunks should be accepted")
+	world.player.global_position = world.terrain.to_global(world.terrain.map_to_local(far_cell))
+	world._refresh_active_chunks()
+	assert(world.active_chunks.has("7,0"), "Moving far should stream in the destination chunk")
+	assert(world.terrain.get_cell_source_id(far_cell) == 0, "Streamed chunk should render persisted edits")
+	world.player.global_position = Vector2(8 * world.TILE_SIZE, world._surface_y(8) * world.TILE_SIZE - 16)
+	world._refresh_active_chunks()
+	assert(not world.active_chunks.has("7,0"), "Distant chunks should unload when out of range")
+	assert(world.get_block(far_cell) == world.DIRT, "Unloaded chunk edits must remain in world data")
 	assert(world.chest_nodes["deep_chest"].global_position.y > world._surface_y(94) * world.TILE_SIZE, "Higher-tier chests should be underground")
 	var cave_found := false
 	for x in range(world.WORLD_WIDTH):
@@ -89,6 +100,10 @@ func _run() -> void:
 	assert(restored.inventory.get_quantity(item_id) == expected_item_count, "Inventory should survive reload")
 	assert(restored.inventory.get_quantity(&"stone_brick") == expected_bricks, "Crafted items should survive reload")
 	assert(restored.opened_chests.has("meadow_chest"), "Chest unlock state should survive reload")
+	assert(restored.get_block(far_cell) == restored.DIRT, "Edits in unloaded chunks should survive reload")
+	restored.player.global_position = restored.terrain.to_global(restored.terrain.map_to_local(far_cell))
+	restored._refresh_active_chunks()
+	assert(restored.terrain.get_cell_source_id(far_cell) == 0, "Reloaded far chunk should render its saved edit")
 
 	restored.queue_free()
 	if FileAccess.file_exists(save_path):
