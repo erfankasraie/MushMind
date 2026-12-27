@@ -727,6 +727,7 @@ function openAuth() {
     return;
   }
   loginButton.hidden = false;
+  loginButton.disabled = false;
   logoutButton.hidden = true;
   authBack.hidden = false;
   authStatus.textContent = widgetConfig?.telegram_oidc_enabled
