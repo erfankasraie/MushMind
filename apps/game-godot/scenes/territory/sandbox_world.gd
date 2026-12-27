@@ -88,6 +88,7 @@ var mining_progress: ProgressBar
 var save_notice := ""
 var save_notice_time := 0.0
 var autosave_elapsed := 0.0
+var visual_elapsed := 0.0
 var crafting_panel: PanelContainer
 var craft_buttons: Dictionary = {}
 var quiz_panel: PanelContainer
@@ -133,6 +134,12 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
+	visual_elapsed += delta
+	for drop in drops:
+		if is_instance_valid(drop):
+			var origin_y := float(drop.get_meta("bob_origin_y", drop.position.y))
+			var phase := float(drop.get_meta("bob_phase", 0.0))
+			drop.position.y = origin_y + sin(visual_elapsed * 2.6 + phase) * 4.0
 	autosave_elapsed += delta
 	if autosave_elapsed >= 30.0:
 		save_world(false)
@@ -466,10 +473,8 @@ func _spawn_drop(item_id: StringName, world_position: Vector2) -> Area2D:
 	drop.body_entered.connect(_on_drop_body_entered.bind(drop, item_id))
 	add_child(drop)
 	drops.append(drop)
-	var tween := create_tween()
-	tween.set_loops()
-	tween.tween_property(drop, "position:y", drop.position.y - 5.0, 0.55).set_trans(Tween.TRANS_SINE)
-	tween.tween_property(drop, "position:y", drop.position.y + 5.0, 0.55).set_trans(Tween.TRANS_SINE)
+	drop.set_meta("bob_origin_y", drop.position.y)
+	drop.set_meta("bob_phase", randf_range(0.0, TAU))
 	return drop
 
 
