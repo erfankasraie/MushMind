@@ -491,12 +491,14 @@ func _panel_style() -> StyleBoxFlat:
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
-	hud_label.text = "MUSHMIND  •  MEADOW REGION\nInventory  |  local prototype"
-	hotbar_label.text = "1 Grass %d   2 Dirt %d   3 Stone %d   4 Crystal %d\nSelected: %s (%d)" % [
+	hud_label.text = "MUSHMIND  •  MEADOW REGION\\nInventory  |  local prototype"
+	hotbar_label.text = "1 Grass %d   2 Dirt %d   3 Stone %d   4 Crystal %d\\n5 Brick %d   6 Lamp %d   C Craft   E Chest\\nSelected: %s (%d)" % [
 		inventory.get_quantity(&"grass"), inventory.get_quantity(&"dirt"),
 		inventory.get_quantity(&"stone"), inventory.get_quantity(&"crystal"),
+		inventory.get_quantity(&"stone_brick"), inventory.get_quantity(&"crystal_lamp"),
 		String(selected_item).capitalize(), inventory.get_quantity(selected_item)
 	]
+	_refresh_craft_buttons()
 
 
 func select_item(item_id: StringName) -> void:
@@ -668,6 +670,7 @@ func save_world() -> bool:
 		"seed": world_seed,
 		"edits": edits,
 		"inventory": _stringify_inventory(inventory.get_snapshot()),
+		"opened_chests": opened_chests.keys(),
 		"player_x": player.global_position.x if player else 0.0,
 		"player_y": player.global_position.y if player else 0.0
 	}
@@ -703,6 +706,11 @@ func load_world() -> bool:
 	var saved_inventory: Dictionary = parsed.get("inventory", {})
 	for item in saved_inventory:
 		inventory.add_item(StringName(item), int(saved_inventory[item]))
+	opened_chests.clear()
+	for chest_id in parsed.get("opened_chests", []):
+		opened_chests[String(chest_id)] = true
+	for chest_id in chest_nodes:
+		_update_chest_visual(String(chest_id))
 	if player:
 		player.global_position = Vector2(float(parsed.get("player_x", player.global_position.x)), float(parsed.get("player_y", player.global_position.y)))
 	_refresh_hud()
@@ -726,6 +734,16 @@ func _stringify_inventory(snapshot: Dictionary) -> Dictionary:
 	return result
 
 
+func _generated_block(cell: Vector2i) -> int:
+	var surface := _surface_y(cell.x)
+	if cell.y < surface or _is_cave(cell, surface):
+		return AIR
+	if cell.y == surface:
+		return GRASS
+	if cell.y < surface + 6:
+		return DIRT
+	var hash_value := absi(cell.x * 92837111 ^ cell.y * 689287499 ^ world_seed)
+	return CRYSTAL if cell.y > surface + 7 and hash_value % 113 == 0 else STONE
 func _generated_block(cell: Vector2i) -> int:
 	var surface := _surface_y(cell.x)
 	if cell.y < surface:
