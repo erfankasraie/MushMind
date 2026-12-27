@@ -108,17 +108,18 @@ func _refresh_sprite_sheet() -> void:
 	frames.set_animation_loop("run", true)
 	frames.set_animation_loop("jump", false)
 	frames.set_animation_loop("fall", true)
-	_add_frame(frames, "idle", sheet_texture, 0)
-	_add_frame(frames, "run", sheet_texture, 1)
-	_add_frame(frames, "run", sheet_texture, 2)
-	_add_frame(frames, "jump", sheet_texture, 3)
-	_add_frame(frames, "fall", sheet_texture, 4)
+	var style_row := int(appearance.hair_style) * 2 + int(appearance.hat_style)
+	_add_frame(frames, "idle", sheet_texture, 0, style_row)
+	_add_frame(frames, "run", sheet_texture, 1, style_row)
+	_add_frame(frames, "run", sheet_texture, 2, style_row)
+	_add_frame(frames, "jump", sheet_texture, 3, style_row)
+	_add_frame(frames, "fall", sheet_texture, 4, style_row)
 	_animated_sprite.sprite_frames = frames
 	_animated_sprite.play(motion_state)
 
 
-func _add_frame(frames: SpriteFrames, animation: String, texture: Texture2D, index: int) -> void:
+func _add_frame(frames: SpriteFrames, animation: String, texture: Texture2D, index: int, style_row: int) -> void:
 	var frame_texture := AtlasTexture.new()
 	frame_texture.atlas = texture
-	frame_texture.region = Rect2(index * 24, 0, 24, 48)
+	frame_texture.region = Rect2(index * 24, style_row * 48, 24, 48)
 	frames.add_frame(animation, frame_texture)
