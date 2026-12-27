@@ -59,7 +59,7 @@ The canonical surface position should be represented by a stable spherical addre
 
 A global position can additionally be represented as a normalized 3D direction vector for geometric calculations. The stable cell address, not a floating-point vector alone, identifies persistent world content.
 
-The final surface-cell topology is intentionally **not selected yet**. It is a design gate because it affects chunk IDs, neighbor traversal, map rendering, streaming, persistence and expansion.
+**Selected architecture: hybrid global geography + local square gameplay chunks.** The planet-level coordinate/address system remains independent from the local 2D gameplay grid. Each active surface region is projected into square, locally oriented chunks suitable for TileMap-based Pixel Art gameplay. Local chunk coordinates are never used as the canonical planet address; a stable mapping connects each local chunk to its global spherical region. This preserves a coherent spherical map while keeping mining, building, collision and rendering practical.\n\nThe exact global surface indexing/tessellation and the projection/mapping rules between global regions and local square chunks remain an implementation design gate. They must be validated for seamless neighbor traversal, distortion limits, stable IDs and persistence before coding the full planet.
 
 ### Local gameplay frame
 
@@ -243,7 +243,7 @@ Do not skip ahead to a full planet, large-scale multiplayer or production data m
 
 These are deliberately unresolved. Present options and trade-offs, then ask the user before committing to one:
 
-1. **Spherical cell topology:** cube-sphere vs icosphere/geodesic vs another justified scheme.
+1. **Global-to-local mapping:** choose and validate the global spherical address/indexing scheme and the projection rules that map it to local square gameplay chunks.
 2. **Cave representation:** 2D side-view layers vs 3D underground volume vs hybrid staged model.
 3. **Resource determinism/security:** public deterministic resource placement vs server-hidden rare-resource layer vs another model.
 4. **Expansion policy:** frontier/remote-region allocation, cadence and population curve.
