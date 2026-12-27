@@ -36,6 +36,22 @@ func _run() -> void:
 	assert(world.terrain.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Terrain must use nearest-neighbour filtering")
 	assert(world.customization_buttons.size() == 6, "The customization panel should expose four palette and two shape controls")
 	assert(world.biome_prop_nodes.size() >= 10, "The Meadow should spawn its handcrafted environmental props")
+	assert(world.ambient_motes.size() >= 18, "The Meadow should create animated ambient motes")
+	var edge_cell := Vector2i(250, 20)
+	world.world_edits[world._cell_key(edge_cell)] = 1
+	world.world_edits[world._cell_key(edge_cell + Vector2i.UP)] = 0
+	world.world_edits[world._cell_key(edge_cell + Vector2i.LEFT)] = 2
+	world.world_edits[world._cell_key(edge_cell + Vector2i.RIGHT)] = 0
+	var right_edge_coords: Vector2i = world._atlas_coords_for_cell(edge_cell, 1)
+	assert(right_edge_coords.y == 3, "Grass exposed on its right edge should select the right-edge atlas treatment")
+	world.current_biome_id = &"crystal_caverns"
+	world._create_biome_props()
+	world._create_ambient_particles()
+	assert(world.crystal_glows.size() >= 4, "Crystal Caverns props should have dedicated glow sprites")
+	assert(world.ambient_motes.size() >= 30, "Crystal Caverns should have a denser ambient mote field")
+	world.current_biome_id = &"mushroom_meadow"
+	world._create_biome_props()
+	world._create_ambient_particles()
 	var character_visual: Node = world.player.get_node("Visual")
 	var animated_sprite := character_visual.get_node("AdventurerSprite") as AnimatedSprite2D
 	assert(animated_sprite != null, "The player should use the hand-authored animated sprite sheet")
