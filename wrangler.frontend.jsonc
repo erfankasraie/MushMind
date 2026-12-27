@@ -2,6 +2,23 @@
   "name": "mushmind-web",
   "main": "src/frontend.js",
   "compatibility_date": "2026-12-01",
+  "observability": {
+    "redact_query_string": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true
+    },
+    "issues": {
+      "enabled": true
+    }
+  },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS"
