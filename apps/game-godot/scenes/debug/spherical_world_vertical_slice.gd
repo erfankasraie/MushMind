@@ -155,6 +155,7 @@ func _create_chunk_surface() -> void:
 func _rebuild_chunk_surface() -> void:
 	var vertices := PackedVector3Array()
 	var colors := PackedColorArray()
+	var normals := PackedVector3Array()
 	var indices := PackedInt32Array()
 	for y in range(ChunkScript.SIZE):
 		for x in range(ChunkScript.SIZE):
@@ -168,6 +169,7 @@ func _rebuild_chunk_surface() -> void:
 			var p2 := _cell_surface_point(Vector2(x + 1, y + 1))
 			var p3 := _cell_surface_point(Vector2(x, y + 1))
 			vertices.append_array([p0, p1, p2, p3])
+			normals.append_array([p0.normalized(), p1.normalized(), p2.normalized(), p3.normalized()])
 			var color := _tile_color(tile_id)
 			colors.append_array([color, color.lightened(0.035), color.darkened(0.04), color.darkened(0.015)])
 			indices.append_array([
@@ -178,6 +180,7 @@ func _rebuild_chunk_surface() -> void:
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	if vertices.size() > 0:
