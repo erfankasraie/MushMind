@@ -4,16 +4,16 @@
 The local gameplay region is a flat side-view 2D Pixel Art sandbox. No spherical curvature, spherical camera, or globe horizon is rendered in ordinary gameplay. The sphere exists in global geography, map discovery, and region travel only.
 
 ## Included in this milestone
-- 192×64 starter local region, addressed as three 64×64 logical chunks.
+- 512×96 local region, addressed as eight 64×64 logical chunks.
 - Deterministic grass, dirt, stone, and crystal terrain with collision, plus carved underground cave networks.
 - Hold-to-mine with material-specific hardness and progress feedback.
 - Visible floating block drops, proximity pickup, pickup notification, and inventory update.
 - Break particles and placement flash.
 - Build placement with a visible target preview and range/occupancy checks.
-- Six-slot material hotbar and inventory HUD.
+- Six-slot clickable material hotbar and inventory HUD.
 - Crafting recipes for stone bricks and crystal lamps.
-- Three tiered knowledge chests; correct answers award materials and unlock states persist.
-- Local JSON save/load for terrain edits, inventory, seed, and player position.
+- Five tiered knowledge chests, from basic science through advanced mathematics and thermodynamics; correct answers award materials and unlock states persist.
+- Local JSON save/load for terrain edits, inventory, opened chests, seed, and player position.
 - A single end-to-end integration test for mine → drop → pickup → place → save → reload.
 
 ## Controls
@@ -28,7 +28,7 @@ The local gameplay region is a flat side-view 2D Pixel Art sandbox. No spherical
 - F9: reload
 
 ## Explicit boundaries
-This is a local playable foundation. It does not yet include chunk streaming beyond the starter region, multiplayer, Cloudflare/Worker/D1 sync, authoritative inventory/economy, NPCs, and dynamic biome transitions. Those are subsequent milestones; the current branch does not alter production services or database state.
+This is a local playable foundation. It does not yet include actual chunk streaming beyond the starter region, multiplayer, Cloudflare/Worker/D1 sync, authoritative inventory/economy, NPCs, and dynamic biome transitions. Those are subsequent milestones; the current branch does not alter production services or database state.
 
 ## Validation
 Run the full import check and end-to-end test from the repository root:
