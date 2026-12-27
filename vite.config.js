@@ -1,4 +1,4 @@
-import { copyFileSync } from "node:fs";
+import { copyFileSync, cpSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
@@ -9,6 +9,7 @@ export default defineConfig({
     name: "cloudflare-static-headers",
     closeBundle() {
       copyFileSync(resolve("public/_headers"), resolve("dist/_headers"));
+      cpSync(resolve("public/books"), resolve("dist/books"), { recursive: true });
     }
   }],
   build: {
