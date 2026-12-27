@@ -1,5 +1,5 @@
-extends Resource
 class_name BlockDefinition
+extends Resource
 ## Stable gameplay identity for a terrain block.
 ## Atlas coordinates are presentation metadata and must never be used as item IDs.
 
