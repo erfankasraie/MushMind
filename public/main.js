@@ -342,7 +342,7 @@ document.getElementById("exploration-nodes").addEventListener("click", async (ev
     const result = await api(`/api/explore/${encodeURIComponent(button.dataset.exploreNode)}`, { method: "POST" });
     if (result.discovered) {
       celebrateDiscovery(result.collectible.icon, result.collectible.title_fa, result.rewards);
-      telegramHaptic("success");
+      try { tg?.HapticFeedback?.notificationOccurred?.("success"); } catch { /* optional */ }
       await Promise.all([refreshExploration(), refreshPlayer({ retries: 0 })]);
     } else {
       showNotice("این نقطه قبلاً کشف شده است.");
