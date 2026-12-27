@@ -76,7 +76,7 @@ func _process(delta: float) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	var key: Key = (event as InputEventKey).physical_keycode
+	var key: int = (event as InputEventKey).physical_keycode
 	if quiz_active:
 		if key == KEY_1:
 			_answer_quiz(1)
