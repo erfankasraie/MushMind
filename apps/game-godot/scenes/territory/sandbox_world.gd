@@ -177,7 +177,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if target_valid:
 				place_block(target_cell, selected_item)
 			get_viewport().set_input_as_handled()
-	if event is InputEventKey and event.pressed and not event.echo:		match event.physical_keycode:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
 			KEY_1: select_item(&"grass")
 			KEY_2: select_item(&"dirt")
 			KEY_3: select_item(&"stone")
@@ -357,7 +358,8 @@ func _chunk_for_cell(cell: Vector2i) -> Vector2i:
 	)
 
 
-func _chunk_key(chunk: Vector2i) -> String:	return "%d,%d" % [chunk.x, chunk.y]
+func _chunk_key(chunk: Vector2i) -> String:
+	return "%d,%d" % [chunk.x, chunk.y]
 
 
 func _is_chunk_active(cell: Vector2i) -> bool:
@@ -715,7 +717,8 @@ func _travel_to_biome(biome_id: StringName) -> void:
 	_generate_world()
 	terrain.tile_set = _make_tile_set()
 	world_edits = biome_world_edits.get(String(current_biome_id), {}).duplicate(true)
-	var spawn_x := int(BiomeCatalogScript.get_biome(current_biome_id).spawn_x)	var saved_position: Array = biome_player_positions.get(String(current_biome_id), [])
+	var spawn_x := int(BiomeCatalogScript.get_biome(current_biome_id).spawn_x)
+	var saved_position: Array = biome_player_positions.get(String(current_biome_id), [])
 	if saved_position.size() == 2:
 		player.global_position = Vector2(float(saved_position[0]), float(saved_position[1]))
 	else:
