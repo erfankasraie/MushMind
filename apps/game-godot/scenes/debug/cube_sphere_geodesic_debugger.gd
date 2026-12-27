@@ -85,9 +85,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 func _create_lighting_and_camera() -> void:
 	var camera := Camera3D.new()
 	camera.position = Vector3(5.8, 4.2, 7.0)
-	camera.look_at(Vector3.ZERO, Vector3.UP)
 	camera.current = true
 	add_child(camera)
+	camera.look_at(Vector3.ZERO, Vector3.UP)
 
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-35.0, -25.0, 0.0)
