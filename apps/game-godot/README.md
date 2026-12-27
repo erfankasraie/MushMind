@@ -24,7 +24,7 @@ Press **F6** to run the current scene or **F5** to run the project.
 
 The default game scene is a flat side-view Pixel Art sandbox. The local region is 512×128 tiles across a grid of 8×2 (16) logical 64×64 chunks. Only nearby chunks are rendered and collidable; distant chunks unload while their sparse edits remain saved. Spherical geography is reserved for the global map and region discovery, never rendered as curved local terrain.
 
-Mining creates visible floating drops, pickup updates the hotbar, and building places a visible tile with a placement effect. Underground caves contain crystal deposits. The crafting panel provides stone-brick and crystal-lamp recipes. Five sequential knowledge chests use increasingly difficult questions in underground treasure rooms; each correct answer unlocks the next tier and grants materials.
+Mining creates visible floating drops, pickup updates the hotbar, and building places a visible tile with a placement effect. Underground caves contain crystal deposits; procedural trees provide harvestable wood and leaves. The crafting panel provides stone-brick, crystal-lamp and wood-plank recipes. Five sequential knowledge chests use increasingly difficult questions in underground treasure rooms; each correct answer unlocks the next tier and grants materials.
 
 ## Controls
 
@@ -32,7 +32,7 @@ Mining creates visible floating drops, pickup updates the hotbar, and building p
 - Jump: Space, W, Up arrow, or Enter
 - Mine: hold left mouse button
 - Place selected block: right mouse button
-- Select material: 1–6 or click a hotbar slot
+- Select material: 1–9 or click a hotbar slot
 - Crafting: C
 - Interact with nearby knowledge chest: E
 - Save: F5
