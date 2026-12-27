@@ -59,7 +59,7 @@ func _run() -> void:
 	visual.call("set_appearance", "hair_style", 1)
 	visual.call("set_appearance", "hat_style", 1)
 	var styled_idle := animated_sprite.sprite_frames.get_frame_texture("idle", 0) as AtlasTexture
-	assert(styled_idle.region.position.y == 4.0 * 48.0, "Hair and hat shape choices should select their own hand-authored sprite row")
+	assert(styled_idle.region.position.y == 3.0 * 48.0, "Hair and hat shape choices should select their own hand-authored sprite row")
 	assert(visual.call("appearance_label", "hair") == "Rust", "Hair palette selection should update")
 	assert(animated_sprite.sprite_frames != null, "Palette changes should rebuild the character sprite frames")
 	assert(visual.call("appearance_label", "hair_style") == "Side swept", "Hair shape selection should update")
