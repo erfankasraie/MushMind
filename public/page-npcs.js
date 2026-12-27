@@ -21,7 +21,7 @@ function mount(host) {
   host.dataset.npcMounted = "1";
   const sheet = (state) => {
     const key = `${config.family}${config.variant}_${state}`;
-    const base64 = embeddedSprites[key]?.replace(/\\s+/g, "");
+    const base64 = embeddedSprites[key]?.replace(/\s+/g, "");
     return base64 ? `url("data:image/png;base64,${base64}")` : "none";
   };
   const button = document.createElement("button");
