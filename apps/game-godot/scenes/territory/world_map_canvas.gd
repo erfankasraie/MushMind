@@ -53,7 +53,7 @@ func _draw() -> void:
 		var normalized: Vector2 = NODE_POSITIONS[id]
 		var point := center + Vector2((normalized.x-0.5)*radius*2.0,(normalized.y-0.5)*radius*2.0)
 		var is_unlocked := unlocked.has(id)
-		var is_current := current_biome == id
+		var is_current: bool = current_biome == id
 		var point_count := 0
 		for discovered_id in discovered:
 			if String(discovered[discovered_id]) == id:
@@ -61,7 +61,7 @@ func _draw() -> void:
 		var color := Color("#e8c77d") if is_current else (Color("#75c7a1") if is_unlocked else Color("#52636b"))
 		draw_circle(point, 11.0 if is_current else 8.0, color)
 		draw_arc(point, 13.0 if is_current else 10.0, 0, TAU, 32, Color("#f3f0d7") if is_unlocked else Color("#65747a"), 1.5)
-		var label := NODE_NAMES[id] if is_unlocked else "Undiscovered"
+		var label: String = String(NODE_NAMES[id]) if is_unlocked else "Undiscovered"
 		draw_string(ThemeDB.fallback_font, point + Vector2(14,-8), label, HORIZONTAL_ALIGNMENT_LEFT, 145, 12, Color("#edf4e9") if is_unlocked else Color("#7d8b8d"))
 		if point_count > 0:
 			draw_string(ThemeDB.fallback_font, point + Vector2(14,8), "%d discoveries" % point_count, HORIZONTAL_ALIGNMENT_LEFT, 130, 10, Color("#a9cdb7"))
