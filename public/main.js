@@ -531,9 +531,17 @@ async function renderForestPath(payload) {
         const rightPage = document.createElement("section"); rightPage.className = "magic-book-leaf magic-book-leaf-right"; rightPage.dir = "rtl";
         spread.append(leftPage, rightPage);
         const turnLayer = document.createElement("div"); turnLayer.className = "magic-book-turn"; turnLayer.setAttribute("aria-hidden", "true");
-        const openButton = document.createElement("button"); openButton.type = "button"; openButton.className = "magic-book-open-button"; openButton.textContent = "گشودن کتاب";
-        openButton.setAttribute("aria-label", "کتاب جادویی را باز کن");
-        stage.append(art, spread, turnLayer, openButton);
+        stage.append(art, spread, turnLayer);
+        const openSprite = "/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Open_book.png";
+        const closeSprite = "/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Close_book.png";
+        const leftTurnSprite = "/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Animation_packed_version/Turning_pages_left.png";
+        const rightTurnSprite = "/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Animation_packed_version/Turning_pages_right.png";
+        const preloadSprite = (src) => new Promise((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve();
+          image.onerror = () => reject(new Error("بارگذاری تصویر کتاب ناموفق بود: " + src.split("/").pop()));
+          image.src = src;
+        });
         const progressTrack = document.createElement("div"); progressTrack.className = "learning-book-progress"; progressTrack.setAttribute("role", "progressbar"); progressTrack.setAttribute("aria-label", "پیشرفت مطالعه کتاب"); progressTrack.setAttribute("aria-valuemin", "1"); progressTrack.setAttribute("aria-valuemax", String(pages.length));
         const progressFill = document.createElement("span"); progressTrack.append(progressFill);
         const controls = document.createElement("div"); controls.className = "learning-book-controls"; controls.hidden = true;
@@ -576,27 +584,62 @@ async function renderForestPath(payload) {
           readButton.disabled = !chapter.read && visitedPages.size < pages.length;
         };
         const openBook = async () => {
-          if (opened || turnInProgress) return;
-          turnInProgress = true; openButton.disabled = true; openButton.textContent = "کتاب در حال گشوده‌شدن…";
-          await playSprite(art,
-            "/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Open_book.png",
-            4, 3, 12, 85, (frame, total) => { const progress = frame / (total - 1); art.style.transform = "translateX(" + (-22 * (1 - progress)) + "%) scale(" + (1.1 - .1 * progress) + ")"; });
-          art.style.backgroundPosition = "100% 100%";
-          opened = true; stage.classList.remove("is-closed"); stage.classList.add("is-open");
-          stage.setAttribute("aria-label", "کتاب جادویی باز");
-          spread.hidden = false; controls.hidden = false; openButton.hidden = true;
-          renderSpread(); turnInProgress = false;
-          if (!chapter.read) lesson.append(readButton); else lesson.append(readNote);
+          if (opened || turnInProgress || !reader.open) return;
+          turnInProgress = true;
+          try {
+            await preloadSprite(openSprite);
+            art.style.backgroundImage = 'url("' + openSprite + '")';
+            art.style.backgroundSize = "400% 300%";
+            art.style.backgroundPosition = "0% 0%";
+            art.style.opacity = "1";
+            stage.classList.add("is-opening");
+            await playSprite(art, openSprite, 4, 3, 12, 85);
+            opened = true;
+            stage.classList.remove("is-closed", "is-opening");
+            stage.classList.add("is-open");
+            stage.setAttribute("aria-label", "کتاب جادویی باز");
+            spread.hidden = false;
+            controls.hidden = false;
+            renderSpread();
+            if (!chapter.read && !readButton.isConnected) lesson.append(readButton);
+            else if (chapter.read && !readNote.isConnected) lesson.append(readNote);
+          } catch (error) {
+            bookHeader.classList.add("learning-error");
+            bookHeader.textContent = error.message || "بازکردن کتاب ممکن نشد.";
+          } finally {
+            turnInProgress = false;
+          }
         };
+        const closeBook = async () => {
+          if (!opened || turnInProgress) return;
+          turnInProgress = true;
+          controls.hidden = true;
+          spread.hidden = true;
+          try {
+            await preloadSprite(closeSprite);
+            stage.classList.remove("is-open");
+            stage.classList.add("is-closing");
+            await playSprite(art, closeSprite, 4, 3, 12, 85);
+            opened = false;
+            stage.classList.remove("is-closing");
+            stage.classList.add("is-closed");
+            stage.setAttribute("aria-label", "کتاب جادویی بسته");
+            art.style.backgroundImage = 'url("' + openSprite + '")';
+            art.style.backgroundSize = "400% 300%";
+            art.style.backgroundPosition = "0% 0%";
+          } finally {
+            turnInProgress = false;
+          }
+        };
+        readButton.closeBook = closeBook;
         const turnPage = async (direction) => {
           if (!opened || turnInProgress) return;
           const target = currentPage + (direction === "next" ? 2 : -2);
           if (target < 0 || target >= pages.length) return;
           turnInProgress = true; previous.disabled = true; next.disabled = true;
           spread.classList.add("is-turning");
-          const src = direction === "next"
-            ? "/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Turning_pages_left.png"
-            : "/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Turning_pages_right.png";
+          const src = direction === "next" ? leftTurnSprite : rightTurnSprite;
+          await preloadSprite(src);
           await playSprite(turnLayer, src, 4, 4, 15, 58);
           currentPage = target;
           renderSpread();
@@ -604,13 +647,14 @@ async function renderForestPath(payload) {
           spread.classList.remove("is-turning");
           turnInProgress = false;
         };
-        openButton.addEventListener("click", () => void openBook());
+        reader.addEventListener("toggle", () => {
+          if (reader.open && !opened && !turnInProgress) void openBook();
+        });
         previous.addEventListener("click", () => void turnPage("previous"));
         next.addEventListener("click", () => void turnPage("next"));
         stage.addEventListener("keydown", (event) => {
           if (event.key === "ArrowLeft" || event.key === "PageDown") { event.preventDefault(); void turnPage("next"); }
           else if (event.key === "ArrowRight" || event.key === "PageUp") { event.preventDefault(); void turnPage("previous"); }
-          else if ((event.key === "Enter" || event.key === " ") && !opened) { event.preventDefault(); void openBook(); }
         });
         stage.tabIndex = 0; stage.setAttribute("role", "group");
         let swipeStart = null;
@@ -621,8 +665,11 @@ async function renderForestPath(payload) {
           if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) void turnPage(dx < 0 ? "next" : "previous");
         }, { passive: true });
         lesson.replaceChildren(bookHeader, stage, progressTrack, controls);
-        art.style.backgroundImage = 'url("/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Open_book.png")';
-        art.style.backgroundSize = "400% 300%"; art.style.backgroundPosition = "0% 0%";
+        art.style.backgroundImage = 'url("' + openSprite + '")';
+        art.style.backgroundSize = "400% 300%";
+        art.style.backgroundPosition = "0% 0%";
+        art.style.opacity = "1";
+        if (reader.open) void openBook();
       } catch (error) { loading.textContent = error.message || "بارگذاری کتاب ناموفق بود."; loading.classList.add("learning-error"); }
     } else { const note = document.createElement("p"); note.className = "forest-read-note"; note.textContent = "پس از شکست باس مرحله " + Number(chapter.unlock_after_stage || 0).toLocaleString("fa-IR") + "، این فصل و مطالب تازه‌اش آزاد می‌شود."; card.append(note); }
     const stageGrid = document.createElement("div"); stageGrid.className = "forest-stage-grid";
