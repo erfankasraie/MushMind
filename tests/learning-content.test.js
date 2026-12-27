@@ -63,3 +63,8 @@ test("question migrations are split into small, ordered, idempotent batches", as
     else assert.match(sql, /INSERT OR IGNORE/);
   }
 });
+
+test("legacy chapter bodies are cleared after repository Markdown cutover", async () => {
+  const cleanup = await readFile(new URL("../migrations/0014_clear_legacy_lesson_text.sql", import.meta.url), "utf8");
+  assert.match(cleanup, /UPDATE learning_chapters SET lesson_text = ''/);
+});
