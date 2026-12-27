@@ -53,6 +53,17 @@ func _run() -> void:
 	world._update_mining_cracks(0.0)
 	assert(not world.mining_crack_overlay.visible, "Cracks should disappear when mining stops")
 	assert(world.active_chunks.size() < 16, "Only nearby chunks should be resident")
+	var edge_cell := Vector2i(12, world._surface_y(12) + 1)
+	var edge_variant := world._atlas_coords_for_cell(edge_cell, DIRT).y
+	var open_left := edge_cell + Vector2i.LEFT
+	var saved_left: int = world.get_block(open_left)
+	world._set_block(open_left, 0)
+	var left_edge_variant := world._atlas_coords_for_cell(edge_cell, DIRT).y
+	world._set_block(open_left, saved_left)
+	assert(edge_variant != left_edge_variant, "Dirt atlas selection should react to newly exposed side edges")
+	var stable_variant := world._atlas_coords_for_cell(edge_cell, DIRT).y
+	assert(stable_variant == world._atlas_coords_for_cell(edge_cell, DIRT).y, "Terrain edge selection should remain deterministic")
+
 	var far_cell := Vector2i(500, world._surface_y(500) - 1)
 	assert(world._set_block(far_cell, DIRT), "Edits in unloaded chunks should be accepted")
 	world.player.global_position = world.terrain.to_global(world.terrain.map_to_local(far_cell))
