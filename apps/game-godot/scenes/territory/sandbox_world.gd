@@ -7,9 +7,9 @@ const PlayerScene = preload("res://scenes/player/player.tscn")
 
 const TILE_SIZE := 24
 const CHUNK_SIZE := 64
-const CHUNK_COUNT_X := 3
+const CHUNK_COUNT_X := 8
 const WORLD_WIDTH := CHUNK_SIZE * CHUNK_COUNT_X
-const WORLD_HEIGHT := 64
+const WORLD_HEIGHT := 96
 const ATLAS_SOURCE_ID := 0
 const SAVE_PATH := "user://mushmind_sandbox_save.json"
 
@@ -40,7 +40,9 @@ const RECIPES := {
 const CHEST_DATA := [
 	{"id": "meadow_chest", "x": 28, "tier": 1, "question": "Which process converts atmospheric nitrogen into forms plants can use?", "options": ["Nitrogen fixation", "Photosynthesis", "Transpiration"], "answer": 0, "reward": &"crystal", "amount": 2},
 	{"id": "deep_chest", "x": 94, "tier": 2, "question": "A radioactive isotope has a half-life of 10 years. What fraction remains after 20 years?", "options": ["One half", "One quarter", "One eighth"], "answer": 1, "reward": &"stone", "amount": 18},
-	{"id": "crystal_chest", "x": 164, "tier": 3, "question": "What balances a star's inward gravitational pull during stable main-sequence fusion?", "options": ["Magnetic levitation", "Radiation and gas pressure gradients", "Centrifugal force alone"], "answer": 1, "reward": &"crystal", "amount": 8}
+	{"id": "crystal_chest", "x": 164, "tier": 3, "question": "What balances a star's inward gravitational pull during stable main-sequence fusion?", "options": ["Magnetic levitation", "Radiation and gas pressure gradients", "Centrifugal force alone"], "answer": 1, "reward": &"crystal", "amount": 8},
+	{"id": "archive_chest", "x": 300, "tier": 4, "question": "For a real symmetric matrix, eigenvectors belonging to distinct eigenvalues are:", "options": ["Orthogonal", "Always parallel", "Always equal in length"], "answer": 0, "reward": &"crystal", "amount": 12},
+	{"id": "ancient_chest", "x": 460, "tier": 5, "question": "At constant temperature and volume, which thermodynamic potential is minimized at equilibrium?", "options": ["Enthalpy", "Helmholtz free energy", "Gibbs free energy"], "answer": 1, "reward": &"crystal", "amount": 20}
 ]
 
 var save_path := SAVE_PATH
