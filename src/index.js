@@ -996,4 +996,4 @@ export default {
   },
 };
 
-export { verifyTelegramInitData };
+export { verifyTelegramInitData, BROWSER_SESSION_COOKIE, BROWSER_SESSION_TTL_SECONDS, browserSessionCookie, getCookie, hashBrowserSessionToken };
