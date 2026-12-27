@@ -748,6 +748,53 @@ func place_block(cell: Vector2i, item_id: StringName = &"") -> bool:
 	return true
 
 
+func _make_item_icon(item_id: StringName) -> Texture2D:
+	var image := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	image.fill(Color.TRANSPARENT)
+	var base: Color = BLOCKS[String(item_id)].color
+	var shadow := base.darkened(0.42)
+	var light := base.lightened(0.42)
+	match item_id:
+		&"grass":
+			image.fill_rect(Rect2i(5, 9, 14, 10), shadow)
+			image.fill_rect(Rect2i(5, 7, 14, 5), base)
+			image.fill_rect(Rect2i(7, 5, 3, 3), light)
+			image.fill_rect(Rect2i(13, 4, 2, 4), light)
+		&"dirt":
+			image.fill_rect(Rect2i(5, 6, 14, 13), shadow)
+			image.fill_rect(Rect2i(6, 7, 12, 10), base)
+			image.fill_rect(Rect2i(8, 9, 2, 2), light)
+			image.fill_rect(Rect2i(14, 14, 3, 2), light)
+		&"stone", &"stone_brick":
+			image.fill_rect(Rect2i(4, 7, 16, 11), shadow)
+			image.fill_rect(Rect2i(6, 5, 12, 12), base)
+			image.fill_rect(Rect2i(8, 7, 5, 2), light)
+			image.fill_rect(Rect2i(14, 12, 3, 2), shadow)
+			if item_id == &"stone_brick":
+				image.fill_rect(Rect2i(6, 11, 12, 1), shadow)
+				image.fill_rect(Rect2i(12, 6, 1, 5), shadow)
+		&"crystal", &"crystal_lamp":
+			image.fill_rect(Rect2i(10, 3, 5, 17), shadow)
+			image.fill_rect(Rect2i(9, 7, 7, 10), base)
+			image.fill_rect(Rect2i(11, 4, 3, 11), light)
+			image.fill_rect(Rect2i(12, 2, 1, 3), Color.WHITE)
+			if item_id == &"crystal_lamp":
+				image.fill_rect(Rect2i(5, 18, 14, 3), shadow)
+		&"wood", &"wood_plank":
+			image.fill_rect(Rect2i(6, 4, 12, 16), shadow)
+			image.fill_rect(Rect2i(8, 4, 8, 14), base)
+			image.fill_rect(Rect2i(10, 5, 2, 12), light)
+			if item_id == &"wood_plank":
+				image.fill_rect(Rect2i(6, 9, 12, 1), shadow)
+				image.fill_rect(Rect2i(6, 15, 12, 1), shadow)
+		&"leaves":
+			image.fill_rect(Rect2i(8, 5, 9, 13), shadow)
+			image.fill_rect(Rect2i(5, 8, 14, 8), base)
+			image.fill_rect(Rect2i(8, 7, 4, 3), light)
+			image.fill_rect(Rect2i(14, 12, 3, 3), light)
+	return ImageTexture.create_from_image(image)
+
+
 func _spawn_drop(item_id: StringName, world_position: Vector2) -> Area2D:
 	var drop := Area2D.new()
 	drop.name = "Drop_%s" % String(item_id)
@@ -760,16 +807,12 @@ func _spawn_drop(item_id: StringName, world_position: Vector2) -> Area2D:
 	circle.radius = 13.0
 	shape.shape = circle
 	drop.add_child(shape)
-	var visual := Polygon2D.new()
-	visual.polygon = PackedVector2Array([
-		Vector2(-7, -7), Vector2(7, -7), Vector2(7, 7), Vector2(-7, 7)
-	])
-	visual.color = BLOCKS[String(item_id)].color
+	var visual := Sprite2D.new()
+	visual.name = "ItemIcon"
+	visual.texture = _make_item_icon(item_id)
+	visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	visual.scale = Vector2(0.82, 0.82)
 	drop.add_child(visual)
-	var shine := Polygon2D.new()
-	shine.polygon = PackedVector2Array([Vector2(-4, -5), Vector2(1, -5), Vector2(1, -2), Vector2(-4, -2)])
-	shine.color = Color(1, 1, 1, 0.75)
-	drop.add_child(shine)
 	drop.body_entered.connect(_on_drop_body_entered.bind(drop, item_id))
 	add_child(drop)
 	drops.append(drop)
