@@ -835,6 +835,10 @@ async function loadTelegramAuthConfig() {
 async function loadBrowserSession() {
   if (tg?.initData) return;
   try {
+    sessionStorage.removeItem("mushmind.telegram.oidc.auth");
+    sessionStorage.removeItem("mushmind.telegram.auth");
+  } catch { /* Old tab-scoped credentials are no longer used. */ }
+  try {
     const response = await fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" });
     const payload = await response.json().catch(() => ({}));
     browserSessionAuthenticated = Boolean(response.ok && payload.authenticated && payload.player);
