@@ -25,7 +25,7 @@ func _run() -> void:
 	assert(world.get_block(target) == world.AIR, "Mined tile must become visibly empty")
 	assert(world.drops.size() == initial_drops + 1, "Mining must spawn a visible drop")
 	var drop: Area2D = world.drops.back()
-	var item_id: StringName = drop.name.trim_prefix("Drop_")
+	var item_id := StringName(drop.name.trim_prefix("Drop_"))
 	var before_pickup := world.inventory.get_quantity(item_id)
 	assert(world.collect_drop(drop, item_id), "Drop pickup should succeed")
 	assert(world.inventory.get_quantity(item_id) == before_pickup + 1, "Pickup must update inventory")
@@ -46,8 +46,8 @@ func _run() -> void:
 	root.add_child(restored)
 	await process_frame
 	await process_frame
-	assert(restored.get_block(target) == world.AIR, "Mined terrain edit should survive reload")
-	assert(restored.get_block(placement) != restored.AIR, "Placed block should survive reload")
+	assert(restored.get_block(target) == 0, "Mined terrain edit should survive reload")
+	assert(restored.get_block(placement) != 0, "Placed block should survive reload")
 	assert(restored.inventory.get_quantity(item_id) == expected_item_count, "Inventory should survive reload")
 
 	restored.queue_free()
