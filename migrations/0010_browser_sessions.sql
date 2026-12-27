@@ -3,7 +3,6 @@ CREATE TABLE IF NOT EXISTS browser_sessions (
   token_hash TEXT PRIMARY KEY,
   player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
   created_at INTEGER NOT NULL,
-  last_seen_at INTEGER NOT NULL,
   expires_at INTEGER NOT NULL
 );
 
