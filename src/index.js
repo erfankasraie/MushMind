@@ -211,9 +211,9 @@ async function verifyTelegramInitData(initData, botToken) {
 
 async function requirePlayer(request, env) {
   const authorization = request.headers.get("authorization") || "";
-  const miniAppMatch = authorization.match(/^tma\\s+(.+)$/i);
-  const widgetMatch = authorization.match(/^tg-widget\\s+([A-Za-z0-9_-]+)$/i);
-  const oidcMatch = authorization.match(/^tg-oidc\\s+([A-Za-z0-9_.-]+)$/i);
+  const miniAppMatch = authorization.match(/^tma\s+(.+)$/i);
+  const widgetMatch = authorization.match(/^tg-widget\s+([A-Za-z0-9_-]+)$/i);
+  const oidcMatch = authorization.match(/^tg-oidc\s+([A-Za-z0-9_.-]+)$/i);
   let user = null;
 
   if (authorization) {
