@@ -155,3 +155,11 @@ Aseprite source projects exist for close/open, bookmark variants, left/right pag
 - **Do not directly copy the entire pack into the app:** crop/pack only the selected transparent frames and optimize them after a browser prototype confirms the visual quality and performance.
 
 The included `readme.txt` only identifies a font used in the pack's preview; `License.txt` points to CraftPix's license page. Verify the current license terms before production distribution.
+
+### Additional visual exports checked
+
+- `PNG/Icons.png` is a compact atlas of elemental effects/icons: fire/orange, earth/green (including clover-like motifs), water/ice/blue, plus wind/wave-like effects. Some individual symbols could work as tiny status/achievement accents, but the atlas is strongly elemental and should not become the main MushMind UI icon language without a broader style check.
+- `PNG/pages_apper.png` and `PNG/pages_desappear-Sheet.png` contain four blank parchment-page poses each. These may be useful for page reveal transitions, but they are visually plain and should be tested at mobile scale before use.
+- `PNG/bookmarks.png` contains small colored bookmark icons. They can inform chapter markers, but their color coding currently reads as elemental categories, not MushMind curriculum topics.
+
+This confirms the strongest value of this package is its book mechanics and page-turn motion, rather than its complete visual identity or generic UI icon set.
