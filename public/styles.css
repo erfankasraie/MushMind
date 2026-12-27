@@ -771,7 +771,7 @@ body { min-height: 100dvh; background: #102e27; }
 .territory-copy small { margin-top:4px; color:#c1d5c4; font-size:10px; }
 .territory-level { display:grid; gap:2px; text-align:center; color:#c1d5c4; font-size:9px; }
 .territory-level b { color:#f4d58c; font-size:18px; }
-.territory-open { width:34px; height:34px; border-radius:11px; background:#f4d58c20; color:#f4d58c; font-size:20px; }
+.territory-open { display:grid; place-items:center; text-decoration:none; width:34px; height:34px; border-radius:11px; background:#f4d58c20; color:#f4d58c; font-size:20px; }
 .territory-map { position:relative; isolation:isolate; overflow:hidden; min-height:340px; margin:14px 0 20px; border:1px solid #ffffff25; border-radius:25px; background:radial-gradient(ellipse at 18% 25%,#b4d98b55 0 8%,transparent 9%),radial-gradient(ellipse at 75% 22%,#8bcf9b45 0 12%,transparent 13%),radial-gradient(ellipse at 53% 78%,#c9d98b35 0 14%,transparent 15%),radial-gradient(ellipse at 50% 50%,#6fae7655 0 33%,transparent 34%),linear-gradient(145deg,#244e3b,#17392f 60%,#102e27); box-shadow:inset 0 0 65px #071d1688,0 16px 38px #071d1640; transition:background .5s ease,border-color .5s ease; }
 .territory-map::before,.territory-map::after { content:""; position:absolute; z-index:-1; border:1px solid #d5e6a51c; border-radius:48%; transform:rotate(-18deg); pointer-events:none; }
 .territory-map::before { inset:12% 9% 15% 13%; }
