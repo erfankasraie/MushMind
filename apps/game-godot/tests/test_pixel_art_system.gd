@@ -34,6 +34,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	assert(world.terrain.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Terrain must use nearest-neighbour filtering")
+	assert(world.customization_buttons.size() == 6, "The customization panel should expose four palette and two shape controls")
 	var source := world.terrain.tile_set.get_source(0) as TileSetAtlasSource
 	assert(source != null, "The runtime TileSet should use an atlas source")
 	assert(source.texture.get_width() == 24 * 9, "The runtime TileSet should use the 24px material atlas")
@@ -46,6 +47,7 @@ func _run() -> void:
 	visual.call("set_appearance", "hair_style", 1)
 	visual.call("set_appearance", "hat_style", 1)
 	assert(visual.call("appearance_label", "hair") == "Rust", "Hair palette selection should update")
+	assert(visual.call("appearance_label", "hair_style") == "Side swept", "Hair shape selection should update")
 	assert(world.save_world(false), "Customized appearance should save")
 	world.queue_free()
 	await process_frame
