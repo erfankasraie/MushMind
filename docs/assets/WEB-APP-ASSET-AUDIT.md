@@ -189,3 +189,35 @@ The next two P0 packages were inspected from their PNG exports. This is a repres
 ### Cross-pack art-direction decision
 
 The three P0 packs do not share one consistent rendering style: the animated book is pixel-art animation, the 50 RPG books are glossy painted illustrations, and the 16×16 UI atlas is pixel art. For the web reader, keep the animated-book mechanics as the interaction reference, use live HTML for all Persian text, and define one MushMind-specific cover/icon language before selecting any mixed-style artwork. No runtime files have been copied or modified as part of this visual review.
+
+
+## Visual review — forest objects and tree pack
+
+Inspected the forest-object source atlas and representative transparent PNG exports, plus representative trees from the separate 75-file tree pack. This is a visual suitability review for the **web learning app**, not an approval to use these files in the sandbox game or to copy the full packs into the reader.
+
+### Forest objects (86-file package)
+
+- The package has 40 named object variants, with shadow and no-shadow export folders, plus a source atlas. The visible categories include multiple mushroom clusters, unusual trees, luminous trees, a giant decorated tree, tree idols, tree-like characters, and a living gazebo.
+- The mushroom clusters are the most immediately on-brand assets in this audit: the white/red mushroom groups and beige/green mushroom groups reinforce MushMind's identity without requiring new semantics.
+- The giant tree and luminous tree are visually strong, but highly detailed and compositionally dense. They can work as occasional chapter/forest header illustrations, not as repeating tiny UI decorations.
+- The living gazebo, tree idols, and anthropomorphic tree characters introduce a more specific fantasy-world narrative. They are not necessary for the learning reader and could distract from the educational content.
+- **Recommendation:** strongest candidate of the two packs for selected web-app decorative accents. Shortlist mushroom clusters and possibly one restrained luminous-tree motif. Avoid using the mega tree as a persistent background behind text. Prefer `Assets_no_shadow` when the web layout already supplies its own shadow/elevation; retain shadowed variants only where the image sits directly on a flat surface.
+
+### Tree pixel-art pack (75 files)
+
+- The package contains several families: birch, fir, jungle, middle-lane/temperate trees, winter conifers and winter trees, with multiple visual variants per family.
+- The trees have clean transparent backgrounds and readable pixel silhouettes. Their style is more conventional environmental pixel art than the ornate forest-object pack, though both are broadly compatible at the pixel-art level.
+- Jungle and middle-lane trees have the most distinctive canopy shapes; birch and fir are recognizable but generic. Winter variants are season-specific and do not have a strong role in the current three learning-path identity system.
+- **Recommendation:** keep as a secondary source for occasional small scene/section illustrations only. Do not build the book reader's main layout around tree silhouettes, and do not mix numerous tree families into one chapter header. If used, choose one coherent family and scale it consistently with pixelated rendering.
+
+### Implications for the three learning paths
+
+- **Data Grove / بیشه داده‌ها:** green/moss palette, small mushroom groups, organic branching or root motifs. The beige/green mushroom cluster is a better accent than a large tree.
+- **Technology Woodland / جنگل فناوری:** use a restrained luminous or structured-tree motif only as a subtle supporting illustration; avoid turning the page into a fantasy inventory or implying that generic gear icons define the topic.
+- **Circuit Cavern / غار مدارها:** neither of these two packs provides a convincing cavern/circuit identity. Do not force tree art into this path; source a separate cave/mineral/fungal visual language in a later audit.
+
+These are art-direction mappings, not final approved cover designs. Keep the three path identities legible through a consistent cover template, color accents and custom MushMind symbols.
+
+### Licensing and runtime status
+
+Both package `License.txt` files point only to CraftPix's general file-license page; the repository copy does not include package-specific license terms. Verify the applicable license and attribution requirements before production use. No assets were copied, converted, optimized or added to the web runtime during this audit.
