@@ -82,6 +82,11 @@ func _run() -> void:
 	assert(world.mine_block(target), "Mining should remove a solid block")
 	assert(world.get_block(target) == 0, "Mined tile must become visibly empty")
 	assert(world.drops.size() == initial_drops + 1, "Mining must spawn a visible drop")
+	var break_effects := world.get_children().filter(func(node: Node) -> bool: return node.name.begins_with("BreakEffect_"))
+	assert(not break_effects.is_empty(), "Breaking a block should create a material-specific impact burst")
+	var dirt_burst: Node2D = break_effects.back()
+	assert(dirt_burst.get_child_count() >= 9, "Soil breaks should include shards and a dust puff")
+
 	var drop: Area2D = world.drops.back()
 	var item_icon := drop.get_node("ItemIcon") as Sprite2D
 	assert(item_icon.texture != null, "Collected materials should render a pixel-art item icon")
