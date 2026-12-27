@@ -1,23 +1,18 @@
 // Each page host owns exactly one NPC instance. This module is deliberately isolated
 // from main.js: an NPC error can never prevent the application from starting.
 const ROOT = "/assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG";
-const CHARACTERS = {
-  home: { variant: 1, name: "گِلی", lines: ["بالاخره بیدار شدی! قارچ‌ها منتظرتن 🍄","من نگهبان این خونه‌ام؛ اجاره‌ام یک قارچه!","امروز قراره کجا سرک بکشی؟"], angry: ["اِی! موهامو به‌هم نریز!","هی! من دکمه نیستم که هی بزنی!"] },
-  world: { variant: 2, name: "بَرقی", lines: ["نقشه رو دیدی؟ یه جای مخفی هم داره!","من راهو بلدم... تقریباً!","این دنیا بوی ماجراجویی می‌ده."], angry: ["آخ! حواست کجاست؟","با نقشه ور برو، نه با گوش من!"] },
-  quests: { variant: 3, name: "پوفک", lines: ["یه مأموریت کوچولو هم قهرمان‌بازی حساب می‌شه!","قدم‌به‌قدم برو؛ منم همین‌طوری راه می‌رم.","پاداش‌ها رو چک کردی؟"], angry: ["اوه! داشتم فکر می‌کردم!","قلقلکم نده، تمرکزم می‌پره!"] },
-  collection: { family: "vampire", variant: 1, name: "قارچ‌چین", lines: ["این یکی کمیابه؟ بذار ببینم!","کلکسیونت جا برای یه کشف دیگه داره.","من فقط اومدم قارچ‌ها رو بو کنم!"], angry: ["به قارچ‌هام دست نزن!","آروم‌تر! اینا آثار هنری‌ان!"] },
-  profile: { family: "vampire", variant: 2, name: "آمارچی", lines: ["سطحت داره می‌ره بالا، آفرین!","هر کشف یه خاطره‌ست.","امتیازها رو شمردم؛ دوبار هم شمردم!"], angry: ["هی! داشتم حساب‌کتاب می‌کردم!","به نمودارم دست نزن!"] },
-  game: { family: "vampire", variant: 3, name: "استادک", lines: ["با دقت بخون؛ جواب توی سؤال قایم شده!","من جای تو بودم یه نفس عمیق می‌کشیدم.","فقط حدس نزن، فکر کن!"], angry: ["اوه! وسط آزمون ترسوندم!","حواسمو پرت نکن، دارم تقلب نمی‌کنم!"] },
-  auth: { variant: 1, name: "کلیددار", lines: ["سلام! کلید ورود همین دور و بره.","با خیال راحت وارد شو؛ من نگهبانی می‌دم.","تلگرام آماده‌ست؟"], angry: ["هی! کلید رو ازم نگیر!","آروم! هنوز درو باز نکردم!"] },
-  territory: { variant: 2, name: "معدن‌چی", lines: ["این بلوک یه راز توی دلش داره!","اگه سنگ پیدا کردی، نصفش مال منه!","یه پرش بلند بزن، شاید یه جای تازه پیدا کنی."], angry: ["کلنگمو نزن! تازه تیزش کردم!","آخ! حواسم به بلوک‌ها بود!"] }
-};
 const random = (items) => items[Math.floor(Math.random() * items.length)];
 const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
 
 function mount(host) {
   if (host.dataset.npcMounted === "1") return;
-  const config = CHARACTERS[host.dataset.pageNpc];
-  if (!config) return;
+  const config = {
+    family: host.dataset.npcFamily || "orc",
+    variant: Number(host.dataset.npcVariant || 1),
+    name: host.dataset.npcName || "همراه",
+    lines: (host.dataset.npcLines || "سلام! آماده‌ای؟").split("||"),
+    angry: (host.dataset.npcAngry || "اوه! آروم‌تر!").split("||")
+  };
   host.dataset.npcMounted = "1";
   const sheet = (state) => {
     if (config.family === "vampire") {
