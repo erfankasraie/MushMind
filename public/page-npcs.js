@@ -46,7 +46,7 @@ function mount(host) {
   host.append(actor);
 
   const points = [];
-  let x = 0, y = 0, target = null, lastTarget = null, walkSpeed = 31;
+  let x = 0, y = 0, target = null, lastTarget = null, walkSpeed = 31, spawned = false;
   let mode = "idle", direction = DIRECTIONS.down;
   let mood = pick(personality.moods), nextMoodChange = 0;
   let modeUntil = 0, nextDecision = 0, nextSpeech = 0, nextHop = 0;
@@ -236,6 +236,19 @@ function mount(host) {
     if (!bubble.hidden && now >= bubbleUntil) bubble.hidden = true;
   }
 
+  function spawnInZone() {
+    const rect = bounds();
+    if (rect.width < 100 || rect.height < 100) return false;
+    const zone = SPAWN_ZONE_BY_PAGE[config.page] || personality.spawnZone;
+    const minX = Math.max(36, rect.width * zone.x[0]), maxX = Math.min(rect.width - 36, rect.width * zone.x[1]);
+    const minY = Math.max(48, rect.height * zone.y[0]), maxY = Math.min(rect.height - 44, rect.height * zone.y[1]);
+    x = random(Math.min(minX, maxX), Math.max(minX, maxX));
+    y = random(Math.min(minY, maxY), Math.max(minY, maxY));
+    rebuildPoints();
+    spawned = true;
+    return true;
+  }
+
   function draw(now = performance.now()) {
     const frames = frameCountFor(mode);
     const frameMs = mode === "idle" ? 260 : mode === "run" ? 90 : mode === "hurt" ? 115 : 135;
@@ -261,6 +274,7 @@ function mount(host) {
 
   function start() {
     if (!animationFrame && isVisible()) {
+      if (!spawned) spawnInZone();
       previousFrame = 0;
       animationFrame = requestAnimationFrame(tick);
     }
@@ -273,6 +287,7 @@ function mount(host) {
   }
 
   function onResize() {
+    if (!spawned) { spawnInZone(); draw(); return; }
     rebuildPoints();
     if (target) {
       const stillValid = points.some((point) => Math.hypot(point.x - target.x, point.y - target.y) < 8);
@@ -303,13 +318,7 @@ function mount(host) {
     } catch { /* Telegram integration is optional. */ }
   });
 
-  const rect = bounds();
-  const zone = SPAWN_ZONE_BY_PAGE[config.page] || personality.spawnZone;
-  const minX = Math.max(36, rect.width * zone.x[0]), maxX = Math.min(rect.width - 36, rect.width * zone.x[1]);
-  const minY = Math.max(48, rect.height * zone.y[0]), maxY = Math.min(rect.height - 44, rect.height * zone.y[1]);
-  x = random(Math.min(minX, maxX), Math.max(minX, maxX));
-  y = random(Math.min(minY, maxY), Math.max(minY, maxY));
-  rebuildPoints();
+  spawnInZone();
   setPose("idle", DIRECTIONS.down);
   beginPause(performance.now(), random(2200, 4800));
   nextMoodChange = performance.now() + random(22000, 42000);
