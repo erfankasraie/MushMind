@@ -210,6 +210,7 @@ func _process(delta: float) -> void:
 		if mining_cell != target_cell:
 			mining_cell = target_cell
 			mining_elapsed = 0.0
+			tool_swing_cooldown = 0.0
 		var tile_id := get_block(target_cell)
 		if tile_id != AIR:
 			var hardness := get_mining_duration(tile_id)
@@ -1194,7 +1195,6 @@ func _start_tool_swing() -> void:
 
 
 func get_mining_duration(tile_id: int) -> float:
-	var item_id: StringName = TILE_TO_ITEM.get(tile_id, &"")
 	var tool_id: StringName = TOOL_DEFINITIONS[selected_tool_index].id
 	var multiplier := 1.25
 	match tool_id:
@@ -1433,6 +1433,7 @@ func save_world(show_notice: bool = true) -> bool:
 		"inventory": _stringify_inventory(inventory.get_snapshot()),
 		"opened_chests": opened_chests.keys(),
 		"selected_item": String(selected_item),
+		"selected_tool_index": selected_tool_index,
 		"player_x": player.global_position.x if player else 0.0,
 		"player_y": player.global_position.y if player else 0.0,
 		"character_appearance": player.get_node("Visual").call("get_appearance_data") if player else {}
@@ -1485,6 +1486,7 @@ func load_world() -> bool:
 	for chest_id in chest_nodes:
 		_update_chest_visual(String(chest_id))
 		(chest_nodes[chest_id] as Node2D).visible = current_biome_id == &"mushroom_meadow"
+	selected_tool_index = clampi(int(parsed.get("selected_tool_index", 0)), 0, TOOL_DEFINITIONS.size() - 1)
 	var saved_selection := StringName(parsed.get("selected_item", "dirt"))
 	if BLOCKS.has(String(saved_selection)):
 		selected_item = saved_selection
