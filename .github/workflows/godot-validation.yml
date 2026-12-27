@@ -14,7 +14,7 @@ jobs:
   godot:
     name: Import, parse and integration tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -37,11 +37,23 @@ jobs:
       - name: Import project resources and parse scripts
         run: Godot_v4.8-stable_linux.x86_64 --headless --editor --path apps/game-godot --quit
 
-      - name: Run 2D sandbox end-to-end integration
-        run: Godot_v4.8-stable_linux.x86_64 --headless --path apps/game-godot --script res://tests/test_2d_sandbox_integration.gd
-
-      - name: Run biome exploration integration
-        run: Godot_v4.8-stable_linux.x86_64 --headless --path apps/game-godot --script res://tests/test_biome_exploration.gd
-
-      - name: Run pixel-art and ambience integration
-        run: Godot_v4.8-stable_linux.x86_64 --headless --path apps/game-godot --script res://tests/test_pixel_art_system.gd
+      - name: Run sandbox, biome and art integration tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot_bin="Godot_v4.8-stable_linux.x86_64"
+          run_test() {
+            local script="$1"
+            local expected="$2"
+            local log_file
+            log_file="$(mktemp)"
+            timeout 120s "$godot_bin" --headless --path apps/game-godot --quit-after 600 --script "$script" 2>&1 | tee "$log_file"
+            if ! grep -Fq "$expected" "$log_file"; then
+              echo "Missing success marker for $script"
+              cat "$log_file"
+              exit 1
+            fi
+          }
+          run_test "res://tests/test_2d_sandbox_integration.gd" "MushMind 2D sandbox end-to-end integration passed."
+          run_test "res://tests/test_biome_exploration.gd" "MushMind biome exploration end-to-end integration passed."
+          run_test "res://tests/test_pixel_art_system.gd" "MushMind 24px pixel-art and character customization integration passed."
