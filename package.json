@@ -1,19 +1,24 @@
 {
   "name": "mushmind",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
+    "dev": "npm run build && wrangler dev",
+    "build": "vite build",
+    "deploy": "npm run build && wrangler deploy",
     "db:local": "wrangler d1 migrations apply mushdb --local",
     "db:check": "wrangler d1 migrations apply mushdb --local",
     "db:remote": "wrangler d1 migrations apply mushdb --remote",
     "db:status": "wrangler d1 migrations list mushdb --remote",
     "test": "node --test",
-    "check": "node --check src/index.js && node --check public/main.js && wrangler deploy --dry-run"
+    "check": "node --check src/index.js && npm run build && wrangler deploy --dry-run"
   },
   "devDependencies": {
+    "vite": "6.4.1",
     "wrangler": "^4.0.0"
+  },
+  "dependencies": {
+    "@fontsource/vazirmatn": "5.2.6"
   }
 }
