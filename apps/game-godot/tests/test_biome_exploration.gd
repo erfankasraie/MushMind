@@ -50,7 +50,7 @@ func _run() -> void:
 
 	world._travel_to_biome(&"sky_islands")
 	assert(world.current_biome_id == &"sky_islands", "Sky Islands should become reachable at the end of the first exploration chain")
-	assert(world.get_block(Vector2i(140, world._surface_y(140) + 3)) == 0, "Sky Islands should contain a deliberate gap between floating landmasses")
+	assert(world.get_block(Vector2i(174, world._surface_y(174) + 3)) == 0, "Sky Islands should contain a deliberate gap between floating landmasses")
 	assert(world.save_world(), "Exploration and biome state should save")
 
 	world.queue_free()
