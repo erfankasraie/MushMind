@@ -78,7 +78,7 @@ func apply_appearance_data(data: Dictionary) -> void:
 
 
 func _refresh_sprite_sheet() -> void:
-	var image := CHARACTER_ATLAS.get_image().duplicate()
+	var image: Image = CHARACTER_ATLAS.get_image().duplicate()
 	if image.is_empty():
 		push_error("Could not load the hand-authored adventurer sprite sheet.")
 		return
@@ -90,7 +90,7 @@ func _refresh_sprite_sheet() -> void:
 	]
 	for y in range(image.get_height()):
 		for x in range(image.get_width()):
-			var pixel := image.get_pixel(x, y)
+			var pixel: Color = image.get_pixel(x, y)
 			for replacement in replacements:
 				if pixel.is_equal_approx(replacement.source):
 					image.set_pixel(x, y, replacement.target)
