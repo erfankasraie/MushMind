@@ -37,6 +37,8 @@ func _run() -> void:
 	assert(world.customization_buttons.size() == 6, "The customization panel should expose four palette and two shape controls")
 	assert(world.biome_prop_nodes.size() >= 10, "The Meadow should spawn its handcrafted environmental props")
 	assert(world.ambient_motes.size() >= 18, "The Meadow should create animated ambient motes")
+	assert(world.crystal_glow_texture != null, "The world should create a radial texture for crystal glow")
+	assert(world.has_method("_draw_distant_landscape"), "The world should provide camera-relative landscape layers")
 	var edge_cell := Vector2i(250, 20)
 	world.world_edits[world._cell_key(edge_cell)] = 1
 	world.world_edits[world._cell_key(edge_cell + Vector2i.UP)] = 0
