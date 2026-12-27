@@ -1,4 +1,4 @@
-/* Page-owned NPCs: every host has its own character, timers and animation loop. */
+/* Page-owned NPCs: independent actors with deliberately unhurried movement. */
 .app-page { position: relative; }
 .page-npc-host {
   position: absolute;
@@ -27,13 +27,36 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   filter: drop-shadow(0 3px 2px #071b1766);
-  animation: page-npc-frames .8s steps(4,end) infinite;
+  animation: page-npc-frames .9s steps(4, end) infinite;
 }
-.page-npc[data-state="idle"] { background-size: 400% 400%; }
-.page-npc[data-state="walk"] { background-size: 600% 400%; animation-duration: .72s; animation-timing-function: steps(6,end); }
-.page-npc[data-state="run"] { background-size: 800% 400%; animation-duration: .58s; animation-timing-function: steps(8,end); }
-.page-npc[data-state="hurt"] { background-size: 600% 400%; animation-duration: .65s; animation-timing-function: steps(6,end); animation-iteration-count: 1; filter: drop-shadow(0 0 7px #ff5a4d); }
-.page-npc.is-hop { animation-name: page-npc-hop, page-npc-frames; animation-duration: .5s, .8s; animation-timing-function: ease-out, steps(4,end); animation-iteration-count: 1, infinite; }
+.page-npc[data-state="idle"] {
+  background-size: 400% 400%;
+  animation-duration: 1.15s;
+  animation-timing-function: steps(4, end);
+}
+.page-npc[data-state="walk"] {
+  background-size: 600% 400%;
+  animation-duration: .9s;
+  animation-timing-function: steps(6, end);
+}
+.page-npc[data-state="run"] {
+  background-size: 800% 400%;
+  animation-duration: .72s;
+  animation-timing-function: steps(8, end);
+}
+.page-npc[data-state="hurt"] {
+  background-size: 600% 400%;
+  animation-duration: .72s;
+  animation-timing-function: steps(6, end);
+  animation-iteration-count: 1;
+  filter: drop-shadow(0 0 7px #ff5a4d);
+}
+.page-npc.is-hop {
+  animation-name: page-npc-hop, page-npc-frames;
+  animation-duration: .48s, 1.15s;
+  animation-timing-function: ease-out, steps(4, end);
+  animation-iteration-count: 1, infinite;
+}
 .page-npc-bubble {
   position: absolute;
   left: 50%;
@@ -55,16 +78,27 @@
 }
 .page-npc-bubble[hidden] { display: none !important; }
 .page-npc-bubble::after {
-  position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px;
-  border-right: 1px solid #d5bd83; border-bottom: 1px solid #d5bd83;
-  background: #fff7df; content: ""; transform: translateX(-50%) rotate(45deg);
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  border-right: 1px solid #d5bd83;
+  border-bottom: 1px solid #d5bd83;
+  background: #fff7df;
+  content: "";
+  transform: translateX(-50%) rotate(45deg);
 }
-@keyframes page-npc-frames { from { background-position-x: 0%; } to { background-position-x: 100%; } }
+@keyframes page-npc-frames {
+  from { background-position-x: 0%; }
+  to { background-position-x: 100%; }
+}
 @keyframes page-npc-hop {
-  0%,100% { transform: translate(-50%,-50%) translateY(0) scale(1); }
-  42% { transform: translate(-50%,-50%) translateY(-17px) scale(1.05); }
-  72% { transform: translate(-50%,-50%) translateY(1px) scale(.98,1.03); }
+  0%, 100% { transform: translate(-50%, -50%) translateY(0) scale(1); }
+  42% { transform: translate(-50%, -50%) translateY(-13px) scale(1.04); }
+  72% { transform: translate(-50%, -50%) translateY(1px) scale(.99, 1.02); }
 }
-@media (prefers-reduced-motion: reduce) { .page-npc { animation: none !important; } }
-
+@media (prefers-reduced-motion: reduce) {
+  .page-npc { animation: none !important; }
+}
 .game-panel { position: relative; }
