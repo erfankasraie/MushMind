@@ -23,7 +23,7 @@
 | 8 | Leaves | Clustered foliage with transparent gaps |
 | 9 | Wood planks | Horizontal boards, seams and knots |
 
-The atlas is generated from each biome's existing nine-color palette. The same material identity therefore changes tint across Meadow, Woods, Library, Caverns and Sky Islands without changing block IDs, mining, crafting or save data.
+The atlas is generated from each biome's existing nine-color palette. The same material identity therefore changes tint across Meadow, Woods, Library, Caverns and Sky Islands without changing block IDs, mining, crafting or save data. A separate grid-aligned backdrop pass adds distant ridge layers and biome-specific silhouettes: forest canopies, archive ruins, cavern crystals and Sky Islands cloud banks.
 
 ## Character appearance
 
