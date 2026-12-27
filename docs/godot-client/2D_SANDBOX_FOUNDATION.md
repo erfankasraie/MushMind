@@ -14,7 +14,7 @@ The local gameplay region is a flat side-view 2D Pixel Art sandbox. No spherical
 - Nine-slot clickable material hotbar and inventory HUD.
 - Crafting recipes for stone bricks, crystal lamps, and wood planks.
 - Five tiered knowledge chests, from basic science through advanced mathematics and thermodynamics; correct answers award materials and unlock states persist.
-- Sparse local JSON save/load for terrain edits, inventory, opened chests, seed, and player position, with periodic autosave and save-on-close.
+- Sparse local JSON save/load for terrain edits, inventory, opened chests, seed, and player position, with 30-second autosave and save-on-desktop-close/mobile-pause.
 - A single end-to-end integration test for mine → drop → pickup → place → save → reload.
 
 ## Controls
