@@ -684,7 +684,7 @@ async function submitAnswer(selected, selectedButton) {
     setGameMessage(result.timed_out
       ? "زمان پاسخ‌گویی تمام شد؛ این سؤال امتیازی نداشت."
       : result.correct
-        ? `آفرین! ۱۰ امتیاز و ۵ سکه گرفتی. ${result.explanation || ""}`
+        ? `آفرین! ۱۰ امتیاز گرفتی. ${result.explanation || ""}`
         : `این بار درست نبود. ${result.explanation || ""}`);
     game.count += 1;
     game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
