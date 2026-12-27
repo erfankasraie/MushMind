@@ -5,7 +5,7 @@
 - World grid: 24×24 source pixels per terrain tile.
 - Local gameplay remains flat, side-view 2D. Global spherical geography is still shown only through the exploration map.
 - Pixel edges use nearest-neighbour texture filtering. The project enables 2D transform pixel snapping to reduce subpixel shimmer.
-- Character sprites use a 24px-grid silhouette and are drawn as layered pixel clusters so appearance parts can be recolored without duplicating complete spritesheets.
+- Character art uses 24×48 sprite frames assembled from a hand-authored multi-row SVG sheet. Nearest-neighbour filtering and pixel snapping preserve crisp edges.
 
 ## Hand-authored terrain and biome prop atlases
 
@@ -27,7 +27,7 @@ The same material identity changes tint across Meadow, Woods, Library, Caverns a
 
 ## Character appearance
 
-`assets/pixel-art/adventurer_sprite_sheet.svg` is a hand-authored five-pose, 120×48 sprite sheet. It provides idle, two run frames, jump and fall. `pixel_character.gd` builds `AnimatedSprite2D` animations from 24×48 atlas regions and remaps the skin, hair, coat and hat palette colors at runtime. The first customization panel exposes four persistent palette choices and two shape choices:
+`assets/pixel-art/adventurer_sprite_sheet.svg` is a hand-authored 120×288 sprite sheet: five motion poses across six appearance rows (three hairstyles × two hat silhouettes). It provides idle, two run frames, jump and fall. `pixel_character.gd` selects the matching 24×48 atlas row and remaps skin, hair, coat and hat palette colors at runtime. The first customization panel exposes four persistent palette choices and two shape choices:
 
 - Skin tone: 4 options.
 - Hair color: 5 options.
@@ -36,7 +36,7 @@ The same material identity changes tint across Meadow, Woods, Library, Caverns a
 - Hair shape: 3 options.
 - Headwear shape: 2 options.
 
-The character controller drives idle, run, jump and fall animations. The appearance dictionary is stored in the existing local world save; older saves without this field retain the default appearance. Hair/headwear shape selectors remain in the customization UI; the first sprite sheet currently changes palettes while the silhouette variants are future art work.
+The character controller drives idle, run, jump and fall animations. The appearance dictionary is stored in the existing local world save; older saves without this field retain the default appearance. Hair and hat shape selectors choose distinct hand-authored sprite-sheet rows, so those controls now change the actual silhouette as well as the saved appearance data.
 
 ## In-game controls
 
