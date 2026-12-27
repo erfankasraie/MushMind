@@ -519,7 +519,7 @@ async function renderForestPath(payload) {
           previous.disabled = currentPage === 0;
           next.disabled = currentPage === pages.length - 1;
           readButton.disabled = !chapter.read && visitedPages.size !== pages.length;
-          requestAnimationFrame(() => page.classList.add("is-ready"));
+          requestAnimationFrame(() => { page.classList.remove("is-turning"); page.classList.add("is-ready"); });
         };
         previous.addEventListener("click", () => { if (currentPage > 0) { currentPage--; visitedPages.add(currentPage); renderPage(); } });
         next.addEventListener("click", () => { if (currentPage < pages.length - 1) { currentPage++; visitedPages.add(currentPage); renderPage(); } });
