@@ -5,8 +5,10 @@ const footer = document.getElementById("footer");
 const notice = document.querySelector(".notice-back");
 const gameBack = document.getElementById("game-back");
 const tg = window.Telegram?.WebApp;
-const AUTH_STORAGE_KEY = "mushmind.telegram.auth";
+const AUTH_STORAGE_KEY = "mushmind.telegram.oidc.auth";
+const LEGACY_AUTH_STORAGE_KEY = "mushmind.telegram.auth";
 let widgetConfig = null;
+let telegramLoginScriptPromise = null;
 const game = { sessionId: null, pendingSessionId: null, question: null, answered: false, finished: false, count: 0, questionLimit: 0, deadlineAt: 0, timerId: null, loading: false, orderedItems: [], retry: null };
 
 function telegramHaptic(type = "light") {
@@ -64,8 +66,12 @@ document.addEventListener("click", (event) => {
 
 function getAuthHeader() {
   if (tg?.initData) return `tma ${tg.initData}`;
-  try { const token = sessionStorage.getItem(AUTH_STORAGE_KEY); return token ? `tg-widget ${token}` : null; }
-  catch { return null; }
+  try {
+    const oidcToken = sessionStorage.getItem(AUTH_STORAGE_KEY);
+    if (oidcToken) return `tg-oidc ${oidcToken}`;
+    const legacyToken = sessionStorage.getItem(LEGACY_AUTH_STORAGE_KEY);
+    return legacyToken ? `tg-widget ${legacyToken}` : null;
+  } catch { return null; }
 }
 async function api(path, options = {}, timeoutMs = 15000) {
   const authorization = getAuthHeader();
@@ -313,7 +319,7 @@ function renderExploration(world) {
 }
 
 async function refreshExploration() {
-  if (!tg?.initData) return;
+  if (!getAuthHeader()) return;
   const nodesEl = document.getElementById("exploration-nodes");
   try {
     nodesEl.innerHTML = '<p class="empty-quests">در حال بررسی مسیرهای چمنزار…</p>';
@@ -646,50 +652,94 @@ document.querySelectorAll("[data-category]").forEach((button) => {
 });
 const authBack = document.getElementById("auth-back");
 const authStatus = document.getElementById("auth-status");
-const telegramLoginMount = document.getElementById("telegram-login-mount");
 function closeAuth() { authBack.hidden = true; }
 function openAuth() {
   if (getAuthHeader()) { void refreshPlayer(); showNotice("حساب تلگرام شما به MushMind متصل است."); return; }
   authBack.hidden = false;
-  authStatus.textContent = widgetConfig?.telegram_widget_enabled
-    ? "برای ورود امن، از حساب تلگرامت استفاده کن."
-    : "ورود تلگرام هنوز در تنظیمات بات فعال نشده است.";
-  if (widgetConfig?.telegram_widget_enabled) mountTelegramLogin();
+  authStatus.textContent = widgetConfig?.telegram_oidc_enabled
+    ? "برای ورود امن، تأیید را در پنجره رسمی تلگرام انجام بده."
+    : "ورود مرورگری تلگرام هنوز پیکربندی نشده؛ می‌توانی از طریق بات وارد بازی شوی.";
 }
-function mountTelegramLogin() {
-  if (telegramLoginMount.dataset.loaded === "true" || !widgetConfig?.bot_username) return;
-  telegramLoginMount.dataset.loaded = "true";
-  const script = document.createElement("script");
-  script.src = "https://telegram.org/js/telegram-widget.js?22";
-  script.async = true;
-  script.dataset.telegramLogin = widgetConfig.bot_username;
-  script.dataset.size = "large"; script.dataset.radius = "12"; script.dataset.userpic = "false";
-  script.dataset.onauth = "onMushMindTelegramAuth(user)";
-  telegramLoginMount.append(script);
-}
-window.onMushMindTelegramAuth = async (user) => {
-  authStatus.textContent = "در حال تأیید هویت تلگرام…";
-  try {
-    const response = await fetch("/api/auth/telegram-widget", {
-      method: "POST", cache: "no-store", headers: { "content-type": "application/json" },
-      body: JSON.stringify(user)
+async function loadTelegramLoginSdk() {
+  if (window.Telegram?.Login?.auth) return;
+  if (!telegramLoginScriptPromise) {
+    telegramLoginScriptPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://oauth.telegram.org/js/telegram-login.js?6";
+      script.async = true;
+      script.onload = () => window.Telegram?.Login?.auth ? resolve() : reject(new Error("کتابخانه ورود تلگرام بارگذاری نشد."));
+      script.onerror = () => reject(new Error("ارتباط با سرویس ورود تلگرام برقرار نشد."));
+      document.head.append(script);
     });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.auth_token) throw new Error(
-      result.error === "telegram_widget_auth_invalid" ? "تأیید هویت تلگرام ناموفق بود؛ دوباره تلاش کن." : "ورود تلگرام در حال حاضر در دسترس نیست."
-    );
-    sessionStorage.setItem(AUTH_STORAGE_KEY, result.auth_token);
-    closeAuth();
-    showNotice(`خوش اومدی ${result.player?.first_name || "کاوشگر"}! حساب بازی متصل شد. 🍄`);
-    await refreshPlayer(); void refreshExploration();
-  } catch (error) { authStatus.textContent = error.message || "ورود انجام نشد."; }
-};
+  }
+  await telegramLoginScriptPromise;
+}
+async function startTelegramOidcLogin() {
+  if (!widgetConfig?.telegram_oidc_enabled || !widgetConfig?.telegram_login_client_id) {
+    authStatus.textContent = "برای فعال‌سازی ورود مرورگری، Client ID تلگرام باید در تنظیمات سرور ثبت شود.";
+    return;
+  }
+  const loginButton = document.getElementById("telegram-oidc-login");
+  loginButton.disabled = true;
+  authStatus.textContent = "در حال آماده‌سازی تأیید امن تلگرام…";
+  try {
+    const nonceResponse = await fetch("/api/auth/telegram-oidc/nonce", { method: "POST", cache: "no-store" });
+    const noncePayload = await nonceResponse.json().catch(() => ({}));
+    if (!nonceResponse.ok || !noncePayload.nonce) throw new Error("آماده‌سازی ورود تلگرام ناموفق بود.");
+    await loadTelegramLoginSdk();
+    window.Telegram.Login.auth({
+      client_id: Number(widgetConfig.telegram_login_client_id),
+      scope: ["openid", "profile"],
+      nonce: noncePayload.nonce,
+      lang: "fa"
+    }, async (result) => {
+      if (result?.error) {
+        authStatus.textContent = "ورود لغو شد یا تلگرام نتوانست تأیید را کامل کند.";
+        loginButton.disabled = false;
+        return;
+      }
+      if (!result?.id_token) {
+        authStatus.textContent = "پاسخ معتبر از تلگرام دریافت نشد؛ دوباره تلاش کن.";
+        loginButton.disabled = false;
+        return;
+      }
+      authStatus.textContent = "در حال بررسی امضای هویت تلگرام…";
+      try {
+        const response = await fetch("/api/auth/telegram-oidc", {
+          method: "POST", cache: "no-store",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id_token: result.id_token, nonce: noncePayload.nonce })
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.auth_token) throw new Error(
+          payload.error === "telegram_oidc_auth_invalid"
+            ? "اعتبارسنجی هویت تلگرام ناموفق بود؛ دوباره وارد شو."
+            : "ورود تلگرام در حال حاضر در دسترس نیست."
+        );
+        sessionStorage.setItem(AUTH_STORAGE_KEY, payload.auth_token);
+        closeAuth();
+        showNotice("خوش اومدی " + (payload.player?.first_name || "کاوشگر") + "! حساب بازی متصل شد. 🍄");
+        await refreshPlayer();
+        void refreshExploration();
+      } catch (error) {
+        authStatus.textContent = error.message || "ورود انجام نشد.";
+        loginButton.disabled = false;
+      }
+    });
+  } catch (error) {
+    authStatus.textContent = error.message || "ورود تلگرام آماده نشد.";
+    loginButton.disabled = false;
+  }
+}
+document.getElementById("telegram-oidc-login").addEventListener("click", startTelegramOidcLogin);
 document.getElementById("account-button").addEventListener("click", openAuth);
 document.getElementById("auth-close").addEventListener("click", closeAuth);
 authBack.addEventListener("click", event => { if (event.target === authBack) closeAuth(); });
 async function loadTelegramAuthConfig() {
-  try { const response = await fetch("/api/auth/config", { cache: "no-store" }); if (response.ok) widgetConfig = await response.json(); }
-  catch { /* Mini App auth does not depend on widget configuration. */ }
+  try {
+    const response = await fetch("/api/auth/config", { cache: "no-store" });
+    if (response.ok) widgetConfig = await response.json();
+  } catch { /* Mini App auth does not depend on browser login configuration. */ }
 }
 document.getElementById("game-close").addEventListener("click", closeGame);
 document.getElementById("game-next").addEventListener("click", () => {
