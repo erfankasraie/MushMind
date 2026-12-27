@@ -717,7 +717,7 @@ async function handleApi(request, env, url) {
     // A retry after a lost response must return the original session, not create another one.
     if (existing) {
       if (existing.category_id !== category.id) return json({ error: "session_conflict" }, 409);
-      return json({ session: { ...existing } });
+      return json({ session: { ...existing, category_slug: category.slug, stage_details: getStageDetails(category.slug, existing.stage_number) } });
     }
 
     const level = getLevelProgress(player.xp || 0).level;
@@ -783,7 +783,7 @@ async function handleApi(request, env, url) {
         "SELECT id, category_id, status, question_limit, time_limit_seconds, player_level, stage_number, lives_remaining, correct_answers, wrong_answers FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(requestedSessionId, player.id).first();
       if (!raced || raced.category_id !== category.id) throw error;
-      return json({ session: { ...raced } });
+      return json({ session: { ...raced, category_slug: category.slug, stage_details: getStageDetails(category.slug, raced.stage_number) } });
     }
     const session = { id: requestedSessionId, category_id: category.id, category_slug: category.slug, status: "active", ...stageConfig, player_level: level, stage_number: stageNumber, stage_details: getStageDetails(category.slug, stageNumber), lives_remaining: PATH_RULES.livesPerStage, correct_answers: 0, wrong_answers: 0, coins_charged: PATH_RULES.stageEntryCoins, biome_slug: category.biome_slug, forest_title_fa: category.forest_title_fa, forest_description_fa: category.forest_description_fa, accent_color: category.accent_color, hero_icon: category.hero_icon };
     const firstQuestion = await assignFirstSessionQuestion(env, player, session);
