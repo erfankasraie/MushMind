@@ -1,4 +1,6 @@
 import "@fontsource-variable/vazirmatn";
+import { initAmbientNPCs } from "./ambient-npcs.js";
+import "./ambient-npcs.css";
 
 const levels = [...document.querySelectorAll(".level")];
 const footer = document.getElementById("footer");
@@ -1411,6 +1413,7 @@ if (tg?.BackButton) {
     if (!gameBack.hidden) { closeGame(); return; }
     if (!authBack.hidden) { closeAuth(); return; }
     if (activePage !== "home") showPage("home");
+initAmbientNPCs();
   });
   const modalObserver = new MutationObserver(syncMiniAppBackButton);
   modalObserver.observe(gameBack, { attributes: true, attributeFilter: ["hidden"] });
