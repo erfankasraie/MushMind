@@ -435,12 +435,13 @@ func _in_reach(cell: Vector2i) -> bool:
 
 func save_world() -> bool:
 	var edits: Dictionary = {}
-	for cell in cells:
-		var x := Vector2i(cell).x
-		var y := Vector2i(cell).y
-		var generated := _generated_block(Vector2i(x, y))
-		if int(cells[cell]) != generated:
-			edits["%d,%d" % [x, y]] = int(cells[cell])
+	for y in range(WORLD_HEIGHT):
+		for x in range(WORLD_WIDTH):
+			var cell := Vector2i(x, y)
+			var current := get_block(cell)
+			var generated := _generated_block(cell)
+			if current != generated:
+				edits["%d,%d" % [x, y]] = current
 	var data := {
 		"version": 1,
 		"seed": world_seed,
