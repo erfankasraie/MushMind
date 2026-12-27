@@ -104,6 +104,10 @@ func _run() -> void:
 	world.player.global_position = world.terrain.to_global(world.terrain.map_to_local(placement + Vector2i(-2, 0)))
 	assert(world.place_block(placement, item_id), "Building should place the selected block")
 	assert(world.get_block(placement) != 0, "Placed block must appear in terrain")
+	var far_player_cell := Vector2i(500, world._surface_y(500) - 4)
+	world.player.global_position = world.terrain.to_global(world.terrain.map_to_local(far_player_cell))
+	world._refresh_active_chunks()
+	assert(world.active_chunks.has("7,0"), "Player should be in the far chunk before saving")
 
 	assert(world.save_world(), "Save should succeed")
 	var expected_item_count := world.inventory.get_quantity(item_id)
@@ -124,8 +128,7 @@ func _run() -> void:
 	assert(restored.inventory.get_quantity(&"wood_plank") == expected_planks, "Wood planks should survive reload")
 	assert(restored.opened_chests.has("meadow_chest"), "Chest unlock state should survive reload")
 	assert(restored.get_block(far_cell) == DIRT, "Edits in unloaded chunks should survive reload")
-	restored.player.global_position = restored.terrain.to_global(restored.terrain.map_to_local(far_cell))
-	restored._refresh_active_chunks()
+	assert(restored.active_chunks.has("7,0"), "Saved player location should restore the correct active chunks")
 	assert(restored.terrain.get_cell_source_id(far_cell) == 0, "Reloaded far chunk should render its saved edit")
 
 	restored.queue_free()
