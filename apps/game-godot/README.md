@@ -35,3 +35,4 @@ The starter platforms and ground use collision shapes. The character and environ
 - Progress is temporary and resets when the game restarts.
 
 See [the client technical design](../../docs/godot-client/TECHNICAL_DESIGN.md) for the planned web/Godot/backend split.
+\n\nRun the inventory logic check from the repository root:\n\n```bash\ngodot --headless --path apps/game-godot --script res://tests/test_local_inventory.gd\n```\n
