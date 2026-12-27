@@ -54,9 +54,8 @@ const activeObserver = new IntersectionObserver((entries) => {
 }, { threshold: 0.58 });
 levels.forEach((level) => activeObserver.observe(level));
 
-const updateFooter = () => footer.classList.toggle("hidden", window.scrollY > 120);
-window.addEventListener("scroll", updateFooter, { passive: true });
-updateFooter();
+// The app navigation is persistent; legacy scroll-to-hide behavior is intentionally disabled.
+footer.classList.remove("hidden");
 
 document.addEventListener("click", (event) => {
   const trigger = event.target.closest("[data-notice]");
@@ -342,7 +341,8 @@ document.getElementById("exploration-nodes").addEventListener("click", async (ev
   try {
     const result = await api(`/api/explore/${encodeURIComponent(button.dataset.exploreNode)}`, { method: "POST" });
     if (result.discovered) {
-      showNotice(`کشف تازه! ${result.collectible.icon} ${result.collectible.title_fa}\n+${result.rewards.xp} XP · +${result.rewards.coins} سکه`);
+      celebrateDiscovery(result.collectible.icon, result.collectible.title_fa, result.rewards);
+      telegramHaptic("success");
       await Promise.all([refreshExploration(), refreshPlayer({ retries: 0 })]);
     } else {
       showNotice("این نقطه قبلاً کشف شده است.");
@@ -482,6 +482,7 @@ async function submitPuzzleAnswer() {
       method: "POST",
       body: JSON.stringify({ question_id: game.question.id, ordered_items: game.orderedItems }),
     });
+    try { tg?.HapticFeedback?.notificationOccurred?.(result.correct ? "success" : "error"); } catch { /* optional */ }
     const solution = result.correct_sequence?.join(" ← ");
     setGameMessage(result.timed_out
       ? "زمان پاسخ‌گویی تمام شد؛ بریم سراغ چالش بعدی."
@@ -570,6 +571,7 @@ async function submitTimeout() {
       body: JSON.stringify({ question_id: game.question.id, timed_out: true }),
     });
     game.count += 1;
+    telegramHaptic("light");
     setGameMessage("زمان پاسخ‌گویی تمام شد؛ بریم سراغ پرسش بعدی.");
     const next = document.getElementById("game-next");
     next.textContent = "پرسش بعدی";
@@ -638,7 +640,7 @@ document.getElementById("daily-quest-list").addEventListener("click", async (eve
   button.textContent = "در حال دریافت…";
   try {
     const result = await api(`/api/quests/${encodeURIComponent(button.dataset.claimQuest)}/claim`, { method: "POST" });
-    showNotice(`پاداش دریافت شد: ${result.rewards.xp} XP و ${result.rewards.coins} سکه 🍄`);
+    celebrateDiscovery("🎁", "پاداش مأموریت دریافت شد", result.rewards);
     await refreshPlayer();
   } catch (error) {
     button.disabled = false;
@@ -767,12 +769,7 @@ if (tg) {
     root.dataset.telegramColorScheme = tg.colorScheme || "dark";
   };
   syncTelegramTheme(); tg.onEvent?.("themeChanged", syncTelegramTheme);
-  if (tg.isVersionAtLeast?.("6.1") && tg.BackButton) {
-    const syncBack = () => gameBack.hidden ? tg.BackButton.hide() : tg.BackButton.show();
-    tg.BackButton.onClick(closeGame);
-    new MutationObserver(syncBack).observe(gameBack, { attributes:true, attributeFilter:["hidden"] });
-    syncBack();
-  }
+  // BackButton is managed by the app-shell navigation controller below.
   if (tg.isVersionAtLeast("6.1")) {
     tg.setHeaderColor("#193f32");
     tg.setBackgroundColor("#193f32");
@@ -868,3 +865,59 @@ if (getAuthHeader()) {
   void refreshPlayer({ retries: 0 });
   void refreshExploration();
 }
+
+
+// v0.5: tactile feedback, gentle transitions and discovery celebration.
+function celebrateDiscovery(icon, title, rewards = {}) {
+  const toast = document.createElement("div");
+  toast.className = "discovery-toast";
+  toast.setAttribute("role", "status");
+  const symbol = document.createElement("span");
+  symbol.className = "discovery-toast-icon";
+  symbol.textContent = icon || "✨";
+  const copy = document.createElement("div");
+  const heading = document.createElement("strong");
+  heading.textContent = title || "کشف تازه!";
+  const detail = document.createElement("small");
+  const parts = [];
+  if (Number.isFinite(Number(rewards.xp))) parts.push(`+${Number(rewards.xp).toLocaleString("fa-IR")} XP`);
+  if (Number.isFinite(Number(rewards.coins))) parts.push(`+${Number(rewards.coins).toLocaleString("fa-IR")} سکه`);
+  detail.textContent = parts.join(" · ") || "به کلکسیونت اضافه شد";
+  copy.append(heading, detail);
+  toast.append(symbol, copy);
+  document.body.append(toast);
+  requestAnimationFrame(() => toast.classList.add("is-visible"));
+  window.setTimeout(() => {
+    toast.classList.remove("is-visible");
+    window.setTimeout(() => toast.remove(), 350);
+  }, 3000);
+  const burst = document.createElement("div");
+  burst.className = "discovery-burst";
+  burst.setAttribute("aria-hidden", "true");
+  ["✨", "🍄", "🌟", "🌿", "✨", "⭐"].forEach((particle, index) => {
+    const item = document.createElement("span");
+    item.textContent = particle;
+    item.style.setProperty("--particle-index", String(index));
+    burst.append(item);
+  });
+  document.body.append(burst);
+  window.setTimeout(() => burst.remove(), 1100);
+}
+
+// Reveal sections and collection entries in a restrained staggered rhythm.
+const pageMotionObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (!entry.isIntersecting) return;
+    entry.target.classList.add("motion-in");
+    pageMotionObserver.unobserve(entry.target);
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll(".home-shortcuts .shortcut-card, .quest-page-card, .quest-encouragement, .profile-card, .profile-progress-card, .achievement-card").forEach((element, index) => {
+  element.style.setProperty("--motion-delay", `${Math.min(index, 4) * 65}ms`);
+  pageMotionObserver.observe(element);
+});
+
+const accountButton = document.getElementById("account-button");
+accountButton?.addEventListener("click", openAuth);
+
+// Keep the Telegram back control in sync with pages and modal state.
