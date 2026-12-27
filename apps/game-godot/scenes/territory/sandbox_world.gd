@@ -8,6 +8,7 @@ const BiomeCatalogScript = preload("res://systems/world/biome_catalog.gd")
 const ExplorationStateScript = preload("res://systems/world/exploration_state.gd")
 const WorldMapCanvasScript = preload("res://scenes/territory/world_map_canvas.gd")
 const PixelArtLibraryScript = preload("res://systems/art/pixel_art_library.gd")
+const BIOME_PROP_ATLAS = preload("res://assets/pixel-art/biome_props_atlas.svg")
 
 const TILE_SIZE := 24
 const CHUNK_SIZE := 64
@@ -101,6 +102,7 @@ var active_chest_id := ""
 var opened_chests: Dictionary = {}
 var chest_nodes: Dictionary = {}
 var chest_room_centers: Array[Vector2i] = []
+var biome_prop_nodes: Array[Sprite2D] = []
 
 
 func _notification(what: int) -> void:
@@ -119,6 +121,7 @@ func _ready() -> void:
 	_cache_chest_rooms()
 	_create_terrain()
 	_generate_world()
+	_create_biome_props()
 	_create_boundaries()
 	player = PlayerScene.instantiate() as CharacterBody2D
 	add_child(player)
@@ -237,55 +240,137 @@ func _draw() -> void:
 
 func _draw_distant_landscape() -> void:
 	var far_color := Color("#6f9f91")
-	var near_color := Color("#82b4a0")
+	var middle_color := Color("#82b4a0")
+	var near_color := Color("#a5c5a0")
 	match current_biome_id:
 		&"whispering_woods":
-			far_color = Color("#365d50")
-			near_color = Color("#47735c")
+			far_color = Color("#294d43")
+			middle_color = Color("#365f4d")
+			near_color = Color("#527b57")
 		&"forgotten_library":
-			far_color = Color("#82745f")
-			near_color = Color("#a18b6b")
+			far_color = Color("#6f6658")
+			middle_color = Color("#95816a")
+			near_color = Color("#b09a78")
 		&"crystal_caverns":
-			far_color = Color("#1b2d49")
-			near_color = Color("#30445f")
+			far_color = Color("#17263d")
+			middle_color = Color("#263b57")
+			near_color = Color("#36536b")
 		&"sky_islands":
-			far_color = Color("#79a8c9")
-			near_color = Color("#a4cbe0")
+			far_color = Color("#6995b8")
+			middle_color = Color("#8ab6d0")
+			near_color = Color("#b3d5e4")
+	var viewport_width := 30000
 	for index in range(-2, 46):
 		var x := index * 288
-		var rise := 24 + posmod(index * 37 + 12, 4) * 24
-		var ridge_y := 390 - rise
-		draw_rect(Rect2(x, ridge_y, 288, 240), far_color)
-		draw_rect(Rect2(x + 24, ridge_y - 24, 240, 24), far_color)
-		draw_rect(Rect2(x + 72, ridge_y - 48, 144, 24), far_color)
-		draw_rect(Rect2(x + 24, ridge_y + 72, 240, 24), near_color)
+		var peak := 300 - posmod(index * 37 + 12, 6) * 24
+		var far_points := PackedVector2Array([
+			Vector2(x, 470), Vector2(x, peak + 72), Vector2(x + 48, peak + 48),
+			Vector2(x + 96, peak), Vector2(x + 144, peak + 24),
+			Vector2(x + 192, peak - 24), Vector2(x + 240, peak + 36),
+			Vector2(x + 288, peak + 72), Vector2(x + 288, 470)
+		])
+		draw_colored_polygon(far_points, far_color)
+		var mid_y := peak + 120 + posmod(index * 19, 3) * 24
+		var mid_points := PackedVector2Array([
+			Vector2(x, 490), Vector2(x, mid_y + 48), Vector2(x + 48, mid_y + 24),
+			Vector2(x + 96, mid_y), Vector2(x + 144, mid_y + 24),
+			Vector2(x + 192, mid_y - 12), Vector2(x + 240, mid_y + 24),
+			Vector2(x + 288, mid_y + 48), Vector2(x + 288, 490)
+		])
+		draw_colored_polygon(mid_points, middle_color)
+		draw_rect(Rect2(x + 24, mid_y + 48, 240, 12), near_color)
+		# Pixel clusters break up otherwise flat mountain silhouettes.
+		for fleck in range(3):
+			var fx := x + 36 + posmod(index * 13 + fleck * 47, 210)
+			var fy := peak + 54 + posmod(index * 7 + fleck * 19, 42)
+			draw_rect(Rect2(fx, fy, 12, 4), near_color.darkened(0.08))
 	match current_biome_id:
+		&"mushroom_meadow":
+			for x in range(144, WORLD_WIDTH * TILE_SIZE, 624):
+				var hill_y := 300 + posmod(int(x / 24), 4) * 18
+				draw_rect(Rect2(x, hill_y, 144, 12), Color("#9fbd91"))
+				draw_rect(Rect2(x + 24, hill_y - 12, 96, 12), Color("#b8c99a"))
 		&"whispering_woods":
-			for x in range(120, WORLD_WIDTH * TILE_SIZE, 336):
-				var trunk_y := 420 - posmod(int(x / 24), 4) * 12
-				draw_rect(Rect2(x + 60, trunk_y - 168, 24, 168), Color("#4a493c"))
-				draw_rect(Rect2(x + 12, trunk_y - 192, 120, 48), Color("#315d48"))
-				draw_rect(Rect2(x + 36, trunk_y - 216, 72, 24), Color("#477a53"))
-				draw_rect(Rect2(x + 36, trunk_y - 144, 72, 24), Color("#3b6b4b"))
+			for x in range(96, WORLD_WIDTH * TILE_SIZE, 264):
+				var tree_y := 390 - posmod(int(x / 24), 4) * 12
+				draw_rect(Rect2(x + 48, tree_y - 156, 24, 156), Color("#453d35"))
+				draw_rect(Rect2(x + 12, tree_y - 180, 96, 48), Color("#244f3d"))
+				draw_rect(Rect2(x + 24, tree_y - 204, 72, 48), Color("#39764b"))
+				draw_rect(Rect2(x + 36, tree_y - 192, 24, 12), Color("#69a65d"))
+				draw_rect(Rect2(x + 12, tree_y - 144, 24, 12), Color("#4d8c50"))
 		&"forgotten_library":
-			for x in range(180, WORLD_WIDTH * TILE_SIZE, 480):
-				draw_rect(Rect2(x, 276, 24, 168), Color("#75624f"))
-				draw_rect(Rect2(x + 24, 252, 24, 24), Color("#9b8264"))
-				draw_rect(Rect2(x + 48, 276, 24, 168), Color("#8d765d"))
-				draw_rect(Rect2(x - 12, 252, 96, 24), Color("#b29a75"))
-				draw_rect(Rect2(x + 24, 300, 24, 24), Color("#4d4a4b"))
+			for x in range(144, WORLD_WIDTH * TILE_SIZE, 384):
+				draw_rect(Rect2(x, 252, 24, 192), Color("#6f6252"))
+				draw_rect(Rect2(x + 24, 228, 24, 24), Color("#b49a74"))
+				draw_rect(Rect2(x + 48, 252, 24, 192), Color("#89745c"))
+				draw_rect(Rect2(x - 12, 228, 96, 24), Color("#c2aa81"))
+				draw_rect(Rect2(x + 24, 288, 24, 48), Color("#343d43"))
+				draw_rect(Rect2(x + 6, 252, 12, 12), Color("#d8c49b"))
 		&"crystal_caverns":
-			for x in range(120, WORLD_WIDTH * TILE_SIZE, 264):
-				draw_rect(Rect2(x, 288, 24, 96), Color("#3b6c80"))
-				draw_rect(Rect2(x + 24, 312, 24, 72), Color("#5a9eae"))
-				draw_rect(Rect2(x + 48, 336, 24, 48), Color("#3b6c80"))
-				draw_rect(Rect2(x + 24, 288, 24, 24), Color("#8bdce2"))
+			for x in range(96, WORLD_WIDTH * TILE_SIZE, 240):
+				draw_rect(Rect2(x, 300, 12, 96), Color("#2f6077"))
+				draw_rect(Rect2(x + 12, 276, 12, 120), Color("#478ca0"))
+				draw_rect(Rect2(x + 24, 312, 12, 84), Color("#69c5d1"))
+				draw_rect(Rect2(x + 12, 276, 12, 12), Color("#c0fff0"))
 		&"sky_islands":
-			for x in range(72, WORLD_WIDTH * TILE_SIZE, 384):
-				var cloud_y := 216 + posmod(int(x / 24), 4) * 24
-				draw_rect(Rect2(x, cloud_y, 144, 24), Color(0.91, 0.97, 1.0, 0.68))
-				draw_rect(Rect2(x + 24, cloud_y - 24, 96, 24), Color(0.95, 0.99, 1.0, 0.76))
-				draw_rect(Rect2(x + 48, cloud_y + 24, 72, 24), Color(0.86, 0.94, 1.0, 0.58))
+			for x in range(72, WORLD_WIDTH * TILE_SIZE, 336):
+				var cloud_y := 180 + posmod(int(x / 24), 5) * 24
+				draw_rect(Rect2(x, cloud_y, 168, 18), Color(0.91, 0.97, 1.0, 0.74))
+				draw_rect(Rect2(x + 24, cloud_y - 18, 120, 18), Color(0.98, 1.0, 1.0, 0.88))
+				draw_rect(Rect2(x + 48, cloud_y + 18, 72, 12), Color(0.84, 0.94, 1.0, 0.62))
+
+
+func _create_biome_props() -> void:
+	for prop in biome_prop_nodes:
+		if is_instance_valid(prop):
+			prop.queue_free()
+	biome_prop_nodes.clear()
+	var placements: Array[Dictionary] = []
+	match current_biome_id:
+		&"mushroom_meadow":
+			for x in [34, 78, 142, 214, 318, 402, 476]:
+				placements.append({"kind": 0, "x": x})
+			for x in [54, 112, 184, 276, 356, 448]:
+				placements.append({"kind": 1, "x": x})
+		&"whispering_woods":
+			for x in [42, 132, 228, 326, 438]:
+				placements.append({"kind": 2, "x": x})
+			for x in [82, 178, 278, 378, 482]:
+				placements.append({"kind": 1, "x": x})
+		&"forgotten_library":
+			for x in [82, 238, 392]:
+				placements.append({"kind": 3, "x": x})
+			for x in [150, 320, 466]:
+				placements.append({"kind": 1, "x": x})
+		&"crystal_caverns":
+			for x in [42, 126, 254, 374, 470]:
+				placements.append({"kind": 4, "x": x})
+		&"sky_islands":
+			for x in [56, 170, 286, 408]:
+				placements.append({"kind": 5, "x": x})
+			for x in [112, 352]:
+				placements.append({"kind": 4, "x": x})
+	for placement in placements:
+		var x := int(placement.x)
+		if current_biome_id == &"sky_islands":
+			var island_y := _surface_y(x)
+			_add_biome_prop(int(placement.kind), x, island_y)
+		else:
+			_add_biome_prop(int(placement.kind), x, _surface_y(x))
+
+
+func _add_biome_prop(kind: int, cell_x: int, surface_y: int) -> void:
+	var atlas_texture := AtlasTexture.new()
+	atlas_texture.atlas = BIOME_PROP_ATLAS
+	atlas_texture.region = Rect2(72.0 * float(kind), 0.0, 72.0, 120.0)
+	var sprite := Sprite2D.new()
+	sprite.name = "BiomeProp_%d_%d" % [kind, cell_x]
+	sprite.texture = atlas_texture
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.position = Vector2(cell_x * TILE_SIZE + TILE_SIZE * 0.5, surface_y * TILE_SIZE - 60.0)
+	sprite.z_index = 0
+	add_child(sprite)
+	biome_prop_nodes.append(sprite)
 
 
 func _create_terrain() -> void:
@@ -297,7 +382,8 @@ func _create_terrain() -> void:
 	add_child(terrain)
 
 
-func _make_tile_set() -> TileSet:	var tile_set := TileSet.new()
+func _make_tile_set() -> TileSet:
+	var tile_set := TileSet.new()
 	tile_set.tile_size = Vector2i(TILE_SIZE, TILE_SIZE)
 	tile_set.add_physics_layer()
 	tile_set.set_physics_layer_collision_layer(0, 1)
@@ -845,6 +931,7 @@ func _travel_to_biome(biome_id: StringName) -> void:
 	current_biome_id = biome_id
 	world_seed = _seed_for_biome(current_biome_id)
 	_generate_world()
+	_create_biome_props()
 	terrain.tile_set = _make_tile_set()
 	world_edits = biome_world_edits.get(String(current_biome_id), {}).duplicate(true)
 	var spawn_x := int(BiomeCatalogScript.get_biome(current_biome_id).spawn_x)
