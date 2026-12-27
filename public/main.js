@@ -632,6 +632,7 @@ async function renderForestPath(payload) {
           }
         };
         readButton.closeBook = closeBook;
+        readButton.openBook = openBook;
         const turnPage = async (direction) => {
           if (!opened || turnInProgress) return;
           const target = currentPage + (direction === "next" ? 2 : -2);
@@ -730,11 +731,13 @@ document.getElementById("forest-experience").addEventListener("click", async (ev
     readButton.disabled = true;
     readButton.textContent = "در حال ثبت مطالعه…";
     try {
+      if (readButton.closeBook) await readButton.closeBook();
       await api(`/api/forests/${encodeURIComponent(activeForestSlug)}/chapters/${readButton.dataset.markChapterRead}/read`, { method: "POST" });
       await loadForestPath(activeForestSlug);
     } catch (error) {
       readButton.disabled = false;
       readButton.textContent = "مطالعه کردم؛ مسیر را باز کن";
+      if (readButton.openBook) void readButton.openBook();
       showNotice(error.message);
     }
     return;
