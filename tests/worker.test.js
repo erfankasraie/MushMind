@@ -187,3 +187,13 @@ test("browser logout rejects cross-origin requests", async () => {
   }), { DB: {} });
   assert.equal(response.status, 403);
 });
+
+
+test("Telegram browser login nonce endpoint rejects cross-origin requests", async () => {
+  const response = await worker.fetch(new Request("https://mush.chetap.ir/api/auth/telegram-oidc/nonce", {
+    method: "POST",
+    headers: { origin: "https://attacker.example" }
+  }), { TELEGRAM_LOGIN_CLIENT_ID: "9030412418", BOT_TOKEN: botToken });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "same_origin_required" });
+});
