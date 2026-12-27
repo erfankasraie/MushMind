@@ -736,19 +736,19 @@ async function handleApi(request, env, url) {
       if (!lastRefillMs) {
         const cooldownStartedAt = new Date(nowMs).toISOString();
         await env.DB.prepare("INSERT OR IGNORE INTO player_coin_refills (player_id, last_refill_at) VALUES (?, ?)").bind(player.id, cooldownStartedAt).run();
-        const availableAt = new Date(nowMs + DAY_SECONDS * 1000).toISOString();
+        const availableAt = new Date(nowMs + PATH_RULES.dailyRefillSeconds * 1000).toISOString();
         return json({ error: "coin_refill_cooldown", available_at: availableAt }, 429);
       }
       if (nowMs - lastRefillMs < DAY_SECONDS * 1000) {
-        const availableAt = new Date(lastRefillMs + DAY_SECONDS * 1000).toISOString();
+        const availableAt = new Date(lastRefillMs + PATH_RULES.dailyRefillSeconds * 1000).toISOString();
         return json({ error: "coin_refill_cooldown", available_at: availableAt }, 429);
       }
       const refillAt = new Date(nowMs).toISOString();
       const refillResults = await env.DB.batch([
         env.DB.prepare("UPDATE player_coin_refills SET last_refill_at = ? WHERE player_id = ? AND last_refill_at <= ?")
-          .bind(refillAt, player.id, new Date(nowMs - DAY_SECONDS * 1000).toISOString()),
-        env.DB.prepare("UPDATE players SET coins = coins + 50, updated_at = ? WHERE id = ? AND coins < 50 AND changes() = 1")
-          .bind(refillAt, player.id),
+          .bind(refillAt, player.id, new Date(nowMs - PATH_RULES.dailyRefillSeconds * 1000).toISOString()),
+        env.DB.prepare("UPDATE players SET coins = coins + ?, updated_at = ? WHERE id = ? AND coins < ? AND changes() = 1")
+          .bind(PATH_RULES.dailyRefillCoins, refillAt, player.id, PATH_RULES.stageEntryCoins),
       ]);
       if (!refillResults[0]?.meta?.changes) {
         const latest = await env.DB.prepare("SELECT last_refill_at FROM player_coin_refills WHERE player_id = ?").bind(player.id).first();
