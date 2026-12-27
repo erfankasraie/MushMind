@@ -52,7 +52,7 @@ See [2D Sandbox Foundation](../../docs/godot-client/2D_SANDBOX_FOUNDATION.md).
 - The player, terrain, mining, placement and inventory are client-side.
 - The local inventory and sparse terrain edits persist in a JSON save; nearby chunks stream in and out around the player.
 - No account login, cloud sync, D1 writes, server-authoritative inventory, XP, Coins, Spores, ownership or production rewards are connected.
-- This is not yet a chunk-streamed world and is not the final art pipeline.
+- This is not yet an infinite or globally synchronized world and is not the final art pipeline.
 
 ## Run the inventory logic check
 
