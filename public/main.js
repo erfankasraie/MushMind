@@ -5,8 +5,7 @@ const footer = document.getElementById("footer");
 const notice = document.querySelector(".notice-back");
 const gameBack = document.getElementById("game-back");
 const tg = window.Telegram?.WebApp;
-const AUTH_STORAGE_KEY = "mushmind.telegram.oidc.auth";
-const LEGACY_AUTH_STORAGE_KEY = "mushmind.telegram.auth";
+let browserSessionAuthenticated = false;
 let widgetConfig = null;
 let telegramLoginScriptPromise = null;
 const game = { sessionId: null, pendingSessionId: null, question: null, answered: false, finished: false, count: 0, questionLimit: 0, deadlineAt: 0, timerId: null, loading: false, orderedItems: [], retry: null };
@@ -66,17 +65,14 @@ document.addEventListener("click", (event) => {
 });
 
 function getAuthHeader() {
-  if (tg?.initData) return `tma ${tg.initData}`;
-  try {
-    const oidcToken = sessionStorage.getItem(AUTH_STORAGE_KEY);
-    if (oidcToken) return `tg-oidc ${oidcToken}`;
-    const legacyToken = sessionStorage.getItem(LEGACY_AUTH_STORAGE_KEY);
-    return legacyToken ? `tg-widget ${legacyToken}` : null;
-  } catch { return null; }
+  return tg?.initData ? `tma ${tg.initData}` : null;
+}
+function hasAuth() {
+  return Boolean(getAuthHeader() || browserSessionAuthenticated);
 }
 async function api(path, options = {}, timeoutMs = 15000) {
   const authorization = getAuthHeader();
-  if (!authorization) throw new Error("برای بازی ابتدا با تلگرام وارد شو.");
+  if (!authorization && !browserSessionAuthenticated) throw new Error("برای بازی ابتدا با تلگرام وارد شو.");
   const method = (options.method || "GET").toUpperCase();
   // GETs are safe to retry. Session creation uses a stable ID and is idempotent.
   const retryable = method === "GET" || (method === "POST" && path === "/api/sessions" && Boolean(options.body));
@@ -91,14 +87,16 @@ async function api(path, options = {}, timeoutMs = 15000) {
         ...options,
         signal: controller.signal,
         cache: "no-store",
+        credentials: "same-origin",
         headers: {
           "content-type": "application/json",
-          authorization,
+          ...(authorization ? { authorization } : {}),
           ...(options.headers || {}),
         },
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
+        if (response.status === 401 && !tg?.initData) browserSessionAuthenticated = false;
         const messages = {
           category_has_no_questions: "برای این مرحله هنوز سؤالی ثبت نشده است.",
           category_not_found: "این مرحله در حال حاضر فعال نیست.",
@@ -223,7 +221,7 @@ async function refreshPlayer({ retries = 1 } = {}) {
   const fill = document.getElementById("xp-progress-fill");
   const track = document.getElementById("xp-progress");
   const caption = document.getElementById("xp-caption");
-  if (!getAuthHeader()) {
+  if (!hasAuth()) {
     [pointsEl, coinsEl, levelEl, xpEl].forEach((el) => { el.textContent = "—"; });
     renderDailyQuests();
     renderAchievements();
@@ -369,7 +367,7 @@ function renderExploration(world) {
 }
 
 async function refreshExploration() {
-  if (!getAuthHeader()) return;
+  if (!hasAuth()) return;
   const nodesEl = document.getElementById("exploration-nodes");
   try {
     nodesEl.innerHTML = '<p class="empty-quests">در حال بررسی مسیرهای چمنزار…</p>';
@@ -446,7 +444,7 @@ async function startGame(slug) {
   document.getElementById("game-next").hidden = true;
   setGameMessage("");
   try {
-    if (!getAuthHeader()) throw new Error("برای شروع بازی، ابتدا با حساب تلگرام وارد MushMind شو.");
+    if (!hasAuth()) throw new Error("برای شروع بازی، ابتدا با حساب تلگرام وارد MushMind شو.");
     game.pendingSessionId ||= crypto.randomUUID();
     document.getElementById("game-progress").textContent = "ساخت جلسه بازی";
     const started = await api("/api/sessions", {
@@ -714,7 +712,23 @@ const authBack = document.getElementById("auth-back");
 const authStatus = document.getElementById("auth-status");
 function closeAuth() { authBack.hidden = true; }
 function openAuth() {
-  if (getAuthHeader()) { void refreshPlayer(); showNotice("حساب تلگرام شما به MushMind متصل است."); return; }
+  const loginButton = document.getElementById("telegram-oidc-login");
+  const logoutButton = document.getElementById("browser-logout");
+  if (hasAuth()) {
+    if (!tg?.initData && browserSessionAuthenticated) {
+      authBack.hidden = false;
+      loginButton.hidden = true;
+      logoutButton.hidden = false;
+      authStatus.textContent = "وارد حساب MushMind هستی؛ ورودت روی این مرورگر تا ۳۰ روز ماندگار می‌مونه.";
+      return;
+    }
+    void refreshPlayer();
+    showNotice("حساب تلگرام شما به MushMind متصل است.");
+    return;
+  }
+  loginButton.hidden = false;
+  loginButton.disabled = false;
+  logoutButton.hidden = true;
   authBack.hidden = false;
   authStatus.textContent = widgetConfig?.telegram_oidc_enabled
     ? "برای ورود امن، تأیید را در پنجره رسمی تلگرام انجام بده."
@@ -766,17 +780,17 @@ async function startTelegramOidcLogin() {
       authStatus.textContent = "در حال بررسی امضای هویت تلگرام…";
       try {
         const response = await fetch("/api/auth/telegram-oidc", {
-          method: "POST", cache: "no-store",
+          method: "POST", cache: "no-store", credentials: "same-origin",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ id_token: result.id_token, nonce: noncePayload.nonce })
         });
         const payload = await response.json().catch(() => ({}));
-        if (!response.ok || !payload.auth_token) throw new Error(
+        if (!response.ok || !payload.player) throw new Error(
           payload.error === "telegram_oidc_auth_invalid"
             ? "اعتبارسنجی هویت تلگرام ناموفق بود؛ دوباره وارد شو."
             : "ورود تلگرام در حال حاضر در دسترس نیست."
         );
-        sessionStorage.setItem(AUTH_STORAGE_KEY, payload.auth_token);
+        browserSessionAuthenticated = true;
         closeAuth();
         showNotice("خوش اومدی " + (payload.player?.first_name || "کاوشگر") + "! حساب بازی متصل شد. 🍄");
         await refreshPlayer();
@@ -792,6 +806,24 @@ async function startTelegramOidcLogin() {
   }
 }
 document.getElementById("telegram-oidc-login").addEventListener("click", startTelegramOidcLogin);
+document.getElementById("browser-logout").addEventListener("click", async () => {
+  const button = document.getElementById("browser-logout");
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/auth/logout", {
+      method: "POST", cache: "no-store", credentials: "same-origin",
+      headers: { "content-type": "application/json" }, body: "{}"
+    });
+    if (!response.ok) throw new Error("خروج از حساب انجام نشد؛ دوباره تلاش کن.");
+    browserSessionAuthenticated = false;
+    closeAuth();
+    showNotice("با موفقیت از حساب خارج شدی.");
+  } catch (error) {
+    authStatus.textContent = error.message || "خروج از حساب انجام نشد.";
+  } finally {
+    button.disabled = false;
+  }
+});
 document.getElementById("account-button").addEventListener("click", openAuth);
 document.getElementById("auth-close").addEventListener("click", closeAuth);
 authBack.addEventListener("click", event => { if (event.target === authBack) closeAuth(); });
@@ -800,6 +832,24 @@ async function loadTelegramAuthConfig() {
     const response = await fetch("/api/auth/config", { cache: "no-store" });
     if (response.ok) widgetConfig = await response.json();
   } catch { /* Mini App auth does not depend on browser login configuration. */ }
+}
+async function loadBrowserSession() {
+  if (tg?.initData) return;
+  try {
+    sessionStorage.removeItem("mushmind.telegram.oidc.auth");
+    sessionStorage.removeItem("mushmind.telegram.auth");
+  } catch { /* Old tab-scoped credentials are no longer used. */ }
+  try {
+    const response = await fetch("/api/auth/session", { cache: "no-store", credentials: "same-origin" });
+    const payload = await response.json().catch(() => ({}));
+    browserSessionAuthenticated = Boolean(response.ok && payload.authenticated && payload.player);
+    if (browserSessionAuthenticated) {
+      await refreshPlayer({ retries: 0 });
+      void refreshExploration();
+    }
+  } catch {
+    browserSessionAuthenticated = false;
+  }
 }
 document.getElementById("game-close").addEventListener("click", closeGame);
 document.getElementById("game-next").addEventListener("click", () => {
@@ -850,7 +900,8 @@ if (tg) {
 }
 
 void loadTelegramAuthConfig();
-if (getAuthHeader()) void refreshPlayer({ retries: 0 });
+if (tg?.initData) void refreshPlayer({ retries: 0 });
+else void loadBrowserSession();
 
 
 // v0.4: real in-app navigation instead of a scrolling landing page.
@@ -883,7 +934,7 @@ function showPage(page, { focus = false } = {}) {
   syncMiniAppBackButton();
 
   // Load each section on first visit, then let existing game actions refresh it.
-  if (getAuthHeader() && !pageRefreshState.has(page)) {
+  if (hasAuth() && !pageRefreshState.has(page)) {
     if (page === "profile" || page === "quests") {
       pageRefreshState.add(page);
       void refreshPlayer({ retries: 0 });
@@ -919,7 +970,7 @@ if (tg?.BackButton) {
   modalObserver.observe(authBack, { attributes: true, attributeFilter: ["hidden"] });
 }
 showPage("home");
-if (getAuthHeader()) {
+if (hasAuth()) {
   void refreshPlayer({ retries: 0 });
   void refreshExploration();
 }
