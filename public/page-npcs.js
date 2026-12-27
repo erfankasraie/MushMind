@@ -52,10 +52,10 @@ function mount(host) {
   let modeUntil = 0, nextDecision = 0, nextSpeech = 0, nextHop = 0;
   let animationFrame = 0, previousFrame = 0, bubbleUntil = 0;
   let hurtUntil = 0, hopUntil = 0, lastLine = "";
-  let observer = null, disposed = false;
+  let observer = null;
 
   const bounds = () => host.getBoundingClientRect();
-  const isVisible = () => !disposed && !document.hidden &&
+  const isVisible = () => !document.hidden &&
     host.isConnected && host.getClientRects().length > 0 &&
     bounds().width > 0 && bounds().height > 0;
 
@@ -295,17 +295,6 @@ function mount(host) {
     start();
   }
 
-  // A page may be removed during SPA navigation; release its observer and loop.
-  const removalObserver = new MutationObserver(() => {
-    if (!host.isConnected) {
-      disposed = true;
-      stop();
-      observer?.disconnect();
-      removalObserver.disconnect();
-      window.removeEventListener("resize", onResize);
-          }
-  });
-  removalObserver.observe(document.body, { childList: true, subtree: true });
 }
 
 function boot() {
