@@ -8,8 +8,9 @@ const PlayerScene = preload("res://scenes/player/player.tscn")
 const TILE_SIZE := 24
 const CHUNK_SIZE := 64
 const CHUNK_COUNT_X := 8
+const CHUNK_COUNT_Y := 2
 const WORLD_WIDTH := CHUNK_SIZE * CHUNK_COUNT_X
-const WORLD_HEIGHT := 96
+const WORLD_HEIGHT := CHUNK_SIZE * CHUNK_COUNT_Y
 const ATLAS_SOURCE_ID := 0
 const SAVE_PATH := "user://mushmind_sandbox_save.json"
 
@@ -65,6 +66,7 @@ var mining_elapsed := 0.0
 var mining_progress: ProgressBar
 var save_notice := ""
 var save_notice_time := 0.0
+var autosave_elapsed := 0.0
 var crafting_panel: PanelContainer
 var craft_buttons: Dictionary = {}
 var quiz_panel: PanelContainer
@@ -73,6 +75,11 @@ var quiz_feedback_label: Label
 var active_chest_id := ""
 var opened_chests: Dictionary = {}
 var chest_nodes: Dictionary = {}
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_world(false)
 
 
 func _ready() -> void:
@@ -99,6 +106,10 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
+	autosave_elapsed += delta
+	if autosave_elapsed >= 30.0:
+		save_world(false)
+		autosave_elapsed = 0.0
 	var mouse_local := terrain.to_local(get_global_mouse_position())
 	target_cell = terrain.local_to_map(mouse_local)
 	target_valid = _in_bounds(target_cell) and _in_reach(target_cell)
@@ -692,7 +703,7 @@ func _in_reach(cell: Vector2i) -> bool:
 	return Vector2(player_cell).distance_to(Vector2(cell)) <= 5.0
 
 
-func save_world() -> bool:
+func save_world(show_notice: bool = true) -> bool:
 	var edits: Dictionary = {}
 	for y in range(WORLD_HEIGHT):
 		for x in range(WORLD_WIDTH):
@@ -712,11 +723,13 @@ func save_world() -> bool:
 	}
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
-		_show_notice("Save failed: cannot open save file")
+		if show_notice:
+			_show_notice("Save failed: cannot open save file")
 		return false
 	file.store_string(JSON.stringify(data))
 	file.close()
-	_show_notice("World saved locally")
+	if show_notice:
+		_show_notice("World saved locally")
 	return true
 
 
