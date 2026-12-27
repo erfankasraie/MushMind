@@ -177,8 +177,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if target_valid:
 				place_block(target_cell, selected_item)
 			get_viewport().set_input_as_handled()
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.physical_keycode:
+	if event is InputEventKey and event.pressed and not event.echo:		match event.physical_keycode:
 			KEY_1: select_item(&"grass")
 			KEY_2: select_item(&"dirt")
 			KEY_3: select_item(&"stone")
@@ -240,6 +239,8 @@ func _make_tile_set() -> TileSet:
 	var atlas := TileSetAtlasSource.new()
 	atlas.texture = ImageTexture.create_from_image(_make_atlas())
 	atlas.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
+	# Register the atlas first so TileData can resolve the TileSet physics layers.
+	tile_set.add_source(atlas, ATLAS_SOURCE_ID)
 	for x in range(9):
 		var coords := Vector2i(x, 0)
 		atlas.create_tile(coords)
@@ -249,7 +250,6 @@ func _make_tile_set() -> TileSet:
 			Vector2(0, 0), Vector2(TILE_SIZE, 0),
 			Vector2(TILE_SIZE, TILE_SIZE), Vector2(0, TILE_SIZE)
 		]))
-	tile_set.add_source(atlas, ATLAS_SOURCE_ID)
 	return tile_set
 
 
@@ -357,8 +357,7 @@ func _chunk_for_cell(cell: Vector2i) -> Vector2i:
 	)
 
 
-func _chunk_key(chunk: Vector2i) -> String:
-	return "%d,%d" % [chunk.x, chunk.y]
+func _chunk_key(chunk: Vector2i) -> String:	return "%d,%d" % [chunk.x, chunk.y]
 
 
 func _is_chunk_active(cell: Vector2i) -> bool:
@@ -539,7 +538,6 @@ func _update_preview() -> void:
 	else:
 		target_preview.color = Color(1.0, 0.9, 0.5, 0.20) if target_valid else Color(0.9, 0.35, 0.3, 0.14)
 
-
 func _create_boundaries() -> void:
 	for x_pos in [-TILE_SIZE / 2.0, WORLD_WIDTH * TILE_SIZE + TILE_SIZE / 2.0]:
 		var body := StaticBody2D.new()
@@ -717,8 +715,7 @@ func _travel_to_biome(biome_id: StringName) -> void:
 	_generate_world()
 	terrain.tile_set = _make_tile_set()
 	world_edits = biome_world_edits.get(String(current_biome_id), {}).duplicate(true)
-	var spawn_x := int(BiomeCatalogScript.get_biome(current_biome_id).spawn_x)
-	var saved_position: Array = biome_player_positions.get(String(current_biome_id), [])
+	var spawn_x := int(BiomeCatalogScript.get_biome(current_biome_id).spawn_x)	var saved_position: Array = biome_player_positions.get(String(current_biome_id), [])
 	if saved_position.size() == 2:
 		player.global_position = Vector2(float(saved_position[0]), float(saved_position[1]))
 	else:
@@ -898,226 +895,3 @@ func _update_chest_visual(chest_id: String) -> void:
 		chest.modulate = Color(0.55, 0.75, 0.58, 0.72)
 	elif _chest_prerequisite_met(chest_id):
 		chest.modulate = Color.WHITE
-	else:
-		chest.modulate = Color(0.48, 0.50, 0.56, 0.72)
-
-
-func _nearest_chest_id() -> String:
-	if current_biome_id != &"mushroom_meadow":
-		return ""
-	var nearest := ""
-	var best_distance := TILE_SIZE * 2.4
-	for data in CHEST_DATA:
-		var chest_id := String(data.id)
-		if opened_chests.has(chest_id) or not chest_nodes.has(chest_id) or not _chest_prerequisite_met(chest_id):
-			continue
-		var chest: Node2D = chest_nodes[chest_id]
-		var distance := player.global_position.distance_to(chest.global_position)
-		if distance < best_distance:
-			best_distance = distance
-			nearest = chest_id
-	return nearest
-
-
-func _interact_with_nearest_chest() -> void:
-	var chest_id := _nearest_chest_id()
-	if chest_id.is_empty():
-		_show_notice("No locked chest nearby")
-		return
-	active_chest_id = chest_id
-	var data: Dictionary = _chest_data(chest_id)
-	quiz_question_label.text = "TIER %d KNOWLEDGE CHEST\n%s" % [int(data.tier), String(data.question)]
-	var buttons := quiz_panel.find_children("Answer*", "Button", true, false)
-	for index in range(buttons.size()):
-		var answer_button := buttons[index] as Button
-		answer_button.text = String(data.options[index])
-	quiz_feedback_label.text = "Choose the correct answer to unlock the chest."
-	quiz_panel.visible = true
-	crafting_panel.visible = false
-
-
-func _chest_data(chest_id: String) -> Dictionary:
-	for data in CHEST_DATA:
-		if String(data.id) == chest_id:
-			return data
-	return {}
-
-
-func _answer_chest_question(answer_index: int) -> void:
-	if active_chest_id.is_empty():
-		return
-	var data := _chest_data(active_chest_id)
-	if answer_index != int(data.answer):
-		quiz_feedback_label.text = "Not quite. Think it through and try again."
-		return
-	opened_chests[active_chest_id] = true
-	inventory.add_item(StringName(data.reward), int(data.amount))
-	for chest_id in chest_nodes:
-		_update_chest_visual(String(chest_id))
-		(chest_nodes[chest_id] as Node2D).visible = current_biome_id == &"mushroom_meadow"
-	quiz_panel.visible = false
-	_show_notice("Tier %d chest unlocked: +%d %s" % [int(data.tier), int(data.amount), String(data.reward)])
-	active_chest_id = ""
-
-
-func _show_notice(message: String) -> void:
-	if status_label:
-		status_label.text = message
-		save_notice_time = 1.4
-
-
-func _hardness(tile_id: int) -> float:
-	var item_id: StringName = TILE_TO_ITEM.get(tile_id, &"dirt")
-	return float(BLOCKS[String(item_id)].hardness)
-
-
-func _in_bounds(cell: Vector2i) -> bool:
-	return cell.x >= 0 and cell.y >= 0 and cell.x < WORLD_WIDTH and cell.y < WORLD_HEIGHT
-
-
-func _in_reach(cell: Vector2i) -> bool:
-	if not is_instance_valid(player):
-		return false
-	var player_cell := terrain.local_to_map(terrain.to_local(player.global_position))
-	return Vector2(player_cell).distance_to(Vector2(cell)) <= 5.0
-
-
-func save_world(show_notice: bool = true) -> bool:
-	var edits: Dictionary = world_edits.duplicate()
-	biome_world_edits[String(current_biome_id)] = edits.duplicate(true)
-	biome_player_positions[String(current_biome_id)] = [player.global_position.x, player.global_position.y] if player else [0.0, 0.0]
-	var data := {
-		"version": 2,
-		"seed": world_seed,
-		"biome_id": String(current_biome_id),
-		"edits": edits,
-		"biome_edits": biome_world_edits,
-		"biome_player_positions": biome_player_positions,
-		"exploration": exploration_state.to_dict(),
-		"inventory": _stringify_inventory(inventory.get_snapshot()),
-		"opened_chests": opened_chests.keys(),
-		"selected_item": String(selected_item),
-		"player_x": player.global_position.x if player else 0.0,
-		"player_y": player.global_position.y if player else 0.0
-	}
-	var file := FileAccess.open(save_path, FileAccess.WRITE)
-	if file == null:
-		if show_notice:
-			_show_notice("Save failed: cannot open save file")
-		return false
-	file.store_string(JSON.stringify(data))
-	file.close()
-	if show_notice:
-		_show_notice("World saved locally")
-	return true
-
-
-func load_world() -> bool:
-	if not FileAccess.file_exists(save_path):
-		return false
-	var file := FileAccess.open(save_path, FileAccess.READ)
-	if file == null:
-		return false
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	file.close()
-	if not parsed is Dictionary or not int(parsed.get("version", 0)) in [1, 2]:
-		return false
-	if int(parsed.get("version", 0)) >= 2:
-		exploration_state.from_dict(parsed.get("exploration", {}))
-		current_biome_id = exploration_state.current_biome_id
-		biome_world_edits = parsed.get("biome_edits", {}).duplicate(true)
-		biome_player_positions = parsed.get("biome_player_positions", {}).duplicate(true)
-	world_seed = int(parsed.get("seed", world_seed))
-	_generate_world()
-	terrain.tile_set = _make_tile_set()
-	var edits: Dictionary = parsed.get("edits", {})
-	for key in edits:
-		var parts := String(key).split(",")
-		if parts.size() == 2:
-			_set_block(Vector2i(int(parts[0]), int(parts[1])), int(edits[key]))
-	inventory = InventoryScript.new()
-	inventory.changed.connect(_refresh_hud)
-	var saved_inventory: Dictionary = parsed.get("inventory", {})
-	for item in saved_inventory:
-		inventory.add_item(StringName(item), int(saved_inventory[item]))
-	opened_chests.clear()
-	for chest_id in parsed.get("opened_chests", []):
-		opened_chests[String(chest_id)] = true
-	for chest_id in chest_nodes:
-		_update_chest_visual(String(chest_id))
-		(chest_nodes[chest_id] as Node2D).visible = current_biome_id == &"mushroom_meadow"
-	var saved_selection := StringName(parsed.get("selected_item", "dirt"))
-	if BLOCKS.has(String(saved_selection)):
-		selected_item = saved_selection
-	if player:
-		player.global_position = Vector2(float(parsed.get("player_x", player.global_position.x)), float(parsed.get("player_y", player.global_position.y)))
-	_refresh_active_chunks(true)
-	_refresh_discovery_markers()
-	_refresh_map_canvas()
-	_refresh_hud()
-	return true
-
-
-func _load_world() -> void:
-	if FileAccess.file_exists(save_path):
-		# Player is created after terrain; defer full restore until its node exists.
-		call_deferred("_restore_after_player_ready")
-
-
-func _restore_after_player_ready() -> void:
-	load_world()
-
-
-func _stringify_inventory(snapshot: Dictionary) -> Dictionary:
-	var result := {}
-	for item in snapshot:
-		result[String(item)] = int(snapshot[item])
-	return result
-
-
-func _generated_block(cell: Vector2i) -> int:
-	if current_biome_id == &"crystal_caverns":
-		var depth := cell.y - _surface_y(cell.x)
-		if cell.x >= 254 and cell.x <= 256 and depth >= 1 and depth <= 21:
-			return AIR
-		if cell.x >= 252 and cell.x <= 258 and depth >= 15 and depth <= 21:
-			return AIR
-	if current_biome_id == &"sky_islands":
-		var island_x := cell.x < 170 or (cell.x >= 178 and cell.x <= 350) or cell.x >= 358
-		if not island_x:
-			return AIR
-	var tree_tile := _generated_tree_block(cell)
-	if tree_tile != AIR:
-		return tree_tile
-	var surface := _surface_y(cell.x)
-	if cell.y < surface or _is_cave(cell, surface) or _is_chest_room(cell):
-		return AIR
-	if cell.y == surface:
-		return GRASS
-	if cell.y < surface + 6:
-		return DIRT
-	var hash_value := absi(cell.x * 92837111 ^ cell.y * 689287499 ^ world_seed)
-	var biome := BiomeCatalogScript.get_biome(current_biome_id)
-	var crystal_chance := int(biome.crystal_chance)
-	return CRYSTAL if cell.y > surface + 7 and hash_value % crystal_chance == 0 else STONE
-
-
-func _generated_tree_block(cell: Vector2i) -> int:
-	if current_biome_id != &"mushroom_meadow" and current_biome_id != &"whispering_woods":
-		return AIR
-	for base_x in range(maxi(10, cell.x - 2), mini(WORLD_WIDTH - 10, cell.x + 3)):
-		if not _is_tree_base(base_x):
-			continue
-		var surface := _surface_y(base_x)
-		var vertical_offset := surface - cell.y
-		var horizontal_offset := absi(cell.x - base_x)
-		if horizontal_offset == 0 and vertical_offset >= 1 and vertical_offset <= 5:
-			return WOOD
-		if vertical_offset >= 4 and vertical_offset <= 7 and horizontal_offset <= 2:
-			return LEAVES
-	return AIR
-
-
-func _is_tree_base(x: int) -> bool:
-	var tree_hash := absi(x * 73856093 ^ world_seed * 19349663)
-	return tree_hash % 37 == 0
