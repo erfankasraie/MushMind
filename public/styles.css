@@ -1420,3 +1420,174 @@ body { min-height: 100dvh; background: #102e27; }
 @media (prefers-reduced-motion: reduce) {
   .magic-book-turn { display: none; }
 }
+
+
+/* Magic book reader correction: closed cover, true open sequence, calibrated page safe area. */
+.magic-book-reader { padding: 10px 0 16px !important; overflow: visible !important; }
+.magic-book-reader .magic-book-header { margin: 0 8% 8px; }
+.magic-book-stage {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+  touch-action: pan-y;
+}
+.magic-book-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url("/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Open_book.png");
+  background-repeat: no-repeat;
+  background-size: 400% 300%;
+  background-position: 0% 0%;
+  image-rendering: pixelated;
+  transition: transform .18s ease;
+}
+.magic-book-stage.is-closed .magic-book-art {
+  transform: translateX(-22%) scale(1.1);
+}
+.magic-book-stage.is-open .magic-book-art { transform: none; }
+.magic-book-open-button {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 62%;
+  transform: translate(-50%, -50%);
+  min-width: 118px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 2px solid #f1d78f;
+  border-radius: 7px;
+  background: linear-gradient(#365b91, #203e70);
+  color: #fff0c7;
+  box-shadow: 0 3px 0 #15294b, 0 0 18px #f4d58c45;
+  font-weight: 900;
+  cursor: pointer;
+}
+.magic-book-open-button:disabled { opacity: .8; }
+.magic-book-open-button[hidden] { display: none !important; }
+.magic-book-spread {
+  position: absolute;
+  z-index: 2;
+  inset: 34% 8.5% 12% 8.5%;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap: 5%;
+  direction: ltr;
+  overflow: hidden;
+  opacity: 1;
+  transition: opacity .08s linear;
+}
+.magic-book-spread[hidden] { display: none !important; }
+.magic-book-spread.is-turning { opacity: 0; }
+.magic-book-leaf {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 2% 3%;
+  color: #59452e;
+  text-align: right;
+  direction: rtl;
+  overflow-wrap: anywhere;
+  font-size: clamp(9px, 1.55vw, 12px);
+  line-height: 1.55;
+}
+.magic-book-leaf-left { padding-left: 5%; }
+.magic-book-leaf-right { padding-right: 5%; }
+.magic-book-leaf.is-empty { visibility: hidden; }
+.magic-book-leaf .learning-markdown { color: #59452e; font-size: inherit; line-height: inherit; }
+.magic-book-leaf .learning-markdown h2,
+.magic-book-leaf .learning-markdown h3,
+.magic-book-leaf .learning-markdown h4,
+.magic-book-leaf .learning-markdown h5 {
+  margin: 0 0 5px;
+  padding: 0;
+  border: 0;
+  color: #59452e;
+  font-size: 1.12em;
+  line-height: 1.45;
+}
+.magic-book-leaf .learning-markdown p {
+  margin: 0 0 5px;
+  color: #59452e;
+  font-size: inherit;
+  line-height: 1.55;
+}
+.magic-book-leaf .learning-markdown ul,
+.magic-book-leaf .learning-markdown ol {
+  margin: 3px 0 6px;
+  padding-right: 15px;
+  color: #59452e;
+}
+.magic-book-leaf .learning-markdown li {
+  margin: 2px 0;
+  padding-right: 0;
+  color: #59452e;
+  font-size: inherit;
+  line-height: 1.5;
+}
+.magic-book-leaf .learning-markdown strong { color: #45351f; }
+.magic-book-leaf .learning-markdown code {
+  padding: 0 2px;
+  border: 0;
+  border-radius: 2px;
+  background: #9c7d4820;
+  color: #493a26;
+  font-size: .9em;
+}
+.magic-book-leaf .learning-markdown pre {
+  max-width: 100%;
+  max-height: 76px;
+  overflow: hidden;
+  margin: 4px 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 3px;
+  background: #44392c;
+  color: #fff1d2;
+  font-size: 8px;
+  line-height: 1.35;
+}
+.magic-book-turn {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  opacity: 0;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.magic-book-reader .learning-book-progress {
+  width: 82%;
+  height: 4px;
+  margin: 2px auto 10px;
+  border-radius: 5px;
+  background: #d7c18a55;
+}
+.magic-book-reader .learning-book-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c49a51, #f3d994);
+}
+.magic-book-reader .learning-book-controls { justify-content: center; gap: 12px; margin: 8px 0 0; }
+.magic-book-reader .learning-book-controls[hidden] { display: none !important; }
+.magic-book-reader .book-page-counter { color: var(--color-gold); }
+.magic-book-reader .forest-read-button,
+.magic-book-reader .forest-read-note { display: block; margin: 10px auto 0; text-align: center; }
+@media (max-width: 520px) {
+  .magic-book-reader .magic-book-stage { width: 100%; }
+  .magic-book-spread { inset: 34% 8% 12% 8%; gap: 5%; }
+  .magic-book-leaf { padding: 1% 2%; font-size: clamp(8px, 2.25vw, 10px); line-height: 1.48; }
+  .magic-book-leaf .learning-markdown h2,
+  .magic-book-leaf .learning-markdown h3,
+  .magic-book-leaf .learning-markdown h4 { font-size: 1.08em; line-height: 1.4; }
+  .magic-book-leaf .learning-markdown p { margin-bottom: 4px; line-height: 1.48; }
+  .magic-book-reader .learning-book-controls { gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .magic-book-art, .magic-book-spread { transition: none; }
+}
