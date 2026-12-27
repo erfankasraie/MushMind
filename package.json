@@ -15,10 +15,10 @@
     "check": "node --check src/index.js && npm run build && wrangler deploy --dry-run"
   },
   "devDependencies": {
-    "vite": "6.4.1",
+    "vite": "8.4.6",
     "wrangler": "^4.0.0"
   },
   "dependencies": {
-    "@fontsource/vazirmatn": "5.2.6"
+    "@fontsource-variable/vazirmatn": "5.3.1"
   }
 }
