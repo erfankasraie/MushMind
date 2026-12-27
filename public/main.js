@@ -496,9 +496,9 @@ async function renderForestPath(payload) {
       const summary = document.createElement("summary"), summaryTitle = document.createElement("span"), meta = document.createElement("small");
       summaryTitle.textContent = "📖 مطالعه کتاب فصل"; meta.textContent = Number(chapter.estimated_minutes || 5).toLocaleString("fa-IR") + " دقیقه · قابل مرور دوباره"; summary.append(summaryTitle, meta); reader.append(summary);
       const lesson = document.createElement("div"); lesson.className = "learning-lesson learning-book";
-      const lessonTitle = document.createElement("h4"); lessonTitle.textContent = chapter.title_fa;
+      const lessonTitle = document.createElement("h4"); lessonTitle.className = "learning-book-title"; lessonTitle.textContent = chapter.title_fa;
       const loading = document.createElement("p"); loading.className = "learning-loading"; loading.textContent = "در حال آماده‌سازی کتاب…";
-      const page = document.createElement("div"); page.className = "learning-book-page"; page.setAttribute("aria-live", "polite");
+      const page = document.createElement("div"); page.className = "learning-book-page"; page.tabIndex = 0; page.setAttribute("role", "group"); page.setAttribute("aria-label", "صفحات کتاب آموزشی");
       const controls = document.createElement("div"); controls.className = "learning-book-controls";
       const previous = document.createElement("button"); previous.type = "button"; previous.className = "book-page-button"; previous.textContent = "صفحه قبل";
       const counter = document.createElement("span"); counter.className = "book-page-counter";
@@ -508,22 +508,61 @@ async function renderForestPath(payload) {
       try {
         const pages = splitLessonIntoPages(await fetchChapterMarkdown(chapter));
         let currentPage = 0;
+        let turnInProgress = false;
         const visitedPages = new Set([0]);
+        const bookHeader = document.createElement("div"); bookHeader.className = "learning-book-header";
+        const bookEmblem = document.createElement("span"); bookEmblem.className = "learning-book-emblem"; bookEmblem.setAttribute("aria-hidden", "true"); bookEmblem.textContent = "🍄";
+        const bookIdentity = document.createElement("div"); bookIdentity.className = "learning-book-identity";
+        const bookEyebrow = document.createElement("span"); bookEyebrow.textContent = "دفتر دانایی · MushMind";
+        const bookName = document.createElement("strong"); bookName.textContent = chapter.title_fa;
+        bookIdentity.append(bookEyebrow, bookName); bookHeader.append(bookEmblem, bookIdentity);
+        const progressTrack = document.createElement("div"); progressTrack.className = "learning-book-progress"; progressTrack.setAttribute("role", "progressbar"); progressTrack.setAttribute("aria-label", "پیشرفت مطالعه کتاب"); progressTrack.setAttribute("aria-valuemin", "1"); progressTrack.setAttribute("aria-valuemax", String(pages.length));
+        const progressFill = document.createElement("span"); progressTrack.append(progressFill);
         const readButton = document.createElement("button"); readButton.type = "button"; readButton.className = "forest-read-button"; readButton.dataset.markChapterRead = String(chapter.chapter_number); readButton.textContent = "مطالعه کردم؛ مسیر را باز کن";
         const readNote = document.createElement("p"); readNote.className = "forest-read-note"; readNote.textContent = "مطالعه این فصل ثبت شده است؛ هر زمان خواستی می‌توانی کتاب را دوباره مرور کنی.";
-        const renderPage = () => {
-          page.classList.remove("is-ready");
-          page.classList.add("is-turning");
+        const renderPage = (direction = null) => {
+          const oldContent = page.firstElementChild;
+          const turnSheet = direction && oldContent ? document.createElement("div") : null;
+          if (turnSheet) {
+            turnSheet.className = "learning-book-turn-sheet " + (direction === "next" ? "turn-forward" : "turn-backward");
+            turnSheet.append(oldContent.cloneNode(true));
+          }
           page.replaceChildren(renderLessonMarkdown(pages[currentPage]));
+          if (turnSheet) {
+            page.append(turnSheet);
+            turnSheet.addEventListener("animationend", () => turnSheet.remove(), { once: true });
+            window.setTimeout(() => turnSheet.remove(), 750);
+          }
           counter.textContent = "صفحه " + (currentPage + 1).toLocaleString("fa-IR") + " از " + pages.length.toLocaleString("fa-IR");
+          progressFill.style.width = ((currentPage + 1) / pages.length * 100) + "%";
+          progressTrack.setAttribute("aria-valuenow", String(currentPage + 1));
           previous.disabled = currentPage === 0;
           next.disabled = currentPage === pages.length - 1;
           readButton.disabled = !chapter.read && visitedPages.size !== pages.length;
-          requestAnimationFrame(() => { page.classList.remove("is-turning"); page.classList.add("is-ready"); });
         };
-        previous.addEventListener("click", () => { if (currentPage > 0) { currentPage--; visitedPages.add(currentPage); renderPage(); } });
-        next.addEventListener("click", () => { if (currentPage < pages.length - 1) { currentPage++; visitedPages.add(currentPage); renderPage(); } });
-        lesson.replaceChildren(lessonTitle, page, controls);
+        const turnPage = (direction) => {
+          if (turnInProgress) return;
+          const target = currentPage + (direction === "next" ? 1 : -1);
+          if (target < 0 || target >= pages.length) return;
+          turnInProgress = true;
+          currentPage = target;
+          visitedPages.add(currentPage);
+          renderPage(direction);
+          window.setTimeout(() => { turnInProgress = false; }, 620);
+        };
+        previous.addEventListener("click", () => turnPage("previous"));
+        next.addEventListener("click", () => turnPage("next"));
+        let swipeStart = null;
+        page.addEventListener("pointerdown", (event) => {
+          if (event.pointerType === "touch") swipeStart = { x: event.clientX, y: event.clientY };
+        }, { passive: true });
+        page.addEventListener("pointerup", (event) => {
+          if (!swipeStart) return;
+          const dx = event.clientX - swipeStart.x, dy = event.clientY - swipeStart.y;
+          swipeStart = null;
+          if (Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy) * 1.25) turnPage(dx < 0 ? "next" : "previous");
+        }, { passive: true });
+        lesson.replaceChildren(bookHeader, page, progressTrack, controls);
         renderPage();
         if (!chapter.read) lesson.append(readButton);
         else lesson.append(readNote);
