@@ -1,6 +1,5 @@
 // Page-scoped NPC behavior. This module is intentionally isolated from the app startup.
 // Each host owns its state machine, timers and animation loop; sprites are embedded in its HTML.
-const SPRITE_STATES = ["idle", "walk", "run", "hurt"];
 const spriteUrl = (family, variant, state) =>
   `url("/npc-sprites/${family}${variant}-${state}.png")`;
 
@@ -38,6 +37,7 @@ function mount(host) {
   const actor = document.createElement("button");
   actor.type = "button";
   actor.className = "page-npc";
+  actor.dataset.personality = personality.archetype;
   actor.setAttribute("aria-label", `${config.name}؛ برای تعامل لمس کن`);
   const bubble = document.createElement("span");
   bubble.className = "page-npc-bubble";
