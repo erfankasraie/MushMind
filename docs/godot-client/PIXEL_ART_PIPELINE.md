@@ -44,6 +44,10 @@ The character controller drives idle, run, jump and fall animations. The appeara
 - Select **Skin**, **Hair**, **Hair style**, **Coat**, **Hat** or **Hat style** to cycle its appearance.
 - Changes are saved locally immediately.
 
+## Ambient animation and parallax
+
+The sandbox animates lightweight Polygon2D motes with deterministic starting positions and phase offsets. Woods, caverns and sky regions use distinct particle densities and colors. Tall biome props receive subtle sway; crystal props use a generated radial alpha texture for a pulsing glow. Distant landscape silhouettes are redrawn at a throttled cadence and use separate camera-relative movement factors for far, middle and near layers.
+
 ## Extending the art pipeline
 
 1. Keep terrain tile source dimensions at 24×24.
@@ -54,4 +58,4 @@ The character controller drives idle, run, jump and fall animations. The appeara
 
 ## Current boundaries
 
-This is an original hand-authored SVG art foundation, not yet a final production-quality game art pack. Terrain has four 24×24 variants per material and simple neighborhood-aware selection; full 47/48-mask autotiling, more prop variants and animations, biome-specific parallax layers, character equipment sprites, combat animation, equipment inventory and per-player cloud-synced appearance remain future work. The current appearance panel changes palettes, not body proportions or a complete wardrobe.
+This is an original hand-authored SVG art foundation, not yet a final production-quality game art pack. Terrain has four 24×24 variants per material and neighborhood-aware exposed-edge selection for grass and dirt. This is a lightweight edge-aware atlas selector, not a full 47/48-mask autotile set. Biome props now sway subtly; ambient motes drift and pulse; crystal props receive animated radial glow sprites. The distant mountain, tree, ruin and cloud layers now move at separate camera-relative rates, with the sun on a slower parallax track. More prop variants and frame animations, richer parallax artwork, character equipment sprites, combat animation, equipment inventory and per-player cloud-synced appearance remain future work. The current appearance panel changes palettes, not body proportions or a complete wardrobe.
