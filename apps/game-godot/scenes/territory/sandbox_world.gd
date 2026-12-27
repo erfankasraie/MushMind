@@ -103,6 +103,10 @@ var opened_chests: Dictionary = {}
 var chest_nodes: Dictionary = {}
 var chest_room_centers: Array[Vector2i] = []
 var biome_prop_nodes: Array[Sprite2D] = []
+var ambient_motes: Array[Polygon2D] = []
+var crystal_glows: Array[Sprite2D] = []
+var crystal_glow_texture: Texture2D
+var landscape_redraw_elapsed := 0.0
 
 
 func _notification(what: int) -> void:
@@ -122,6 +126,7 @@ func _ready() -> void:
 	_create_terrain()
 	_generate_world()
 	_create_biome_props()
+	_create_ambient_particles()
 	_create_boundaries()
 	player = PlayerScene.instantiate() as CharacterBody2D
 	add_child(player)
@@ -141,6 +146,34 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(player):
 		return
 	visual_elapsed += delta
+	landscape_redraw_elapsed += delta
+	if landscape_redraw_elapsed >= 0.08:
+		landscape_redraw_elapsed = 0.0
+		queue_redraw()
+	for prop in biome_prop_nodes:
+		if not is_instance_valid(prop):
+			continue
+		var kind := int(prop.get_meta("kind", -1))
+		var phase := float(prop.get_meta("phase", 0.0))
+		if kind == 1 or kind == 5:
+			prop.rotation = sin(visual_elapsed * 1.35 + phase) * 0.035
+		elif kind == 2:
+			prop.rotation = sin(visual_elapsed * 0.65 + phase) * 0.012
+	for mote in ambient_motes:
+		if not is_instance_valid(mote):
+			continue
+		var origin: Vector2 = mote.get_meta("origin", mote.position)
+		var phase := float(mote.get_meta("phase", 0.0))
+		var drift := float(mote.get_meta("drift", 8.0))
+		mote.position = origin + Vector2(sin(visual_elapsed * 0.55 + phase) * drift, sin(visual_elapsed * 1.2 + phase) * 12.0)
+		mote.modulate.a = 0.24 + (sin(visual_elapsed * 1.8 + phase) + 1.0) * 0.28
+	for glow in crystal_glows:
+		if not is_instance_valid(glow):
+			continue
+		var phase := float(glow.get_meta("phase", 0.0))
+		var pulse := 0.88 + (sin(visual_elapsed * 2.2 + phase) + 1.0) * 0.16
+		glow.scale = Vector2.ONE * pulse
+		glow.modulate.a = 0.34 + (sin(visual_elapsed * 2.2 + phase) + 1.0) * 0.18
 	for drop in drops:
 		if is_instance_valid(drop):
 			var origin_y := float(drop.get_meta("bob_origin_y", drop.position.y))
@@ -241,6 +274,8 @@ func _draw() -> void:
 
 
 func _draw_distant_landscape() -> void:
+	var camera := get_viewport().get_camera_2d()
+	var camera_x := camera.global_position.x if camera else (player.global_position.x if is_instance_valid(player) else 0.0)
 	var far_color := Color("#6f9f91")
 	var middle_color := Color("#82b4a0")
 	var near_color := Color("#a5c5a0")
@@ -261,46 +296,52 @@ func _draw_distant_landscape() -> void:
 			far_color = Color("#6995b8")
 			middle_color = Color("#8ab6d0")
 			near_color = Color("#b3d5e4")
-	for index in range(-2, 46):
-		var x := index * 288
+	var first_world_x := floori((camera_x - 2400.0) / 288.0) * 288
+	for index in range(20):
+		var world_x := first_world_x + index * 288
+		var far_x := world_x + camera_x * 0.78
 		var peak := 300 - posmod(index * 37 + 12, 6) * 24
 		var far_points := PackedVector2Array([
-			Vector2(x, 470), Vector2(x, peak + 72), Vector2(x + 48, peak + 48),
-			Vector2(x + 96, peak), Vector2(x + 144, peak + 24),
-			Vector2(x + 192, peak - 24), Vector2(x + 240, peak + 36),
-			Vector2(x + 288, peak + 72), Vector2(x + 288, 470)
+			Vector2(far_x, 470), Vector2(far_x, peak + 72), Vector2(far_x + 48, peak + 48),
+			Vector2(far_x + 96, peak), Vector2(far_x + 144, peak + 24),
+			Vector2(far_x + 192, peak - 24), Vector2(far_x + 240, peak + 36),
+			Vector2(far_x + 288, peak + 72), Vector2(far_x + 288, 470)
 		])
 		draw_colored_polygon(far_points, far_color)
+		var mid_x := world_x + camera_x * 0.52
 		var mid_y := peak + 120 + posmod(index * 19, 3) * 24
 		var mid_points := PackedVector2Array([
-			Vector2(x, 490), Vector2(x, mid_y + 48), Vector2(x + 48, mid_y + 24),
-			Vector2(x + 96, mid_y), Vector2(x + 144, mid_y + 24),
-			Vector2(x + 192, mid_y - 12), Vector2(x + 240, mid_y + 24),
-			Vector2(x + 288, mid_y + 48), Vector2(x + 288, 490)
+			Vector2(mid_x, 490), Vector2(mid_x, mid_y + 48), Vector2(mid_x + 48, mid_y + 24),
+			Vector2(mid_x + 96, mid_y), Vector2(mid_x + 144, mid_y + 24),
+			Vector2(mid_x + 192, mid_y - 12), Vector2(mid_x + 240, mid_y + 24),
+			Vector2(mid_x + 288, mid_y + 48), Vector2(mid_x + 288, 490)
 		])
 		draw_colored_polygon(mid_points, middle_color)
-		draw_rect(Rect2(x + 24, mid_y + 48, 240, 12), near_color)
-		# Pixel clusters break up otherwise flat mountain silhouettes.
+		draw_rect(Rect2(mid_x + 24, mid_y + 48, 240, 12), near_color)
 		for fleck in range(3):
-			var fx := x + 36 + posmod(index * 13 + fleck * 47, 210)
+			var fx := mid_x + 36 + posmod(index * 13 + fleck * 47, 210)
 			var fy := peak + 54 + posmod(index * 7 + fleck * 19, 42)
 			draw_rect(Rect2(fx, fy, 12, 4), near_color.darkened(0.08))
+	var near_x_offset := camera_x * 0.24
 	match current_biome_id:
 		&"mushroom_meadow":
-			for x in range(144, WORLD_WIDTH * TILE_SIZE, 624):
-				var hill_y := 300 + posmod(int(x / 24), 4) * 18
+			for index in range(12):
+				var x := first_world_x + index * 480 + near_x_offset
+				var hill_y := 300 + posmod(index * 3, 4) * 18
 				draw_rect(Rect2(x, hill_y, 144, 12), Color("#9fbd91"))
 				draw_rect(Rect2(x + 24, hill_y - 12, 96, 12), Color("#b8c99a"))
 		&"whispering_woods":
-			for x in range(96, WORLD_WIDTH * TILE_SIZE, 264):
-				var tree_y := 390 - posmod(int(x / 24), 4) * 12
+			for index in range(18):
+				var x := first_world_x + index * 336 + near_x_offset
+				var tree_y := 390 - posmod(index * 7, 4) * 12
 				draw_rect(Rect2(x + 48, tree_y - 156, 24, 156), Color("#453d35"))
 				draw_rect(Rect2(x + 12, tree_y - 180, 96, 48), Color("#244f3d"))
 				draw_rect(Rect2(x + 24, tree_y - 204, 72, 48), Color("#39764b"))
 				draw_rect(Rect2(x + 36, tree_y - 192, 24, 12), Color("#69a65d"))
 				draw_rect(Rect2(x + 12, tree_y - 144, 24, 12), Color("#4d8c50"))
 		&"forgotten_library":
-			for x in range(144, WORLD_WIDTH * TILE_SIZE, 384):
+			for index in range(14):
+				var x := first_world_x + index * 420 + near_x_offset
 				draw_rect(Rect2(x, 252, 24, 192), Color("#6f6252"))
 				draw_rect(Rect2(x + 24, 228, 24, 24), Color("#b49a74"))
 				draw_rect(Rect2(x + 48, 252, 24, 192), Color("#89745c"))
@@ -308,20 +349,79 @@ func _draw_distant_landscape() -> void:
 				draw_rect(Rect2(x + 24, 288, 24, 48), Color("#343d43"))
 				draw_rect(Rect2(x + 6, 252, 12, 12), Color("#d8c49b"))
 		&"crystal_caverns":
-			for x in range(96, WORLD_WIDTH * TILE_SIZE, 240):
+			for index in range(18):
+				var x := first_world_x + index * 288 + near_x_offset
 				draw_rect(Rect2(x, 300, 12, 96), Color("#2f6077"))
 				draw_rect(Rect2(x + 12, 276, 12, 120), Color("#478ca0"))
 				draw_rect(Rect2(x + 24, 312, 12, 84), Color("#69c5d1"))
 				draw_rect(Rect2(x + 12, 276, 12, 12), Color("#c0fff0"))
 		&"sky_islands":
-			for x in range(72, WORLD_WIDTH * TILE_SIZE, 336):
-				var cloud_y := 180 + posmod(int(x / 24), 5) * 24
+			for index in range(16):
+				var x := first_world_x + index * 336 + near_x_offset
+				var cloud_y := 180 + posmod(index, 5) * 24
 				draw_rect(Rect2(x, cloud_y, 168, 18), Color(0.91, 0.97, 1.0, 0.74))
 				draw_rect(Rect2(x + 24, cloud_y - 18, 120, 18), Color(0.98, 1.0, 1.0, 0.88))
 				draw_rect(Rect2(x + 48, cloud_y + 18, 72, 12), Color(0.84, 0.94, 1.0, 0.62))
 
+func _create_ambient_particles() -> void:
+	for mote in ambient_motes:
+		if is_instance_valid(mote):
+			mote.queue_free()
+	ambient_motes.clear()
+	var mote_color := Color("#e8f4c8")
+	var count := 22
+	match current_biome_id:
+		&"whispering_woods":
+			mote_color = Color("#b7e88b")
+			count = 30
+		&"forgotten_library":
+			mote_color = Color("#f0d7a2")
+			count = 18
+		&"crystal_caverns":
+			mote_color = Color("#83f3f0")
+			count = 34
+		&"sky_islands":
+			mote_color = Color("#f1fbff")
+			count = 24
+	for index in range(count):
+		var mote := Polygon2D.new()
+		mote.name = "AmbientMote_%02d" % index
+		mote.polygon = PackedVector2Array([
+			Vector2(0, -3), Vector2(2, -1), Vector2(2, 1),
+			Vector2(0, 3), Vector2(-2, 1), Vector2(-2, -1)
+		])
+		mote.color = mote_color
+		mote.z_index = 1
+		var hash_value := absi(index * 92821 + int(world_seed) * 31)
+		var origin := Vector2(
+			posmod(hash_value * 13, WORLD_WIDTH * TILE_SIZE),
+			120 + posmod(hash_value * 7, 440)
+		)
+		mote.position = origin
+		mote.set_meta("origin", origin)
+		mote.set_meta("phase", float(posmod(hash_value, 100)) * 0.11)
+		mote.set_meta("drift", 5.0 + float(posmod(hash_value, 13)))
+		add_child(mote)
+		ambient_motes.append(mote)
+
+
+func _make_crystal_glow_texture() -> Texture2D:
+	var image := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	for y in range(32):
+		for x in range(32):
+			var distance := Vector2(x - 15.5, y - 15.5).length() / 15.5
+			var alpha := pow(maxf(0.0, 1.0 - distance), 2.2) * 0.72
+			image.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+	return ImageTexture.create_from_image(image)
+
 
 func _create_biome_props() -> void:
+	for glow in crystal_glows:
+		if is_instance_valid(glow):
+			glow.queue_free()
+	crystal_glows.clear()
+	if crystal_glow_texture == null:
+		crystal_glow_texture = _make_crystal_glow_texture()
 	for prop in biome_prop_nodes:
 		if is_instance_valid(prop):
 			prop.queue_free()
@@ -366,12 +466,26 @@ func _add_biome_prop(kind: int, cell_x: int, surface_y: int) -> void:
 	atlas_texture.region = Rect2(72.0 * float(kind), 0.0, 72.0, 120.0)
 	var sprite := Sprite2D.new()
 	sprite.name = "BiomeProp_%d_%d" % [kind, cell_x]
+	sprite.set_meta("kind", kind)
+	sprite.set_meta("phase", float(posmod(cell_x * 17 + world_seed, 100)) * 0.09)
 	sprite.texture = atlas_texture
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.position = Vector2(cell_x * TILE_SIZE + TILE_SIZE * 0.5, surface_y * TILE_SIZE - 60.0)
 	sprite.z_index = 0
 	add_child(sprite)
 	biome_prop_nodes.append(sprite)
+	if kind == 4:
+		var glow := Sprite2D.new()
+		glow.name = "CrystalGlow_%d" % cell_x
+		glow.texture = crystal_glow_texture
+		glow.position = sprite.position + Vector2(0, -14)
+		glow.scale = Vector2(2.4, 2.4)
+		glow.modulate = Color("#78e7f2")
+		glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		glow.z_index = -1
+		glow.set_meta("phase", float(cell_x) * 0.13)
+		add_child(glow)
+		crystal_glows.append(glow)
 
 
 func _create_terrain() -> void:
@@ -539,14 +653,23 @@ func _atlas_coords_for_cell(cell: Vector2i, tile_id: int) -> Vector2i:
 	var above := get_block(cell + Vector2i.UP)
 	var left := get_block(cell + Vector2i.LEFT)
 	var right := get_block(cell + Vector2i.RIGHT)
-	var variant := 0
+	var hash_value := absi(cell.x * 92837111 ^ cell.y * 689287499 ^ world_seed)
+	var variant := hash_value % 4
 	if tile_id == GRASS:
-		variant = 1 if above == AIR else 0
-	elif tile_id == DIRT and (left == AIR or right == AIR):
-		variant = 2
-	else:
-		var hash_value := absi(cell.x * 92837111 ^ cell.y * 689287499 ^ world_seed)
-		variant = hash_value % 4
+		if above == AIR:
+			if left == AIR and right != AIR:
+				variant = 2
+			elif right == AIR and left != AIR:
+				variant = 3
+			else:
+				variant = 1
+	elif tile_id == DIRT:
+		if left == AIR and right != AIR:
+			variant = 2
+		elif right == AIR and left != AIR:
+			variant = 3
+		elif above == AIR:
+			variant = 1
 	return Vector2i(tile_id - 1, variant)
 
 
@@ -933,6 +1056,7 @@ func _travel_to_biome(biome_id: StringName) -> void:
 	world_seed = _seed_for_biome(current_biome_id)
 	_generate_world()
 	_create_biome_props()
+	_create_ambient_particles()
 	terrain.tile_set = _make_tile_set()
 	world_edits = biome_world_edits.get(String(current_biome_id), {}).duplicate(true)
 	var spawn_x := int(BiomeCatalogScript.get_biome(current_biome_id).spawn_x)
