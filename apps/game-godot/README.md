@@ -30,7 +30,7 @@ Press **F6** to run the current scene or **F5** to run the project.
 
 The territory generates a finite 24px TileMapLayer at runtime. Blocks use a small original procedural pixel atlas and TileSet collision polygons. The target cell is highlighted when it is within interaction range.
 
-## Current prototype boundaries
+## Current playable 2D sandbox\n\nThe default game scene is now a flat side-view Pixel Art sandbox. The local world is addressed in square 64×64 logical chunks; spherical geography is reserved for the global map and region discovery, never rendered as curved local terrain.\n\nRun the default game with `godot --path apps/game-godot`. Controls: A/D or arrows to move, Space/W/Up to jump, hold left mouse to mine, right mouse to place, 1–4 to select materials, F5 to save and F9 to reload. Mining creates visible floating drops, pickup updates the hotbar inventory, and building places a visible tile with a placement effect.\n\nRun the milestone end-to-end check: `godot --headless --path apps/game-godot --script res://tests/test_2d_sandbox_integration.gd`. See [2D Sandbox Foundation](../../docs/godot-client/2D_SANDBOX_FOUNDATION.md).\n\n## Current prototype boundaries
 
 - This is a local-only 2D personal-territory prototype.
 - The player, terrain, mining, placement and inventory are client-side.
