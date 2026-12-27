@@ -821,6 +821,7 @@ func save_world(show_notice: bool = true) -> bool:
 		"edits": edits,
 		"inventory": _stringify_inventory(inventory.get_snapshot()),
 		"opened_chests": opened_chests.keys(),
+		"selected_item": String(selected_item),
 		"player_x": player.global_position.x if player else 0.0,
 		"player_y": player.global_position.y if player else 0.0
 	}
@@ -863,6 +864,9 @@ func load_world() -> bool:
 		opened_chests[String(chest_id)] = true
 	for chest_id in chest_nodes:
 		_update_chest_visual(String(chest_id))
+	var saved_selection := StringName(parsed.get("selected_item", "dirt"))
+	if BLOCKS.has(String(saved_selection)):
+		selected_item = saved_selection
 	if player:
 		player.global_position = Vector2(float(parsed.get("player_x", player.global_position.x)), float(parsed.get("player_y", player.global_position.y)))
 	_refresh_active_chunks(true)
