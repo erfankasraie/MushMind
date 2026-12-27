@@ -55,11 +55,16 @@ test("question seed inserts are idempotent and preserve the existing question ba
 
 
 test("question migrations are split into small, ordered, idempotent batches", async () => {
-  assert.equal(migrationNames.length, 13);
+  assert.equal(migrationNames.length, 29);
   for (const name of migrationNames) {
     const sql = await readFile(new URL(name, migrationsDir), "utf8");
-    assert.ok(Buffer.byteLength(sql, "utf8") < 30000, name + " must stay below 30 KB");
+    assert.ok(Buffer.byteLength(sql, "utf8") < 9000, name + " must stay below 30 KB");
     if (name.includes("_replace_stage_mappings")) assert.match(sql, /DELETE FROM learning_stage_questions/);
     else assert.match(sql, /INSERT OR IGNORE/);
   }
+});
+
+test("legacy chapter bodies are cleared after repository Markdown cutover", async () => {
+  const cleanup = await readFile(new URL("../migrations/0014_clear_legacy_lesson_text.sql", import.meta.url), "utf8");
+  assert.match(cleanup, /UPDATE learning_chapters SET lesson_text = ''/);
 });
