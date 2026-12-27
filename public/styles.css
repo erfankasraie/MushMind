@@ -1470,6 +1470,20 @@ body { min-height: 100dvh; background: #102e27; }
   outline-offset: -5px;
 }
 .magic-book-cover-hitbox[hidden] { display: none !important; }
+.magic-book-hint {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  bottom: 5%;
+  margin: 0;
+  color: #f3e5bf;
+  font-size: clamp(10px, 2.4vw, 13px);
+  text-align: center;
+  text-shadow: 0 2px 4px #071b13;
+  pointer-events: none;
+}
+.magic-book-hint[hidden] { display: none !important; }
 .magic-book-stage.is-single-page .magic-book-art,
 .magic-book-stage.is-single-page .magic-book-spread,
 .magic-book-stage.is-single-page .magic-book-turn {
