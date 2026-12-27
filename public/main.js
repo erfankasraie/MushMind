@@ -3,7 +3,7 @@ const footer = document.getElementById("footer");
 const notice = document.querySelector(".notice-back");
 const gameBack = document.getElementById("game-back");
 const tg = window.Telegram?.WebApp;
-const game = { sessionId: null, question: null, answered: false, finished: false, count: 0, questionLimit: 0, deadlineAt: 0, timerId: null, loading: false, orderedItems: [] };
+const game = { sessionId: null, question: null, answered: false, finished: false, count: 0, questionLimit: 0, deadlineAt: 0, timerId: null, loading: false, orderedItems: [], retry: null };
 
 function stopQuestionTimer() {
   if (game.timerId) clearInterval(game.timerId);
@@ -52,30 +52,45 @@ document.addEventListener("click", (event) => {
   if (event.target === notice || event.target.closest(".notice button")) notice.hidden = true;
 });
 
-async function api(path, options = {}) {
+async function api(path, options = {}, timeoutMs = 12000) {
   if (!tg?.initData) throw new Error("برای ورود و بازی، MushMind را از داخل بات تلگرام باز کن.");
-  const response = await fetch(path, {
-    ...options,
-    headers: {
-      "content-type": "application/json",
-      authorization: `tma ${tg.initData}`,
-      ...(options.headers || {}),
-    },
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const messages = {
-      category_has_no_questions: "برای این مرحله هنوز سؤالی ثبت نشده است.",
-      question_already_answered: "این سؤال قبلاً پاسخ داده شده است.",
-      telegram_auth_required: "اعتبار ورود تلگرام منقضی شده؛ مینی‌اپ را دوباره باز کن.",
-      quest_not_completed: "این مأموریت هنوز کامل نشده است.",
-      quest_already_claimed: "پاداش این مأموریت قبلاً دریافت شده است.",
-      quest_not_found: "این مأموریت دیگر در دسترس نیست.",
-      exploration_node_not_found: "این نقطه در دسترس نیست یا هنوز قفل است.",
-    };
-    throw new Error(messages[payload.error] || "ارتباط با سرور ناموفق بود. دوباره تلاش کن.");
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(path, {
+      ...options,
+      signal: controller.signal,
+      cache: "no-store",
+      headers: {
+        "content-type": "application/json",
+        authorization: `tma ${tg.initData}`,
+        ...(options.headers || {}),
+      },
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const messages = {
+        category_has_no_questions: "برای این مرحله هنوز سؤالی ثبت نشده است.",
+        category_not_found: "این مرحله در حال حاضر فعال نیست.",
+        question_already_answered: "این سؤال قبلاً پاسخ داده شده است.",
+        session_not_active: "این دور بازی دیگر فعال نیست؛ یک دور تازه شروع کن.",
+        session_not_found: "جلسه بازی پیدا نشد؛ دوباره شروع کن.",
+        telegram_auth_required: "اعتبار ورود تلگرام منقضی شده؛ مینی‌اپ را دوباره باز کن.",
+        quest_not_completed: "این مأموریت هنوز کامل نشده است.",
+        quest_already_claimed: "پاداش این مأموریت قبلاً دریافت شده است.",
+        quest_not_found: "این مأموریت دیگر در دسترس نیست.",
+        exploration_node_not_found: "این نقطه در دسترس نیست یا هنوز قفل است.",
+      };
+      throw new Error(messages[payload.error] || `سرور درخواست را نپذیرفت (خطای ${response.status}). دوباره تلاش کن.`);
+    }
+    return payload;
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("پاسخ سرور بیش از ۱۲ ثانیه طول کشید. اتصال را بررسی کن و دوباره بزن.");
+    if (error instanceof TypeError) throw new Error("ارتباط با سرور برقرار نشد. اینترنت را بررسی کن و دوباره تلاش کن.");
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-  return payload;
 }
 
 function renderDailyQuests(quests = []) {
@@ -322,24 +337,38 @@ async function startGame(slug) {
   game.loading = true;
   game.finished = false;
   game.answered = false;
+  game.sessionId = null;
+  game.retry = null;
   openGame();
   document.getElementById("game-title").textContent = "آماده‌سازی آزمون";
   document.getElementById("game-progress").textContent = "در حال شروع";
   document.getElementById("game-timer").textContent = "—";
   document.getElementById("game-question").textContent = "در حال آماده‌سازی مسیر و انتخاب پرسش‌ها…";
   document.getElementById("game-options").replaceChildren();
+  document.getElementById("game-next").hidden = true;
   setGameMessage("");
   try {
     if (!tg?.initData) throw new Error("برای شروع بازی، ابتدا از طریق بات تلگرام وارد MushMind شو.");
-    const categories = await fetch("/api/categories", { cache: "no-store" }).then((response) => {
-      if (!response.ok) throw new Error("دریافت مرحله‌ها ناموفق بود.");
-      return response.json();
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+    let categories;
+    try {
+      const response = await fetch("/api/categories", { cache: "no-store", signal: controller.signal });
+      if (!response.ok) throw new Error(`دریافت مرحله‌ها ناموفق بود (خطای ${response.status}).`);
+      categories = await response.json();
+    } catch (error) {
+      if (error.name === "AbortError") throw new Error("دریافت فهرست مرحله‌ها بیش از ۱۰ ثانیه طول کشید. دوباره تلاش کن.");
+      throw error;
+    } finally {
+      clearTimeout(timeoutId);
+    }
     const category = categories.categories?.find((item) => item.slug === slug);
     if (!category) throw new Error("این مرحله در حال حاضر فعال نیست.");
+    document.getElementById("game-progress").textContent = "ساخت جلسه بازی";
     const { session } = await api("/api/sessions", {
       method: "POST", body: JSON.stringify({ category_id: category.id }),
     });
+    if (!session?.id) throw new Error("سرور جلسه بازی را ایجاد نکرد. دوباره تلاش کن.");
     game.sessionId = session.id;
     game.count = 0;
     game.questionLimit = session.question_limit;
@@ -348,10 +377,12 @@ async function startGame(slug) {
     await loadQuestion();
   } catch (error) {
     game.loading = false;
-    document.getElementById("game-question").textContent = "شروع آزمون ناموفق بود.";
-    setGameMessage(error.message);
+    console.error("[MushMind] startGame failed:", error);
+    document.getElementById("game-question").textContent = "شروع آزمون انجام نشد.";
+    setGameMessage(error.message || "خطای پیش‌بینی‌نشده در شروع آزمون.");
+    game.retry = () => startGame(slug);
     const next = document.getElementById("game-next");
-    next.textContent = "بستن";
+    next.textContent = "تلاش دوباره";
     next.hidden = false;
   }
 }
@@ -449,6 +480,10 @@ async function loadQuestion() {
       return finishGame();
     }
     game.loading = false;
+    game.retry = null;
+    if (!result.question || typeof result.question.prompt !== "string") {
+      throw new Error("پاسخ سرور برای پرسش ناقص است. دوباره تلاش کن.");
+    }
     game.question = result.question;
     game.count = Number(result.question_number || game.count + 1) - 1;
     game.questionLimit = Number(result.question_limit || game.questionLimit);
@@ -457,9 +492,15 @@ async function loadQuestion() {
     document.getElementById("game-question").textContent = game.question.prompt;
     startQuestionTimer(result.deadline_at);
     if (game.question.challenge_type === "sequence") {
+      if (!Array.isArray(game.question.puzzle_items) || game.question.puzzle_items.length < 2) {
+        throw new Error("اطلاعات معمای دریافتی ناقص است.");
+      }
       game.orderedItems = [...game.question.puzzle_items];
       renderSequencePuzzle();
       return;
+    }
+    if (!Array.isArray(game.question.options) || game.question.options.length < 2) {
+      throw new Error("گزینه‌های این پرسش ناقص هستند.");
     }
     game.question.options.forEach((option, index) => {
       const button = document.createElement("button");
@@ -471,8 +512,13 @@ async function loadQuestion() {
     });
   } catch (error) {
     game.loading = false;
-    document.getElementById("game-question").textContent = "بارگذاری پرسش ناموفق بود.";
-    setGameMessage(error.message);
+    console.error("[MushMind] loadQuestion failed:", error);
+    document.getElementById("game-question").textContent = "دریافت پرسش انجام نشد.";
+    setGameMessage(error.message || "خطای پیش‌بینی‌نشده هنگام دریافت پرسش.");
+    game.retry = () => loadQuestion();
+    const next = document.getElementById("game-next");
+    next.textContent = "تلاش دوباره";
+    next.hidden = false;
   }
 }
 
@@ -573,7 +619,11 @@ document.getElementById("account-button").addEventListener("click", () => {
 });
 document.getElementById("game-close").addEventListener("click", closeGame);
 document.getElementById("game-next").addEventListener("click", () => {
-  if (game.finished) closeGame();
+  if (game.retry) {
+    const retry = game.retry;
+    game.retry = null;
+    void retry();
+  } else if (game.finished) closeGame();
   else if (game.sessionId && game.answered) loadQuestion();
   else closeGame();
 });
