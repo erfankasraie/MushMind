@@ -22,7 +22,8 @@ func _run() -> void:
 	var cave_found := false
 	for x in range(world.WORLD_WIDTH):
 		for y in range(world._surface_y(x) + 9, world.WORLD_HEIGHT):
-			if world.get_block(Vector2i(x, y)) == 0:
+			var cave_cell := Vector2i(x, y)
+			if world._is_cave(cave_cell, world._surface_y(x)) and world.get_block(cave_cell) == 0:
 				cave_found = true
 				break
 		if cave_found:
