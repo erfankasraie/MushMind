@@ -31,7 +31,7 @@ function mount(host) {
   };
   const sprite = (state) => {
     const key = `${config.family}${config.variant}_${state}`;
-    const encoded = embeddedSprites[key]?.replace(/\\s+/g, "");
+    const encoded = embeddedSprites[key]?.replace(/\s+/g, "");
     return encoded ? `url("data:image/png;base64,${encoded}")` : "none";
   };
 
