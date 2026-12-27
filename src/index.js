@@ -801,7 +801,7 @@ async function handleApi(request, env, url) {
     ).bind(player.id, category.id, chapterNumber).first();
     if (!chapterRead) return json({ error: "chapter_not_read", chapter_number: chapterNumber }, 409);
     const stageQuestionCount = await env.DB.prepare(
-      "SELECT COUNT(*) AS count FROM learning_stage_questions WHERE category_id = ? AND chapter_number = ? AND stage_number = ?"
+      "SELECT COUNT(*) AS count FROM learning_stage_questions lss JOIN questions q ON q.id = lss.question_id WHERE lss.category_id = ? AND lss.chapter_number = ? AND lss.stage_number = ? AND q.is_active = 1"
     ).bind(category.id, chapterNumber, stageNumber).first();
     if (Number(stageQuestionCount?.count || 0) < LEARNING_RULES.questionsPerStage) {
       return json({ error: "stage_questions_unavailable", stage_number: stageNumber }, 409);
