@@ -36,6 +36,7 @@ The territory generates a finite 24px TileMapLayer at runtime. Blocks use a smal
 - A **128×128** chunk configuration is reserved as a future benchmark candidate, not an active default.
 - `WorldChunkAddress` identifies a local chunk using an opaque global region ID, layer and integer chunk coordinates. It deliberately does not choose the planet's global spherical tessellation or projection.
 - `DeterministicWorldSeed` derives repeatable independent seeds for terrain/decoration streams.
+- `CubeSphereProjection` compares normalized-cube and spherified-cube mappings. The inverse prototype uses an analytic normalized-cube path and a numerical 2D solve for spherified-cube; no production projection is selected.
 - These utilities are groundwork only; the spherical traversal, streaming, persistence and multiplayer sync are not implemented yet.
 
 ## Run local logic checks
@@ -45,6 +46,7 @@ From the repository root:
 ```bash
 godot --headless --path apps/game-godot --script res://tests/test_local_inventory.gd
 godot --headless --path apps/game-godot --script res://tests/test_world_chunk_address.gd
+godot --headless --path apps/game-godot --script res://tests/test_cube_sphere_projection.gd
 ```
 
 ## Current prototype boundaries
