@@ -40,6 +40,7 @@ The territory generates a finite 24px TileMapLayer at runtime. Blocks use a smal
 - `CubeSphereTopology` is an experimental face-edge traversal helper. It remaps out-of-face UV coordinates to adjacent faces, preferring the current face at exact edge ties.
 - `SphericalParallelTransport` carries a tangent direction between sphere normals using the shortest normal rotation. It rejects antipodal normals (ambiguous path).
 - `CubeSphereGeodesicStep` combines the projection inverse and parallel transport to advance a point along a great-circle step and return its new face/UV address. Angular distance is in radians on the unit sphere.
+- `test_cube_sphere_long_run.gd` checks two full circumnavigations from all six starting faces in both projection modes, including accumulated position/direction error, tangency, speed preservation and face transitions.
 - These utilities are experimental groundwork only; they are not connected to the player controller, camera, streaming, persistence or multiplayer sync.
 
 ## Visualize spherical movement
@@ -66,6 +67,7 @@ godot --headless --path apps/game-godot --script res://tests/test_cube_sphere_pr
 godot --headless --path apps/game-godot --script res://tests/test_cube_sphere_topology.gd
 godot --headless --path apps/game-godot --script res://tests/test_spherical_parallel_transport.gd
 godot --headless --path apps/game-godot --script res://tests/test_cube_sphere_geodesic_step.gd
+godot --headless --path apps/game-godot --script res://tests/test_cube_sphere_long_run.gd
 ```
 
 ## Current prototype boundaries
