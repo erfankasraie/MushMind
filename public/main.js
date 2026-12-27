@@ -737,7 +737,7 @@ async function finishGame(failed = false) {
     document.getElementById("game-options").replaceChildren();
     setGameMessage(lost
       ? "مرحله‌های قبلی جنگل حفظ شده‌اند. برای شروع دوباره همین مرحله ۵۰ سکه لازم است."
-      : "آفرین! پنج پاسخ درست دادی و مسیرت یک مرحله جلو رفت.");
+      : `آفرین! پنج پاسخ درست دادی و مسیرت یک مرحله جلو رفت؛ ${Number(result?.coins_awarded || 0).toLocaleString("fa-IR")} سکه جایزه گرفتی.`);
     const next = document.getElementById("game-next");
     next.textContent = lost ? "تلاش دوباره برای همین مرحله" : "بستن";
     if (lost) game.retry = () => startGame(game.categorySlug);
