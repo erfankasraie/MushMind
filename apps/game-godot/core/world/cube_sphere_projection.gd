@@ -34,14 +34,16 @@ static func unproject(direction: Vector3, mode: ProjectionMode) -> Dictionary:
 		var residual: Vector2 = _direction_to_face_uv(project(face, uv, mode), face) - target_uv
 		if residual.length_squared() <= INVERSE_EPSILON * INVERSE_EPSILON:
 			return {"valid": true, "face": face, "uv": uv}
-		var sample_x := uv + Vector2(NEWTON_DELTA, 0.0)
-		var sample_y := uv + Vector2(0.0, NEWTON_DELTA)
+		var step_x: float = -NEWTON_DELTA if uv.x > 0.999 else NEWTON_DELTA
+		var step_y: float = -NEWTON_DELTA if uv.y > 0.999 else NEWTON_DELTA
+		var sample_x := uv + Vector2(step_x, 0.0)
+		var sample_y := uv + Vector2(0.0, step_y)
 		var residual_x: Vector2 = _direction_to_face_uv(project(face, sample_x, mode), face) - target_uv
 		var residual_y: Vector2 = _direction_to_face_uv(project(face, sample_y, mode), face) - target_uv
-		var j00: float = (residual_x.x - residual.x) / NEWTON_DELTA
-		var j10: float = (residual_x.y - residual.y) / NEWTON_DELTA
-		var j01: float = (residual_y.x - residual.x) / NEWTON_DELTA
-		var j11: float = (residual_y.y - residual.y) / NEWTON_DELTA
+		var j00: float = (residual_x.x - residual.x) / step_x
+		var j10: float = (residual_x.y - residual.y) / step_x
+		var j01: float = (residual_y.x - residual.x) / step_y
+		var j11: float = (residual_y.y - residual.y) / step_y
 		var determinant: float = j00 * j11 - j01 * j10
 		if absf(determinant) <= INVERSE_EPSILON:
 			return {"valid": false, "face": face, "uv": uv}
