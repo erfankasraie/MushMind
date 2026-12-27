@@ -47,6 +47,10 @@ func _run() -> void:
 	assert(world.craft_item(&"stone_brick"), "Crafting should consume materials and create output")
 	assert(world.inventory.get_quantity(&"stone_brick") == 1, "Crafted item must enter inventory")
 
+	var next_tier_chest: Node2D = world.chest_nodes["deep_chest"]
+	world.player.global_position = next_tier_chest.global_position
+	assert(world._nearest_chest_id().is_empty(), "Higher-tier chest must remain sealed before tier one")
+
 	var chest: Node2D = world.chest_nodes["meadow_chest"]
 	world.player.global_position = chest.global_position
 	world._interact_with_nearest_chest()
@@ -57,6 +61,8 @@ func _run() -> void:
 	world._answer_chest_question(0)
 	assert(world.opened_chests.has("meadow_chest"), "Correct answer should unlock the chest")
 	assert(world.inventory.get_quantity(&"crystal") == crystal_before_reward + 2, "Chest reward should enter inventory")
+	world.player.global_position = next_tier_chest.global_position
+	assert(world._nearest_chest_id() == "deep_chest", "Unlocking tier one should reveal the next chest tier")
 
 	world.select_item(item_id)
 	var placement := Vector2i(9, world._surface_y(9) - 1)
