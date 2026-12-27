@@ -19,6 +19,7 @@ func _run() -> void:
 
 	assert(world.WORLD_WIDTH == 512 and world.WORLD_HEIGHT == 128, "Starter region should span sixteen logical chunks")
 	assert(world.chest_nodes.size() == 5, "All five knowledge chest tiers should be placed")
+	assert(world.chest_nodes["deep_chest"].global_position.y > world._surface_y(94) * world.TILE_SIZE, "Higher-tier chests should be underground")
 	var cave_found := false
 	for x in range(world.WORLD_WIDTH):
 		for y in range(world._surface_y(x) + 9, world.WORLD_HEIGHT):
