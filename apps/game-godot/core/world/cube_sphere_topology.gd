@@ -8,7 +8,7 @@ const CubeProjection = preload("res://core/world/cube_sphere_projection.gd")
 ## Remaps possibly out-of-face UV coordinates onto the adjacent cube face.
 ## At exact shared edges, the current face wins ties to avoid coordinate jitter.
 ## Returns { "face": int, "uv": Vector2 }.
-static func remap(face: int, uv: Vector2) -> Dictionary:
+static func remap_face_uv(face: int, uv: Vector2) -> Dictionary:
 	var point: Vector3 = _face_cube_point_unclamped(face, uv)
 	var next_face: int = _select_face(point, face)
 	var next_uv: Vector2 = _direction_to_face_uv(point, next_face)
@@ -18,7 +18,7 @@ static func remap(face: int, uv: Vector2) -> Dictionary:
 ## Applies a small displacement in the current face's UV coordinate frame.
 ## Large deltas may cross multiple faces and are not intended as a movement integrator.
 static func step(face: int, uv: Vector2, delta_uv: Vector2) -> Dictionary:
-	return remap(face, uv + delta_uv)
+	return remap_face_uv(face, uv + delta_uv)
 
 
 static func _select_face(point: Vector3, current_face: int) -> int:
