@@ -795,3 +795,10 @@ body { min-height: 100dvh; background: #102e27; }
 @keyframes map-marker-pulse { 0%,100% { box-shadow:0 7px 18px #071d1688; } 50% { box-shadow:0 7px 24px #f4d58c55; } }
 @media (max-width:600px) { .territory-map { min-height:310px; } .map-node { width:39px; height:39px; border-radius:14px; font-size:19px; } .map-node-label { font-size:8px; } }
 @media (prefers-reduced-motion: reduce) { .map-player,.map-node:not(:disabled) { animation:none; } }
+
+/* Mushroom path stage progress */
+.game-path-track { display:flex; align-items:center; justify-content:center; gap:clamp(12px,4vw,24px); margin:12px auto 18px; padding:10px 14px; width:max-content; max-width:100%; border:1px solid #f4d58c35; border-radius:999px; background:#f4d58c0d; }
+.game-path-track span { display:grid; place-items:center; width:30px; height:30px; border:1px solid #ffffff25; border-radius:11px; background:#ffffff0b; color:#8da99a; font-size:18px; opacity:.5; filter:grayscale(1); transition:transform .2s ease,background .2s ease,border-color .2s ease,opacity .2s ease,filter .2s ease; }
+.game-path-track span.is-complete { border-color:#f4d58c; background:#f4d58c22; opacity:1; filter:none; transform:translateY(-2px); box-shadow:0 0 15px #f4d58c22; }
+.game-path-track span.is-current { border-color:#8bcf9b99; opacity:.9; filter:none; animation:map-marker-pulse 2s ease-in-out infinite; }
+@media (max-width:420px) { .game-path-track { gap:8px; padding:8px 10px; } .game-path-track span { width:27px; height:27px; font-size:16px; } }
