@@ -26,6 +26,16 @@ test("every published topic stage has eight unique, stage-owned questions", asyn
   assert.equal(new Set(rows.map((row) => row.questionId)).size, 480);
 });
 
+test("all stage mappings point to seeded question rows exactly once", async () => {
+  const sql = await readFile(migration, "utf8");
+  const inserted = [...sql.matchAll(/\('(mm-[^']+)','cat-(database|it|computer)'/g)].map(([, id]) => id);
+  const mapped = [...sql.matchAll(/\('cat-(database|it|computer)',\d+,\d+,'(mm-[^']+)',\d+\)/g)].map(([, , id]) => id);
+  assert.equal(inserted.length, 480);
+  assert.equal(new Set(inserted).size, 480);
+  assert.equal(mapped.length, 480);
+  assert.deepEqual(new Set(mapped), new Set(inserted));
+});
+
 test("each stage question belongs to its own topic, chapter, and stage", async () => {
   const sql = await readFile(migration, "utf8");
   const rows = [...sql.matchAll(/\('cat-(database|it|computer)',(\d+),(\d+),'(mm-[^']+)',(\d+)\)/g)];
