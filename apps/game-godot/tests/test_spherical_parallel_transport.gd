@@ -38,8 +38,9 @@ func _test_quarter_turn_matches_shortest_rotation() -> void:
 	var result := _transport(Vector3.UP, Vector3.FORWARD, Vector3.UP)
 	_check(bool(result.valid), "A 90-degree normal change should be valid.")
 	if bool(result.valid):
+		var output: Vector3 = result.direction
 		var expected := Vector3.BACK
-		_check((result.direction as Vector3).distance_to(expected) < 0.00001,
+		_check(output.distance_to(expected) < 0.00001,
 			"Quarter-turn transport should follow the shortest normal rotation.")
 
 
@@ -58,7 +59,8 @@ func _test_direction_remains_tangent_and_preserves_magnitude() -> void:
 		if bool(result.valid):
 			var output: Vector3 = result.direction
 			var target: Vector3 = to_normal.normalized()
-			var expected_length: float = (direction - from_normal.normalized() * direction.dot(from_normal.normalized())).length()
+			var source: Vector3 = from_normal.normalized()
+			var expected_length: float = (direction - source * direction.dot(source)).length()
 			_check(absf(output.dot(target)) < 0.00001, "Output direction must be tangent to destination normal.")
 			_check(absf(output.length() - expected_length) < 0.00001, "Tangent magnitude must be preserved.")
 
