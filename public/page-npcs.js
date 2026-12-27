@@ -47,7 +47,7 @@ function mount(host) {
   host.append(actor);
 
   const points = [];
-  let x = 0, y = 0, target = null, walkSpeed = 31;
+  let x = 0, y = 0, target = null, lastTarget = null, walkSpeed = 31;
   let mode = "idle", direction = DIRECTIONS.down;
   let modeUntil = 0, nextDecision = 0, nextSpeech = 0, nextHop = 0;
   let animationFrame = 0, previousFrame = 0, bubbleUntil = 0;
@@ -81,47 +81,85 @@ function mount(host) {
     points.length = 0;
     if (rect.width < 120 || rect.height < 120) return;
 
+    // Measure real page content once per layout change. Test the NPC's full
+    // footprint, not just its center, so it doesn't walk through text/cards.
     const obstacles = [...(host.parentElement || host).querySelectorAll(OBSTACLE_SELECTOR)]
       .filter((element) => !element.closest(".page-npc-host") && element.getClientRects().length)
       .map((element) => {
         const box = element.getBoundingClientRect();
         return {
-          left: box.left - rect.left - 20,
-          right: box.right - rect.left + 20,
-          top: box.top - rect.top - 24,
-          bottom: box.bottom - rect.top + 20
+          left: box.left - rect.left - 30,
+          right: box.right - rect.left + 30,
+          top: box.top - rect.top - 28,
+          bottom: box.bottom - rect.top + 26
         };
       });
 
-    const add = (px, py) => {
-      if (px < 30 || py < 48 || px > rect.width - 30 || py > rect.height - 34) return;
-      if (obstacles.some((box) => px > box.left && px < box.right && py > box.top && py < box.bottom)) return;
-      if (!points.some((point) => Math.hypot(point.x - px, point.y - py) < 48)) {
+    const add = (px, py, force = false) => {
+      const marginX = 28, marginTop = 48, marginBottom = 34;
+      if (px < marginX || py < marginTop || px > rect.width - marginX || py > rect.height - marginBottom) return;
+      if (!force && obstacles.some((box) =>
+        px > box.left && px < box.right && py > box.top && py < box.bottom
+      )) return;
+      if (!points.some((point) => Math.hypot(point.x - px, point.y - py) < 42)) {
         points.push({ x: px, y: py });
       }
     };
 
-    // Prefer the page margins and lower corners; avoid crossing the main reading area.
-    for (const py of [rect.height * .28, rect.height * .52, rect.height * .76, rect.height - 48]) {
-      add(38, py);
-      add(rect.width - 38, py);
+    // Start with the same kind of perimeter routes used in the reference:
+    // roam beside and below the main content rather than across the reading area.
+    const stepY = Math.max(62, Math.min(92, rect.height / 7));
+    for (let py = 58; py <= rect.height - 38; py += stepY) {
+      add(32, py);
+      add(rect.width - 32, py);
+      add(rect.width * .12, py);
+      add(rect.width * .88, py);
     }
-    for (const px of [rect.width * .12, rect.width * .88]) {
-      add(px, rect.height - 48);
+    for (let px = 32; px <= rect.width - 28; px += Math.max(58, rect.width / 7)) {
+      add(px, rect.height - 38);
     }
 
-    // If the page is dense, use the safest available lower-edge positions.
+    // Some pages have cards that cover almost the entire viewport. Search a
+    // coarse grid for any genuinely free floor space before using safe margins.
+    if (points.length < 3) {
+      const step = 58;
+      for (let py = 58; py <= rect.height - 38; py += step) {
+        for (let px = 30; px <= rect.width - 30; px += step) add(px, py);
+      }
+    }
+
+    // Last-resort perimeter points keep the NPC alive on very dense pages.
+    // These are constrained to the outer 8%/bottom strip, never the center.
     if (!points.length) {
-      add(36, rect.height - 42);
-      add(rect.width - 36, rect.height - 42);
+      for (const py of [Math.max(58, rect.height * .18), rect.height * .5, rect.height - 38]) {
+        add(30, py, true);
+        add(rect.width - 30, py, true);
+      }
+      for (const px of [rect.width * .2, rect.width * .5, rect.width * .8]) {
+        add(px, rect.height - 38, true);
+      }
     }
   }
 
   function chooseDestination() {
     if (!points.length) rebuildPoints();
-    const available = points.filter((point) => Math.hypot(point.x - x, point.y - y) > 65);
-    target = available.length ? pick(available) : null;
-    return Boolean(target);
+    const available = points.filter((point) =>
+      Math.hypot(point.x - x, point.y - y) > 82 &&
+      (!lastTarget || Math.hypot(point.x - lastTarget.x, point.y - lastTarget.y) > 70)
+    );
+    // Prefer a route with some distance, but keep a random element so movement
+    // doesn't become a fixed patrol between two points.
+    if (!available.length) {
+      target = null;
+      return false;
+    }
+    const ranked = available
+      .map((point) => ({ point, distance: Math.hypot(point.x - x, point.y - y) }))
+      .sort((a, b) => b.distance - a.distance)
+      .slice(0, Math.min(5, available.length));
+    target = pick(ranked).point;
+    lastTarget = target;
+    return true;
   }
 
   function faceToward(dx, dy) {
@@ -143,22 +181,24 @@ function mount(host) {
       return;
     }
     const dx = target.x - x, dy = target.y - y;
+    walkSpeed = random(32, 43);
     setPose("walk", faceToward(dx, dy));
-    walkSpeed = random(27, 35);
-    modeUntil = now + 14000;
+    // Give long routes enough time to finish; don't cut every walk off at a
+    // fixed timeout and leave the character stranded halfway.
+    modeUntil = now + Math.max(10000, Math.hypot(dx, dy) / walkSpeed * 1000 + 3500);
   }
 
   function decide(now) {
-    // A real pause always separates two walks. The NPC is not assigned a new
-    // destination on every animation frame.
     const roll = Math.random();
-    if (roll < .24) {
+    if (roll < .22) {
+      // A short idle/look-around beat, like the reference characters pausing
+      // before deciding where to wander next.
       setPose("idle", pick([direction, DIRECTIONS.down, DIRECTIONS.left, DIRECTIONS.right]));
-      modeUntil = now + random(1100, 2600);
+      modeUntil = now + random(1200, 2600);
       nextDecision = modeUntil;
       return;
     }
-    if (roll < .39) {
+    if (roll < .34) {
       setPose("idle", pick(Object.values(DIRECTIONS)));
       modeUntil = now + random(700, 1500);
       nextDecision = modeUntil;
@@ -169,7 +209,7 @@ function mount(host) {
 
   function update(now, delta) {
     if (mode === "hurt") {
-      if (now >= hurtUntil) beginPause(now, random(2800, 5200));
+      if (now >= hurtUntil) beginPause(now, random(2600, 4800));
       return;
     }
 
@@ -178,7 +218,12 @@ function mount(host) {
       const dy = target.y - y;
       const distance = Math.hypot(dx, dy);
       if (distance < 4 || now >= modeUntil) {
-        beginPause(now, random(2800, 6500));
+        const arrived = distance < 4;
+        if (arrived) {
+          x = target.x;
+          y = target.y;
+        }
+        beginPause(now, arrived ? random(2800, 6200) : random(1800, 3200));
       } else {
         const step = Math.min(distance, walkSpeed * delta);
         x += dx / distance * step;
@@ -191,7 +236,6 @@ function mount(host) {
     }
 
     if (now >= nextSpeech) {
-      // Ambient chatter is occasional, not a metronome. Some cycles stay silent.
       if (Math.random() < .58) {
         let line = pick(config.lines);
         if (config.lines.length > 1) {
@@ -276,6 +320,11 @@ function mount(host) {
   x = Math.max(34, Math.min(rect.width - 34, rect.width * (Math.random() < .5 ? .12 : .88)));
   y = Math.max(52, rect.height - random(70, 115));
   rebuildPoints();
+  if (points.length) {
+    const start = pick(points);
+    x = start.x;
+    y = start.y;
+  }
   setPose("idle", DIRECTIONS.down);
   beginPause(performance.now(), random(2200, 4800));
   nextSpeech = performance.now() + random(5500, 9500);
