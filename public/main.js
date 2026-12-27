@@ -498,11 +498,11 @@ async function renderForestPath(payload) {
       const lesson = document.createElement("div"); lesson.className = "learning-lesson learning-book";
       const lessonTitle = document.createElement("h4"); lessonTitle.className = "learning-book-title"; lessonTitle.textContent = chapter.title_fa;
       const loading = document.createElement("p"); loading.className = "learning-loading"; loading.textContent = "در حال آماده‌سازی کتاب…";
-      const page = document.createElement("div"); page.className = "learning-book-page"; page.tabIndex = 0; page.setAttribute("role", "group"); page.setAttribute("aria-label", "صفحات کتاب آموزشی");
+      const page = document.createElement("div"); page.className = "learning-book-page"; page.tabIndex = 0; page.setAttribute("role", "group"); page.setAttribute("aria-label", "صفحات کتاب آموزشی"); page.setAttribute("aria-live", "polite");
       const controls = document.createElement("div"); controls.className = "learning-book-controls";
-      const previous = document.createElement("button"); previous.type = "button"; previous.className = "book-page-button"; previous.textContent = "صفحه قبل";
+      const previous = document.createElement("button"); previous.type = "button"; previous.className = "book-page-button"; previous.textContent = "صفحه قبل"; previous.setAttribute("aria-label", "رفتن به صفحه قبلی");
       const counter = document.createElement("span"); counter.className = "book-page-counter";
-      const next = document.createElement("button"); next.type = "button"; next.className = "book-page-button"; next.textContent = "صفحه بعد";
+      const next = document.createElement("button"); next.type = "button"; next.className = "book-page-button"; next.textContent = "صفحه بعد"; next.setAttribute("aria-label", "رفتن به صفحه بعدی");
       controls.append(previous, counter, next);
       lesson.append(lessonTitle, loading); reader.append(lesson); card.append(reader);
       try {
@@ -552,6 +552,10 @@ async function renderForestPath(payload) {
         };
         previous.addEventListener("click", () => turnPage("previous"));
         next.addEventListener("click", () => turnPage("next"));
+        page.addEventListener("keydown", (event) => {
+          if (event.key === "ArrowLeft" || event.key === "PageDown") { event.preventDefault(); turnPage("next"); }
+          else if (event.key === "ArrowRight" || event.key === "PageUp") { event.preventDefault(); turnPage("previous"); }
+        });
         let swipeStart = null;
         page.addEventListener("pointerdown", (event) => {
           if (event.pointerType === "touch") swipeStart = { x: event.clientX, y: event.clientY };
