@@ -5,170 +5,180 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>MushMind</title>
   <meta name="theme-color" content="#193f32">
-  <meta name="description" content="جنگلِ ذهن‌های کنجکاو — مسیر دانش در ماشرومیا">
-  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <meta name="description" content="جنگل ذهن‌های کنجکاو؛ یک ماجراجویی تعاملی در ماشرومیا">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <img src="/art/logo.webp" alt="لوگوی MushMind">
-      <span>MushMind</span>
+  <header class="top app-top">
+    <div class="brand"><img src="/art/logo.webp" alt="MushMind"><span>MushMind</span></div>
+    <div class="top-actions">
+      <span class="top-world-label">ماشرومیا</span>
+      <button class="account" type="button" id="account-button" aria-label="حساب کاربری">👤</button>
     </div>
-    <button class="account" type="button" id="account-button">
-      <span aria-hidden="true">◉</span>
-      <span>حساب کاربری</span>
-    </button>
   </header>
 
-  <section class="hero">
-    <div class="hero-copy">
-      <div class="eyebrow">WELCOME TO MUSHROOMIA</div>
-      <h1>جنگلِ ذهن‌های کنجکاو</h1>
-      <p>برای کشف قارچ‌ها در مسیر جادویی اسکرول کن.</p>
-    </div>
-    <a class="hint" href="#worlds" aria-label="برو به مرحله‌ها">↓</a>
-  </section>
-
-  <section class="player-dashboard" aria-label="پیشرفت بازیکن">
-    <div class="dashboard-inner">
-      <div class="progress-card">
-        <div class="player-level-row">
-          <div><span class="muted-label">سطح کاوشگر</span><strong id="player-level">—</strong></div>
-          <div class="xp-total"><span id="player-xp">—</span><small> XP</small></div>
+  <main class="app-main" id="app-main">
+    <section class="app-page home-page" id="page-home" data-page="home">
+      <div class="home-hero">
+        <img class="home-hero-art" src="/art/mushroomia-landing.webp" alt="جهان جادویی ماشرومیا" fetchpriority="high">
+        <div class="home-hero-shade"></div>
+        <div class="home-hero-copy">
+          <span class="eyebrow">WELCOME TO MUSHROOMIA</span>
+          <h1>ماجراجویی تو از اینجا شروع می‌شه</h1>
+          <p>جهان‌های ناشناخته رو کشف کن، قارچ‌ها رو پیدا کن و با هر چالش قوی‌تر شو.</p>
+          <button class="primary-action" type="button" data-go-page="world">ورود به جهان بازی <span>←</span></button>
         </div>
+        <div class="hero-scroll-cue" aria-hidden="true">🍄</div>
+      </div>
+
+      <section class="home-welcome content-wrap">
+        <div class="home-section-heading">
+          <div><span class="muted-label">ماجراجویی امروز</span><h2>سلام کاوشگر!</h2></div>
+          <span class="live-pill"><i></i> جهان زنده</span>
+        </div>
+        <div class="home-shortcuts">
+          <button class="shortcut-card shortcut-world" type="button" data-go-page="world">
+            <span class="shortcut-icon">🗺️</span><span><b>جهان‌ها</b><small>مسیر بعدی رو انتخاب کن</small></span><span class="shortcut-arrow">←</span>
+          </button>
+          <button class="shortcut-card shortcut-quest" type="button" data-go-page="quests">
+            <span class="shortcut-icon">🧭</span><span><b>مأموریت‌ها</b><small>چالش‌های امروزت منتظرن</small></span><span class="shortcut-arrow">←</span>
+          </button>
+          <button class="shortcut-card shortcut-collection" type="button" data-go-page="collection">
+            <span class="shortcut-icon">🍄</span><span><b>کلکسیون من</b><small>چیزهایی که کشف کردی</small></span><span class="shortcut-arrow">←</span>
+          </button>
+        </div>
+        <div class="home-note"><span>✨</span><p>هر کشف، یک داستان تازه‌ست. با کنجکاوی پیش برو؛ عجله‌ای در کار نیست.</p></div>
+      </section>
+    </section>
+
+    <section class="app-page world-page" id="page-world" data-page="world" hidden>
+      <div class="page-heading content-wrap">
+        <span class="muted-label">نقشه ماشرومیا</span>
+        <h1>کدوم دنیا رو کشف می‌کنی؟</h1>
+        <p>هر جهان، چالش‌ها و رازهای خودش رو داره.</p>
+      </div>
+      <div id="worlds">
+        <section class="level active" style="--accent:#e33f43">
+          <div class="inner">
+            <div class="art"><img class="mush" src="/art/mush-data.webp" loading="lazy" decoding="async" alt="خانه قارچی قرمز دنیای پایگاه داده"></div>
+            <div class="info">
+              <div class="kicker"><i class="dot"></i> دنیای دانش · مرحله ۰۱</div>
+              <h2>پایگاه داده</h2>
+              <p>از جدول‌ها و رکوردها تا SQL و طراحی پایگاه داده؛ دانش خودت رو در دنیای داده‌ها محک بزن.</p>
+              <div class="pills"><span class="pill">❓ آزمون چهارگزینه‌ای</span><span class="pill">🍄 پرسش‌های متنوع</span></div>
+              <button class="start" type="button" data-category="database">شروع بازی ←</button>
+              <div class="note">هر پاسخ درست، یک قدم به تسلط نزدیک‌ترت می‌کنه.</div>
+            </div>
+          </div>
+        </section>
+        <section class="level" style="--accent:#55c987">
+          <div class="inner">
+            <div class="art"><img class="mush" src="/art/mush-it.webp" loading="lazy" decoding="async" alt="قارچ بنفش دنیای فناوری اطلاعات"></div>
+            <div class="info">
+              <div class="kicker"><i class="dot"></i> دنیای دانش · مرحله ۰۲</div>
+              <h2>فناوری اطلاعات</h2>
+              <p>با مفاهیم IT، امنیت، اینترنت و فناوری‌های روز آشنا شو و دانسته‌هات رو به چالش بکش.</p>
+              <div class="pills"><span class="pill">❓ آزمون چهارگزینه‌ای</span><span class="pill">🌿 مسیر فناوری</span></div>
+              <button class="start" type="button" data-category="it">شروع بازی ←</button>
+              <div class="note">دانشت رو گسترش بده و امتیاز جمع کن.</div>
+            </div>
+          </div>
+        </section>
+        <section class="level" style="--accent:#f4d58c">
+          <div class="inner">
+            <div class="art"><img class="mush" src="/art/mush-computer.webp" loading="lazy" decoding="async" alt="قارچ‌های زرد و بنفش دنیای کامپیوتر"></div>
+            <div class="info">
+              <div class="kicker"><i class="dot"></i> دنیای دانش · مرحله ۰۳</div>
+              <h2>کامپیوتر</h2>
+              <p>سخت‌افزار، نرم‌افزار، سیستم‌عامل و شبکه؛ ببین چقدر با دنیای کامپیوتر آشنایی داری.</p>
+              <div class="pills"><span class="pill">❓ آزمون چهارگزینه‌ای</span><span class="pill">💡 دانش کامپیوتر</span></div>
+              <button class="start" type="button" data-category="computer">شروع بازی ←</button>
+              <div class="note">آماده‌ای رکورد خودت رو بهتر کنی؟</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="app-page quests-page content-wrap" id="page-quests" data-page="quests" hidden>
+      <div class="page-heading">
+        <span class="muted-label">قدم‌های کوچک، کشف‌های بزرگ</span>
+        <h1>مأموریت‌های تو</h1>
+        <p>با انجام چالش‌ها تجربه جمع کن و پاداش‌هات رو بگیر.</p>
+      </div>
+      <section class="daily-card quest-page-card">
+        <div class="section-heading"><div><span class="muted-label">هر روز یک ماجراجویی تازه</span><h2>مأموریت‌های روزانه</h2></div><span class="quest-reset">روزانه</span></div>
+        <div id="daily-quest-list" class="quest-list"><p class="empty-quests">برای دریافت مأموریت‌ها وارد بازی شو.</p></div>
+      </section>
+      <div class="quest-encouragement"><span>🌱</span><div><b>پیشرفت با قدم‌های خودت</b><p>لازم نیست همه مأموریت‌ها رو یک‌جا تموم کنی؛ هر بار که برمی‌گردی، یک فرصت تازه داری.</p></div></div>
+    </section>
+
+    <section class="app-page collection-page content-wrap" id="page-collection" data-page="collection" hidden>
+      <div class="page-heading">
+        <span class="muted-label">رازهای پنهان چمنزار</span>
+        <h1>اکتشاف و کلکسیون</h1>
+        <p>نقاط ناشناخته رو پیدا کن و گونه‌های تازه به دفترت اضافه کن.</p>
+      </div>
+      <section class="exploration-section" id="explore" aria-labelledby="explore-title">
+        <div class="exploration-inner">
+          <div class="section-heading"><div><span class="muted-label">ماجراجویی در ماشرومیا</span><h2 id="explore-title">چمنزار قارچی</h2></div><span class="quest-reset" id="explore-progress">۰ از ۳ کشف</span></div>
+          <p class="exploration-intro">هر نقطه یک کشف تازه و پاداش مخصوص خودش رو داره.</p>
+          <div id="exploration-nodes" class="exploration-grid"><p class="empty-quests">برای بارگذاری نقشه وارد بازی شو.</p></div>
+          <div class="collection-heading"><h3>دفتر کلکسیون</h3><span class="muted-label" id="collection-count">هنوز چیزی پیدا نکردی</span></div>
+          <div id="collection-list" class="collection-list"><p class="empty-quests">قارچ‌هایی که پیدا می‌کنی اینجا نگهداری می‌شن.</p></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="app-page profile-page content-wrap" id="page-profile" data-page="profile" hidden>
+      <div class="page-heading"><span class="muted-label">هویت کاوشگر تو</span><h1>پروفایل من</h1><p>مسیر رشد و دستاوردهایی که در ماشرومیا به دست آوردی.</p></div>
+      <section class="profile-card">
+        <div class="profile-avatar">🍄</div>
+        <div><span class="muted-label">ماجراجوی ماشرومیا</span><h2>کاوشگر</h2><p>هر کشف، بخشی از داستان توئه.</p></div>
+        <button class="profile-login" type="button" id="profile-login-button">ورود / حساب</button>
+      </section>
+      <div class="progress-card profile-progress-card">
+        <div class="player-level-row"><div><span class="muted-label">سطح کاوشگر</span><strong id="player-level">—</strong></div><div class="xp-total"><span id="player-xp">—</span><small> XP</small></div></div>
         <div class="xp-track" role="progressbar" aria-label="پیشرفت تا سطح بعدی" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xp-progress"><span id="xp-progress-fill"></span></div>
         <p class="xp-caption" id="xp-caption">برای مشاهده پیشرفت وارد بازی شو.</p>
         <div class="wallet-row"><span>🏆 امتیاز <b id="player-points">—</b></span><span>🪙 سکه <b id="player-coins">—</b></span></div>
       </div>
-      <div class="daily-card">
-        <div class="section-heading"><div><span class="muted-label">هر روز یک ماجراجویی تازه</span><h2>مأموریت‌های روزانه</h2></div><span class="quest-reset">روزانه</span></div>
-        <div id="daily-quest-list" class="quest-list"><p class="empty-quests">برای دریافت مأموریت‌ها وارد بازی شو.</p></div>
-        <div class="achievement-section">
-          <div class="section-heading"><h3>نشان‌های کاوشگر</h3><span class="quest-reset" id="achievement-count">۰ از ۳</span></div>
-          <div id="achievement-list" class="achievement-list"><p class="empty-quests">با بازی‌کردن نشان‌های جدید به دست می‌آوری.</p></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="exploration-section" id="explore" aria-labelledby="explore-title">
-    <div class="exploration-inner">
-      <div class="section-heading">
-        <div><span class="muted-label">ماجراجویی در ماشرومیا</span><h2 id="explore-title">چمنزار قارچی</h2></div>
-        <span class="quest-reset" id="explore-progress">۰ از ۳ کشف</span>
-      </div>
-      <p class="exploration-intro">نقاط ناشناخته را کشف کن، قارچ‌های تازه پیدا کن و دفتر کلکسیونت را کامل کن.</p>
-      <div id="exploration-nodes" class="exploration-grid">
-        <p class="empty-quests">برای بارگذاری نقشه وارد بازی شو.</p>
-      </div>
-      <div class="collection-heading"><h3>دفتر کلکسیون</h3><span class="muted-label" id="collection-count">هنوز چیزی پیدا نکردی</span></div>
-      <div id="collection-list" class="collection-list"><p class="empty-quests">قارچ‌هایی که پیدا می‌کنی اینجا نگهداری می‌شوند.</p></div>
-    </div>
-  </section>
-
-  <main id="worlds">
-    <section class="level active" style="--accent:#e33f43">
-      <div class="inner">
-        <div class="art">
-          <img class="mush" src="/art/mush-data.webp" loading="lazy" decoding="async" alt="خانه قارچی قرمز مرحله پایگاه داده">
-        </div>
-        <div class="info">
-          <div class="kicker"><i class="dot"></i> دنیای دانش · مرحله ۰۱</div>
-          <h2>پایگاه داده</h2>
-          <p>از جدول‌ها و رکوردها تا SQL و طراحی پایگاه داده؛ دانش خودت را در دنیای داده‌ها محک بزن.</p>
-          <div class="pills">
-            <span class="pill">❓ آزمون چهارگزینه‌ای</span>
-            <span class="pill">🍄 پرسش‌های متنوع</span>
-          </div>
-          <button class="start" type="button" data-category="database">شروع بازی ←</button>
-          <div class="note">هر پاسخ درست، یک قدم به تسلط نزدیک‌ترت می‌کند.</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="level" style="--accent:#55c987">
-      <div class="inner">
-        <div class="art">
-          <img class="mush" src="/art/mush-it.webp" loading="lazy" decoding="async" alt="قارچ بنفش مرحله فناوری اطلاعات">
-        </div>
-        <div class="info">
-          <div class="kicker"><i class="dot"></i> دنیای دانش · مرحله ۰۲</div>
-          <h2>فناوری اطلاعات</h2>
-          <p>با مفاهیم IT، امنیت، اینترنت و فناوری‌های روز آشنا شو و دانسته‌هایت را به چالش بکش.</p>
-          <div class="pills">
-            <span class="pill">❓ آزمون چهارگزینه‌ای</span>
-            <span class="pill">🌿 مسیر فناوری</span>
-          </div>
-          <button class="start" type="button" data-category="it">شروع بازی ←</button>
-          <div class="note">دانشت را گسترش بده و امتیاز جمع کن.</div>
-        </div>
-      </div>
-    </section>
-
-    <section class="level" style="--accent:#f4d58c">
-      <div class="inner">
-        <div class="art">
-          <img class="mush" src="/art/mush-computer.webp" loading="lazy" decoding="async" alt="قارچ‌های زرد و بنفش مرحله کامپیوتر">
-        </div>
-        <div class="info">
-          <div class="kicker"><i class="dot"></i> دنیای دانش · مرحله ۰۳</div>
-          <h2>کامپیوتر</h2>
-          <p>سخت‌افزار، نرم‌افزار، سیستم‌عامل و شبکه؛ ببین چقدر با دنیای کامپیوتر آشنایی داری.</p>
-          <div class="pills">
-            <span class="pill">❓ آزمون چهارگزینه‌ای</span>
-            <span class="pill">💡 دانش کامپیوتر</span>
-          </div>
-          <button class="start" type="button" data-category="computer">شروع بازی ←</button>
-          <div class="note">آماده‌ای رکورد خودت را بهتر کنی؟</div>
-        </div>
-      </div>
+      <section class="achievement-card">
+        <div class="section-heading"><div><span class="muted-label">یادگاری‌های مسیر تو</span><h2>نشان‌های کاوشگر</h2></div><span class="quest-reset" id="achievement-count">۰ از ۳</span></div>
+        <div id="achievement-list" class="achievement-list"><p class="empty-quests">با بازی‌کردن نشان‌های جدید به دست می‌آری.</p></div>
+      </section>
     </section>
   </main>
 
-  <footer class="footer" id="footer">
-    <button class="fitem" type="button" data-notice="حساب کاربری به‌زودی.">👤<br>حساب</button>
-    <i class="sep"></i>
-    <button class="fitem" type="button" data-notice="پیشرفت و امتیازها در کارت بازیکن نمایش داده می‌شوند.">🏆<br>پیشرفت</button>
-    <i class="sep"></i>
-    <button class="fitem" type="button" data-notice="موجودی سکه در کارت بازیکن نمایش داده می‌شود.">🪙<br>کیف پول</button>
-    <i class="sep"></i>
-    <button class="fitem" type="button" data-notice="فروشگاه در نسخه بعدی فعال می‌شود.">🛍️<br>فروشگاه</button>
-  </footer>
+  <nav class="footer app-nav" id="footer" aria-label="ناوبری اصلی">
+    <button class="fitem is-active" type="button" data-page-target="home" aria-current="page"><span class="nav-icon">🏡</span><span>خانه</span></button>
+    <button class="fitem" type="button" data-page-target="world"><span class="nav-icon">🗺️</span><span>جهان</span></button>
+    <button class="fitem" type="button" data-page-target="quests"><span class="nav-icon">🧭</span><span>مأموریت</span></button>
+    <button class="fitem" type="button" data-page-target="collection"><span class="nav-icon">🍄</span><span>کلکسیون</span></button>
+    <button class="fitem" type="button" data-page-target="profile"><span class="nav-icon">👤</span><span>پروفایل</span></button>
+  </nav>
 
   <div class="game-back" id="game-back" hidden>
     <section class="game-panel" role="dialog" aria-modal="true" aria-labelledby="game-title">
-      <div class="game-head">
-        <div class="game-meta"><span id="game-progress">آماده‌ای؟</span><span id="game-timer" class="game-timer">—</span></div>
-        <button type="button" id="game-close" aria-label="بستن">×</button>
-      </div>
-      <h2 id="game-title">آزمون MushMind</h2>
-      <p id="game-question" class="game-question"></p>
-      <div id="game-options" class="game-options"></div>
-      <p id="game-feedback" class="game-feedback" aria-live="polite"></p>
-      <button type="button" id="game-next" class="start" hidden>سؤال بعدی</button>
+      <div class="game-head"><div class="game-meta"><span id="game-progress">آماده‌ای؟</span><span id="game-timer" class="game-timer">—</span></div><button type="button" id="game-close" aria-label="بستن">×</button></div>
+      <h2 id="game-title">آزمون MushMind</h2><p id="game-question" class="game-question"></p><div id="game-options" class="game-options"></div><p id="game-feedback" class="game-feedback" aria-live="polite"></p><button type="button" id="game-next" class="start" hidden>سؤال بعدی</button>
     </section>
   </div>
 
   <div class="auth-back" id="auth-back" hidden>
     <section class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="auth-title">
       <button class="auth-close" id="auth-close" type="button" aria-label="بستن">×</button>
-      <div class="auth-icon" aria-hidden="true">🍄</div>
-      <h2 id="auth-title">ورود به MushMind</h2>
-      <p>با حساب تلگرامت وارد شو تا پیشرفت و دستاوردهایت ذخیره شوند.</p>
+      <div class="auth-icon" aria-hidden="true">🍄</div><h2 id="auth-title">ورود به MushMind</h2>
+      <p>با حساب تلگرامت وارد شو تا پیشرفت و دستاوردهایت ذخیره بشن.</p>
       <button id="telegram-oidc-login" class="start telegram-oidc-login" type="button">ورود امن با تلگرام</button>
       <a class="telegram-launch" href="https://t.me/Mushmindbot?startapp" target="_blank" rel="noopener">اجرای مستقیم بازی در اپ تلگرام</a>
       <p id="auth-status" class="auth-status" aria-live="polite">در حال آماده‌سازی ورود امن…</p>
-      <small>تأیید هویت از طریق سرویس رسمی Telegram Login انجام می‌شود.</small>
+      <small>تأیید هویت از طریق سرویس رسمی Telegram Login انجام می‌شه.</small>
     </section>
   </div>
 
-  <div class="notice-back" hidden>
-    <div class="notice" role="dialog" aria-modal="true" aria-label="پیام">
-      <p></p>
-      <button type="button">باشه</button>
-    </div>
-  </div>
+  <div class="notice-back" hidden><div class="notice" role="dialog" aria-modal="true" aria-label="پیام"><p></p><button type="button">باشه</button></div></div>
 
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script type="module" src="/main.js"></script>
