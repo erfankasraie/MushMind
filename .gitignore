@@ -5,3 +5,7 @@ node_modules/
 .env.*
 !.dev.vars.example
 .DS_Store
+
+# Production build output
+/dist/
+/node_modules/
