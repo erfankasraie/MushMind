@@ -1,6 +1,6 @@
 import { PERSONALITIES, SPAWN_ZONE_BY_PAGE, MOOD_FACTORS } from "./npc-personalities.js";
 // Page-scoped NPC behavior. This module is intentionally isolated from the app startup.
-// Each host owns its state machine, timers and animation loop; sprites are embedded in its HTML.
+// Each host owns its state machine and timers; sprite sheets are emitted as Worker static PNG assets.
 const spriteUrl = (family, variant, state) =>
   `url("/npc-sprites/${family}${variant}-${state}.png")`;
 
