@@ -47,7 +47,7 @@ function mount(host) {
   host.append(actor);
 
   const points = [];
-  let x = 0, y = 0, target = null, walkSpeed = 31;
+  let x = 0, y = 0, target = null, lastTarget = null, walkSpeed = 31;
   let mode = "idle", direction = DIRECTIONS.down;
   let modeUntil = 0, nextDecision = 0, nextSpeech = 0, nextHop = 0;
   let animationFrame = 0, previousFrame = 0, bubbleUntil = 0;
@@ -145,7 +145,7 @@ function mount(host) {
     if (!points.length) rebuildPoints();
     const available = points.filter((point) =>
       Math.hypot(point.x - x, point.y - y) > 82 &&
-      (!target || Math.hypot(point.x - target.x, point.y - target.y) > 70)
+      (!lastTarget || Math.hypot(point.x - lastTarget.x, point.y - lastTarget.y) > 70)
     );
     // Prefer a route with some distance, but keep a random element so movement
     // doesn't become a fixed patrol between two points.
@@ -158,6 +158,7 @@ function mount(host) {
       .sort((a, b) => b.distance - a.distance)
       .slice(0, Math.min(5, available.length));
     target = pick(ranked).point;
+    lastTarget = target;
     return true;
   }
 
@@ -319,6 +320,11 @@ function mount(host) {
   x = Math.max(34, Math.min(rect.width - 34, rect.width * (Math.random() < .5 ? .12 : .88)));
   y = Math.max(52, rect.height - random(70, 115));
   rebuildPoints();
+  if (points.length) {
+    const start = pick(points);
+    x = start.x;
+    y = start.y;
+  }
   setPose("idle", DIRECTIONS.down);
   beginPause(performance.now(), random(2200, 4800));
   nextSpeech = performance.now() + random(5500, 9500);
