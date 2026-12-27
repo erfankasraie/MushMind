@@ -40,10 +40,10 @@ const RECIPES := {
 }
 const CHEST_DATA := [
 	{"id": "meadow_chest", "x": 28, "tier": 1, "question": "Which process converts atmospheric nitrogen into forms plants can use?", "options": ["Nitrogen fixation", "Photosynthesis", "Transpiration"], "answer": 0, "reward": &"crystal", "amount": 2},
-	{"id": "deep_chest", "x": 94, "tier": 2, "question": "A radioactive isotope has a half-life of 10 years. What fraction remains after 20 years?", "options": ["One half", "One quarter", "One eighth"], "answer": 1, "reward": &"stone", "amount": 18},
-	{"id": "crystal_chest", "x": 164, "tier": 3, "question": "What balances a star's inward gravitational pull during stable main-sequence fusion?", "options": ["Magnetic levitation", "Radiation and gas pressure gradients", "Centrifugal force alone"], "answer": 1, "reward": &"crystal", "amount": 8},
-	{"id": "archive_chest", "x": 300, "tier": 4, "question": "For a real symmetric matrix, eigenvectors belonging to distinct eigenvalues are:", "options": ["Orthogonal", "Always parallel", "Always equal in length"], "answer": 0, "reward": &"crystal", "amount": 12},
-	{"id": "ancient_chest", "x": 460, "tier": 5, "question": "At constant temperature and volume, which thermodynamic potential is minimized at equilibrium?", "options": ["Enthalpy", "Helmholtz free energy", "Gibbs free energy"], "answer": 1, "reward": &"crystal", "amount": 20}
+	{"id": "deep_chest", "x": 94, "depth": 18, "tier": 2, "question": "A radioactive isotope has a half-life of 10 years. What fraction remains after 20 years?", "options": ["One half", "One quarter", "One eighth"], "answer": 1, "reward": &"stone", "amount": 18},
+	{"id": "crystal_chest", "x": 164, "depth": 38, "tier": 3, "question": "What balances a star's inward gravitational pull during stable main-sequence fusion?", "options": ["Magnetic levitation", "Radiation and gas pressure gradients", "Centrifugal force alone"], "answer": 1, "reward": &"crystal", "amount": 8},
+	{"id": "archive_chest", "x": 300, "depth": 60, "tier": 4, "question": "For a real symmetric matrix, eigenvectors belonging to distinct eigenvalues are:", "options": ["Orthogonal", "Always parallel", "Always equal in length"], "answer": 0, "reward": &"crystal", "amount": 12},
+	{"id": "ancient_chest", "x": 460, "depth": 88, "tier": 5, "question": "At constant temperature and volume, which thermodynamic potential is minimized at equilibrium?", "options": ["Enthalpy", "Helmholtz free energy", "Gibbs free energy"], "answer": 1, "reward": &"crystal", "amount": 20}
 ]
 
 var save_path := SAVE_PATH
@@ -230,18 +230,10 @@ func _make_atlas() -> Image:
 func _generate_world() -> void:
 	cells.clear()
 	for x in range(WORLD_WIDTH):
-		var surface := _surface_y(x)
-		for y in range(surface, WORLD_HEIGHT):
-			var block_id := DIRT
-			if y == surface:
-				block_id = GRASS
-			elif y >= surface + 6:
-				block_id = STONE
-			var hash_value := absi(x * 92837111 ^ y * 689287499 ^ world_seed)
-			if y > surface + 7 and hash_value % 113 == 0:
-				block_id = CRYSTAL
+		for y in range(_surface_y(x), WORLD_HEIGHT):
 			var cell := Vector2i(x, y)
-			if not _is_cave(cell, surface):
+			var block_id := _generated_block(cell)
+			if block_id != AIR:
 				_set_block(cell, block_id)
 
 
@@ -258,6 +250,17 @@ func _is_cave(cell: Vector2i, surface: int) -> bool:
 	var tunnel := sin(x * 0.105 + sin(y * 0.12) * 1.8) + cos(y * 0.17 + sin(x * 0.045) * 2.0)
 	var chamber := sin(x * 0.041 + 1.2) * cos(y * 0.075 - 0.4)
 	return tunnel > 1.18 or (chamber > 0.72 and cell.y > surface + 13)
+
+
+func _is_chest_room(cell: Vector2i) -> bool:
+	for data in CHEST_DATA:
+		var depth := int(data.get("depth", 0))
+		if depth <= 0:
+			continue
+		var center := Vector2i(int(data.x), _surface_y(int(data.x)) + depth)
+		if absi(cell.x - center.x) <= 2 and absi(cell.y - center.y) <= 2:
+			return true
+	return false
 
 
 func _set_block(cell: Vector2i, tile_id: int) -> bool:
@@ -579,7 +582,9 @@ func _create_chests() -> void:
 		var chest_id := String(data.id)
 		var chest := Node2D.new()
 		chest.name = "Chest_%s" % chest_id
-		var cell := Vector2i(int(data.x), _surface_y(int(data.x)) - 1)
+		var depth := int(data.get("depth", 0))
+		var chest_y := _surface_y(int(data.x)) - 1 if depth <= 0 else _surface_y(int(data.x)) + depth
+		var cell := Vector2i(int(data.x), chest_y)
 		chest.position = terrain.to_global(terrain.map_to_local(cell))
 		var body := Polygon2D.new()
 		body.polygon = PackedVector2Array([
@@ -785,7 +790,7 @@ func _stringify_inventory(snapshot: Dictionary) -> Dictionary:
 
 func _generated_block(cell: Vector2i) -> int:
 	var surface := _surface_y(cell.x)
-	if cell.y < surface or _is_cave(cell, surface):
+	if cell.y < surface or _is_cave(cell, surface) or _is_chest_room(cell):
 		return AIR
 	if cell.y == surface:
 		return GRASS
