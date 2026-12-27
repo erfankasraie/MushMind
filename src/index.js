@@ -480,6 +480,44 @@ async function handleApi(request, env, url) {
     return json({ categories: results || [] });
   }
 
+  if (request.method === "GET" && url.pathname === "/api/curriculum") {
+    const allowedGroups = new Set(["base", "core", "selected", "elective", "skill", "project", "general", "extra"]);
+    const group = url.searchParams.get("group");
+    const semester = Number(url.searchParams.get("semester") || 0);
+    if ((group && !allowedGroups.has(group)) || (url.searchParams.has("semester") && (!Number.isInteger(semester) || semester < 0 || semester > 8))) {
+      return json({ error: "invalid_curriculum_filter" }, 400);
+    }
+    const conditions = ["is_active = 1"];
+    const bindings = [];
+    if (group) { conditions.push("course_group = ?"); bindings.push(group); }
+    if (url.searchParams.has("semester")) { conditions.push("semester = ?"); bindings.push(semester); }
+    const rows = await env.DB.prepare(
+      `SELECT course_code, title_fa, units, course_group, semester, is_required, prerequisites_json, curriculum_version
+       FROM curriculum_courses WHERE ${conditions.join(" AND ")}
+       ORDER BY CASE WHEN semester = 0 THEN 9 ELSE semester END, course_group, course_code`
+    ).bind(...bindings).all();
+    const courses = (rows.results || []).map((course) => ({
+      ...course,
+      prerequisites: JSON.parse(course.prerequisites_json || "[]"),
+      is_required: Boolean(course.is_required),
+    }));
+    return json({
+      curriculum: { name: "کارشناسی مهندسی کامپیوتر", version: "iran-bsc-ce-entry-1403-reference-1405-09-15", total_units: 140, semesters: 8 },
+      credit_targets: { general: 22, base: 20, core: 59, selected: 21, elective: 10, skill: 5, project: 3 },
+      courses,
+      count: courses.length,
+    });
+  }
+
+  const curriculumCourseMatch = url.pathname.match(/^\/api\/curriculum\/([A-Z0-9-]+)$/i);
+  if (curriculumCourseMatch && request.method === "GET") {
+    const course = await env.DB.prepare(
+      "SELECT course_code, title_fa, units, course_group, semester, is_required, prerequisites_json, curriculum_version FROM curriculum_courses WHERE course_code = ? AND is_active = 1"
+    ).bind(curriculumCourseMatch[1].toUpperCase()).first();
+    if (!course) return json({ error: "course_not_found" }, 404);
+    return json({ course: { ...course, prerequisites: JSON.parse(course.prerequisites_json || "[]"), is_required: Boolean(course.is_required) } });
+  }
+
   const player = await requirePlayer(request, env);
   if (!player) return json({ error: "telegram_auth_required" }, 401);
 
