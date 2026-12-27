@@ -511,9 +511,9 @@ async function renderForestPath(payload) {
         let turnInProgress = false;
         const visitedPages = new Set([0]);
         const bookHeader = document.createElement("div"); bookHeader.className = "learning-book-header";
-        const bookEmblem = document.createElement("span"); bookEmblem.className = "learning-book-emblem"; bookEmblem.setAttribute("aria-hidden", "true"); bookEmblem.textContent = "🍄";
+        const bookEmblem = document.createElement("span"); bookEmblem.className = "learning-book-emblem"; bookEmblem.setAttribute("aria-hidden", "true"); const emblemCap = document.createElement("i"); const emblemStem = document.createElement("b"); bookEmblem.append(emblemCap, emblemStem);
         const bookIdentity = document.createElement("div"); bookIdentity.className = "learning-book-identity";
-        const bookEyebrow = document.createElement("span"); bookEyebrow.textContent = "دفتر دانایی · MushMind";
+        const bookEyebrow = document.createElement("span"); bookEyebrow.textContent = "MUSHMIND  /  FIELD NOTES";
         const bookName = document.createElement("strong"); bookName.textContent = chapter.title_fa;
         bookIdentity.append(bookEyebrow, bookName); bookHeader.append(bookEmblem, bookIdentity);
         const progressTrack = document.createElement("div"); progressTrack.className = "learning-book-progress"; progressTrack.setAttribute("role", "progressbar"); progressTrack.setAttribute("aria-label", "پیشرفت مطالعه کتاب"); progressTrack.setAttribute("aria-valuemin", "1"); progressTrack.setAttribute("aria-valuemax", String(pages.length));
