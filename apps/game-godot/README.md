@@ -90,3 +90,29 @@ Controls: WASD moves the 2D pixel avatar over the spherical surface; Q/E rotates
 
 This is a navigation/camera prototype only. It does not yet include spherical terrain collision, chunk streaming, multiplayer, persistence, or server-authoritative gameplay. The existing 2D personal-territory sandbox remains separate.
 
+
+## Spherical world — playable vertical slice
+
+Run the integrated prototype:
+
+```bash
+godot --path apps/game-godot res://scenes/debug/spherical_world_vertical_slice.tscn
+```
+
+This milestone combines:
+- Cube-Sphere movement with parallel-transported camera heading.
+- A deterministic, editable 64×64 local surface chunk.
+- Procedural grass, dirt, stone and crystal cells.
+- Mining (`F`), building (`G`), material selection (`1/2/3`), camera orbit (`Q/E`), and projection switch (`V`).
+- A visible knowledge chest landmark (`C` when nearby) with a three-choice geology question; correct answer grants local prototype crystals and spores.
+- Local save/load of terrain edits, inventory, chest state and projection using `user://mushmind_vertical_slice.cfg` (`F5` saves).
+
+Controls: `WASD` move, `Q/E` rotate camera, `F` mine the tile ahead, `G` place the selected block, `1/2/3` select grass/dirt/stone (or answer a chest question while it is open), `C` interact with the chest, `V` switch projection, `F5` save, `R` reset player position.
+
+Run the milestone-level systems check:
+
+```bash
+godot --headless --path apps/game-godot --script res://tests/test_spherical_world_vertical_slice.gd
+```
+
+All rewards and saves in this vertical slice are local prototype data. The chunk is a spherical surface patch using a square 64×64 address space; full chunk streaming, collision/physics, authoritative backend sync, caves and production economy are not included yet.
