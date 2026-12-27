@@ -20,6 +20,7 @@
 
   <main class="app-main" id="app-main">
     <section class="app-page home-page" id="page-home" data-page="home">
+      <div class="page-npc-host" data-page-npc="home" aria-label="همراه این صفحه"></div>
       <div class="home-hero">
         <img class="home-hero-art" src="/art/mushroomia-landing.webp" alt="جهان جادویی ماشرومیا" fetchpriority="high">
         <div class="home-hero-shade"></div>
@@ -59,6 +60,7 @@
     </section>
 
     <section class="app-page world-page" id="page-world" data-page="world" hidden>
+      <div class="page-npc-host" data-page-npc="world" aria-label="همراه این صفحه"></div>
       <div class="page-heading content-wrap">
         <span class="muted-label">نقشه ماشرومیا</span>
         <h1>کدوم دنیا رو کشف می‌کنی؟</h1>
@@ -120,6 +122,7 @@
     </section>
 
     <section class="app-page quests-page content-wrap" id="page-quests" data-page="quests" hidden>
+      <div class="page-npc-host" data-page-npc="quests" aria-label="همراه این صفحه"></div>
       <div class="page-heading">
         <span class="muted-label">قدم‌های کوچک، کشف‌های بزرگ</span>
         <h1>مأموریت‌های تو</h1>
@@ -133,6 +136,7 @@
     </section>
 
     <section class="app-page collection-page content-wrap" id="page-collection" data-page="collection" hidden>
+      <div class="page-npc-host" data-page-npc="collection" aria-label="همراه این صفحه"></div>
       <div class="page-heading">
         <span class="muted-label">رازهای پنهان چمنزار</span>
         <h1>اکتشاف و کلکسیون</h1>
@@ -158,6 +162,7 @@
     </section>
 
     <section class="app-page profile-page content-wrap" id="page-profile" data-page="profile" hidden>
+      <div class="page-npc-host" data-page-npc="profile" aria-label="همراه این صفحه"></div>
       <div class="page-heading"><span class="muted-label">هویت کاوشگر تو</span><h1>پروفایل من</h1><p>مسیر رشد و دستاوردهایی که در ماشرومیا به دست آوردی.</p></div>
       <section class="profile-card">
         <div class="profile-avatar" id="profile-player-avatar">🧑‍🌾</div>
@@ -187,6 +192,7 @@
 
   <div class="game-back" id="game-back" hidden>
     <section class="game-panel" role="dialog" aria-modal="true" aria-labelledby="game-title">
+      <div class="page-npc-host page-npc-host-modal" data-page-npc="game" aria-label="همراه آزمون"></div>
       <div class="game-head"><div class="game-meta"><span id="game-progress">آماده‌ای؟</span><span id="game-timer" class="game-timer">—</span></div><button type="button" id="game-close" aria-label="بستن">×</button></div>
       <h2 id="game-title">آزمون MushMind</h2>
       <section class="game-boss-intro" id="game-boss-intro" hidden aria-live="polite">
@@ -207,6 +213,7 @@
 
   <div class="auth-back" id="auth-back" hidden>
     <section class="auth-panel" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <div class="page-npc-host page-npc-host-modal" data-page-npc="auth" aria-label="همراه ورود"></div>
       <button class="auth-close" id="auth-close" type="button" aria-label="بستن">×</button>
       <div class="auth-icon" aria-hidden="true">🍄</div><h2 id="auth-title">ورود به MushMind</h2>
       <p>با حساب تلگرامت وارد شو تا پیشرفت و دستاوردهایت ذخیره بشن.</p>
@@ -222,5 +229,6 @@
 
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script type="module" src="/main.js"></script>
+  <script type="module" src="/page-npcs.js"></script>
 </body>
 </html>
