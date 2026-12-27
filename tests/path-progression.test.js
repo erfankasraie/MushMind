@@ -15,6 +15,7 @@ test("three wrong answers fail the current stage", () => {
 test("path economy starts with 100 coins and charges 50 per stage", () => {
   assert.equal(PATH_RULES.startingCoins, 100);
   assert.equal(PATH_RULES.stageEntryCoins * 2, PATH_RULES.startingCoins);
+  assert.equal(PATH_RULES.stageCompletionCoins, 100);
   assert.equal(PATH_RULES.dailyRefillCoins, 50);
   assert.equal(PATH_RULES.dailyRefillSeconds, 86400);
 });
