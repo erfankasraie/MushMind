@@ -353,7 +353,7 @@ func _target_cell() -> Vector2i:
 
 func _mine_target() -> void:
 	var cell := _target_cell()
-	var tile_id := chunk.get_tile(cell)
+	var tile_id: int = int(chunk.get_tile(cell))
 	if tile_id == ChunkScript.TILE_AIR:
 		quiz_message = "No block in reach."
 		return
