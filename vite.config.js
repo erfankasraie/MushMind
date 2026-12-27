@@ -1,4 +1,4 @@
-import { copyFileSync, cpSync, existsSync, mkdirSync, statSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
@@ -8,7 +8,12 @@ export default defineConfig({
   plugins: [{
     name: "cloudflare-static-headers",
     closeBundle() {
-      copyFileSync(resolve("public/_headers"), resolve("dist/_headers"));
+      const headersSource = resolve("public/_headers");
+      if (existsSync(headersSource)) {
+        copyFileSync(headersSource, resolve("dist/_headers"));
+      } else {
+        writeFileSync(resolve("dist/_headers"), "/*\\n  Cache-Control: public, max-age=31536000, immutable\\n");
+      }
       cpSync(resolve("public/books"), resolve("dist/books"), { recursive: true });
       const bookAssetSource = resolve("public/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG");
       const bookAssetOutput = resolve("dist/book-assets");
