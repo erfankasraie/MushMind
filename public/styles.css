@@ -552,3 +552,18 @@ button.fitem:hover { background: #38534512; }
   .exploration-node p { min-height: 0; }
   .exploration-node small, .explore-action { grid-column: 1 / -1; }
 }
+
+
+/* Telegram authentication and Mini App safe-area support */
+.telegram-mini-app .top { padding-top: max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)); }
+.telegram-mini-app .footer { bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+.auth-back { position:fixed; inset:0; z-index:50; display:grid; place-items:center; padding:20px; background:#081f19dc; backdrop-filter:blur(12px); }
+.auth-back[hidden] { display:none; }
+.auth-panel { position:relative; width:min(390px,100%); padding:30px 22px 24px; border:1px solid #ffffff30; border-radius:24px; text-align:center; color:var(--color-ink); background:var(--color-cream); box-shadow:0 24px 80px #061a14a8; }
+.auth-close { position:absolute; top:10px; left:12px; width:36px; height:36px; border-radius:50%; color:var(--color-ink); background:#38534512; font-size:24px; }
+.auth-icon { font-size:38px; }
+.auth-panel h2 { margin:8px 0; font-size:23px; }
+.auth-panel p { margin:8px 0 18px; font-size:13px; line-height:1.9; }
+.telegram-login-mount { display:flex; justify-content:center; min-height:42px; }
+.auth-status { min-height:24px; margin:14px 0 8px !important; color:var(--color-glade); font-weight:700; }
+.auth-panel small { display:block; color:#708477; font-size:10px; line-height:1.7; }
