@@ -791,14 +791,7 @@ func _in_reach(cell: Vector2i) -> bool:
 
 
 func save_world(show_notice: bool = true) -> bool:
-	var edits: Dictionary = {}
-	for y in range(WORLD_HEIGHT):
-		for x in range(WORLD_WIDTH):
-			var cell := Vector2i(x, y)
-			var current := get_block(cell)
-			var generated := _generated_block(cell)
-			if current != generated:
-				edits["%d,%d" % [x, y]] = current
+	var edits: Dictionary = world_edits.duplicate()
 	var data := {
 		"version": 1,
 		"seed": world_seed,
@@ -837,6 +830,7 @@ func load_world() -> bool:
 		var parts := String(key).split(",")
 		if parts.size() == 2:
 			_set_block(Vector2i(int(parts[0]), int(parts[1])), int(edits[key]))
+	_refresh_active_chunks(true)
 	inventory = InventoryScript.new()
 	inventory.changed.connect(_refresh_hud)
 	var saved_inventory: Dictionary = parsed.get("inventory", {})
