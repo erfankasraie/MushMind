@@ -35,6 +35,14 @@ func _run() -> void:
 	await process_frame
 	assert(world.terrain.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Terrain must use nearest-neighbour filtering")
 	assert(world.customization_buttons.size() == 6, "The customization panel should expose four palette and two shape controls")
+	assert(world.biome_prop_nodes.size() >= 10, "The Meadow should spawn its handcrafted environmental props")
+	var character_visual: Node = world.player.get_node("Visual")
+	var animated_sprite := character_visual.get_node("AdventurerSprite") as AnimatedSprite2D
+	assert(animated_sprite != null, "The player should use the hand-authored animated sprite sheet")
+	assert(animated_sprite.sprite_frames.has_animation("idle"), "The sprite sheet should include an idle animation")
+	assert(animated_sprite.sprite_frames.get_frame_count("run") == 2, "The run animation should use two authored frames")
+	assert(animated_sprite.sprite_frames.get_frame_count("jump") == 1, "The sprite sheet should include a jump pose")
+	assert(animated_sprite.sprite_frames.get_frame_count("fall") == 1, "The sprite sheet should include a fall pose")
 	var source := world.terrain.tile_set.get_source(0) as TileSetAtlasSource
 	assert(source != null, "The runtime TileSet should use an atlas source")
 	assert(source.texture.get_width() == 24 * 9, "The runtime TileSet should use the 24px material atlas")
@@ -49,6 +57,7 @@ func _run() -> void:
 	visual.call("set_appearance", "hair_style", 1)
 	visual.call("set_appearance", "hat_style", 1)
 	assert(visual.call("appearance_label", "hair") == "Rust", "Hair palette selection should update")
+	assert(animated_sprite.sprite_frames != null, "Palette changes should rebuild the character sprite frames")
 	assert(visual.call("appearance_label", "hair_style") == "Side swept", "Hair shape selection should update")
 	assert(world.save_world(false), "Customized appearance should save")
 	world.queue_free()
