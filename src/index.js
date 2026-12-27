@@ -743,10 +743,17 @@ async function handleApi(request, env, url) {
         return json({ error: "coin_refill_cooldown", available_at: availableAt }, 429);
       }
       const refillAt = new Date(nowMs).toISOString();
-      await env.DB.batch([
-        env.DB.prepare("UPDATE players SET coins = coins + 50, updated_at = ? WHERE id = ? AND coins < 50").bind(refillAt, player.id),
-        env.DB.prepare("UPDATE player_coin_refills SET last_refill_at = ? WHERE player_id = ?").bind(refillAt, player.id),
+      const refillResults = await env.DB.batch([
+        env.DB.prepare("UPDATE player_coin_refills SET last_refill_at = ? WHERE player_id = ? AND last_refill_at <= ?")
+          .bind(refillAt, player.id, new Date(nowMs - DAY_SECONDS * 1000).toISOString()),
+        env.DB.prepare("UPDATE players SET coins = coins + 50, updated_at = ? WHERE id = ? AND coins < 50 AND changes() = 1")
+          .bind(refillAt, player.id),
       ]);
+      if (!refillResults[0]?.meta?.changes) {
+        const latest = await env.DB.prepare("SELECT last_refill_at FROM player_coin_refills WHERE player_id = ?").bind(player.id).first();
+        const latestMs = Date.parse(latest?.last_refill_at || refillAt);
+        return json({ error: "coin_refill_cooldown", available_at: new Date(latestMs + DAY_SECONDS * 1000).toISOString() }, 429);
+      }
       wallet = await env.DB.prepare("SELECT coins FROM players WHERE id = ?").bind(player.id).first();
     }
     if (Number(wallet?.coins || 0) < 50) return json({ error: "insufficient_coins" }, 409);
