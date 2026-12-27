@@ -1,64 +1,20 @@
-const SPRITE_ROOT = "/assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG";
+import orc1Idle from "./assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG/Orc1/Without_shadow/orc1_idle_without_shadow.png";
+import orc1Walk from "./assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG/Orc1/Without_shadow/orc1_walk_without_shadow.png";
+import orc1Run from "./assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG/Orc1/Without_shadow/orc1_run_without_shadow.png";
+import orc1Hurt from "./assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG/Orc1/Without_shadow/orc1_hurt_without_shadow.png";
+import orc2Idle from "./assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG/Orc2/Without_shadow/orc2_idle_without_shadow.png";
+import orc2Walk from "./assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG/Orc2/Without_shadow/orc2_walk_without_shadow.png";
+import orc2Run from "./assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG/Orc2/Without_shadow/orc2_run_without_shadow.png";
+import orc2Hurt from "./assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG/Orc2/Without_shadow/orc2_hurt_without_shadow.png";
+import orc3Idle from "./assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG/Orc3/Without_shadow/orc3_idle_without_shadow.png";
+import orc3Walk from "./assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG/Orc3/Without_shadow/orc3_walk_without_shadow.png";
+import orc3Run from "./assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG/Orc3/Without_shadow/orc3_run_without_shadow.png";
+import orc3Hurt from "./assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG/Orc3/Without_shadow/orc3_hurt_without_shadow.png";
 
-const NPC_CAST = [
-  {
-    id: "moss",
-    variant: 1,
-    name: "گُرگی",
-    speed: 28,
-    curious: true,
-    angry: ["آخ! دست نزن به زره‌م!", "منو لمس کردی؟ الان قهرم!", "این پنجه‌ها واسه نوازش نیست!"]
-  },
-  {
-    id: "grumble",
-    variant: 2,
-    name: "نیش‌نیش",
-    speed: 23,
-    curious: false,
-    angry: ["هی! اول اجازه بگیر!", "گاز نگیرمت‌ها!", "اعصابم رو خط‌خطی نکن!"]
-  },
-  {
-    id: "puff",
-    variant: 3,
-    name: "پوفک",
-    speed: 32,
-    curious: true,
-    angry: ["اوه! از خواب پریدم!", "یکم آروم‌تر، کله‌خر!", "من فقط داشتم قدم می‌زدم!"]
-  },
-  {
-    id: "sprout",
-    variant: 1,
-    name: "جُست‌وجو",
-    speed: 36,
-    curious: true,
-    angry: ["وای! غافلگیرم کردی!", "منو نزن، راهنما می‌شم!", "باشه باشه، دیگه شیطونی نمی‌کنم!"]
-  }
-];
-
-const PAGE_LINES = {
-  home: ["اینجا خونه‌مه؛ اجاره هم نمی‌دم!", "سلام! من فقط اومدم قارچ‌ها رو کنترل کنم.", "کسی یه میان‌وعده قارچی نداره؟"],
-  world: ["کدوم دنیا؟ من هنوز از این یکی نترسیدم!", "نقشه رو برعکس گرفتی یا من؟", "اون گوشه یه راز هست... شاید هم فقط یه سنگه."],
-  quests: ["مأموریت؟ من مأموریتِ چرت دارم!", "پاداشش خوراکیه؟ فقط همین مهمه.", "یکی به‌جای من مأموریت روزانه رو انجام بده!"],
-  collection: ["منم یه گونه‌ام؛ توی کلکسیون ثبت کن!", "این قارچه یا کلاه منه؟", "قارچ‌ها رو نشمار، باهاشون دوست شو!"],
-  profile: ["سطحت رفت بالا؛ قد منم بلندتر شد؟", "سکه‌هات رو بشمر، من دست نزدم!", "یه نشان هم برای بهترین ماب لازم دارین!"],
-  game: ["این سؤال از کدوم غار اومده؟", "جواب رو بلدم... فقط گزینه‌ها رو قاطی کردم.", "اگه درست جواب بدم XP قارچی می‌گیرم؟"],
-  auth: ["ورود؟ من رمزمو یادم رفته.", "منم می‌تونم حساب کاربری داشته باشم؟", "قول می‌دم این بار رمز رو روی قارچ ننویسم."]
-};
-
-const CONTEXT_LINES = [
-  { test: /sql|پایگاه.?داده|جدول|رکورد|کوئری|database/i, lines: ["بازم SELECT؟ یه بارم منو انتخاب کن!", "منم یه جدول دارم؛ سه‌پایه‌ست و لق می‌زنه.", "این همه رکورد؟ اسم منو هم ثبت کن!"] },
-  { test: /شبکه|اینترنت|network|tcp|ip address|روتر/i, lines: ["وای‌فای اینجا وصله؟ من آنتن ندارم!", "بسته‌ها رو دیدی؟ یکی‌شون قارچ منو برد!", "من فقط توی شبکه‌های اجتماعی راه می‌رم."] },
-  { test: /کد|برنامه.?نویسی|python|javascript|تابع|الگوریتم|program/i, lines: ["این کد چرا منو کامپایل نمی‌کنه؟!", "من باگ نیستم؛ یه قابلیت مخفی‌ام!", "یه حلقه دیدم، سه بار دورش دویدم!"] },
-  { test: /مأموریت|quest|xp|سکه|پاداش/i, lines: ["پاداش رو بده، سؤال‌ها بعداً!", "من مأموریت جمع‌کردن خوراکی دارم.", "XP می‌خوام؛ نه نصیحت!"] },
-  { test: /قارچ|جنگل|چمنزار|mushroom|forest/i, lines: ["اینجا قارچ‌ها از من هم باهوش‌ترن.", "یه قارچ دیدم که داشت منو نگاه می‌کرد!", "مراقب باش؛ بعضی قارچ‌ها قلدرن."] },
-  { test: /سطح|پروفایل|level|profile|نشان|دستاورد/i, lines: ["سطحت چنده؟ من هنوز مرحله‌ی صبحانه‌ام!", "نشان افتخار من کجاست؟", "منم هر روز دارم لِوِل می‌گیرم؛ توی قد!"] }
-];
-
-const SPRITE_FILES = {
-  idle: { file: "idle_without_shadow.png", frames: 4 },
-  walk: { file: "walk_without_shadow.png", frames: 6 },
-  run: { file: "run_without_shadow.png", frames: 8 },
-  hurt: { file: "hurt_without_shadow.png", frames: 6 }
+const SPRITE_SHEETS = {
+  1: { idle: orc1Idle, walk: orc1Walk, run: orc1Run, hurt: orc1Hurt },
+  2: { idle: orc2Idle, walk: orc2Walk, run: orc2Run, hurt: orc2Hurt },
+  3: { idle: orc3Idle, walk: orc3Walk, run: orc3Run, hurt: orc3Hurt }
 };
 
 const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
@@ -76,8 +32,8 @@ const randomBetween = (min, max) => min + Math.random() * (max - min);
 const randomItem = (items) => items[Math.floor(Math.random() * items.length)];
 
 function getSpriteUrl(npc, state) {
-  const sprite = SPRITE_FILES[state] || SPRITE_FILES.idle;
-  return SPRITE_ROOT + "/Orc" + npc.variant + "/Without_shadow/orc" + npc.variant + "_" + sprite.file;
+  const sheets = SPRITE_SHEETS[npc.variant] || SPRITE_SHEETS[1];
+  return sheets[state] || sheets.idle;
 }
 
 function setNpcState(npc, state, direction = 0) {
