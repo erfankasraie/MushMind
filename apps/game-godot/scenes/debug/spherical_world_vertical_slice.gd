@@ -33,7 +33,7 @@ var spawn_normal := Vector3.FORWARD
 var grid_forward := Vector3.UP
 var grid_right := Vector3.RIGHT
 
-var chunk: SphericalLocalChunk
+var chunk: Variant
 var inventory: Dictionary = {"grass": 0, "dirt": 0, "stone": 0, "crystal": 0, "spores": 0}
 var selected_block: int = ChunkScript.TILE_GRASS
 var quiz_active := false
@@ -76,7 +76,7 @@ func _process(delta: float) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	var key := event.physical_keycode
+	var key: Key = (event as InputEventKey).physical_keycode
 	if quiz_active:
 		if key == KEY_1:
 			_answer_quiz(1)
@@ -160,7 +160,7 @@ func _rebuild_chunk_surface() -> void:
 	for y in range(ChunkScript.SIZE):
 		for x in range(ChunkScript.SIZE):
 			var cell := Vector2i(x, y)
-			var tile_id := chunk.get_tile(cell)
+			var tile_id: int = int(chunk.get_tile(cell))
 			if tile_id == ChunkScript.TILE_AIR:
 				continue
 			var base_index := vertices.size()
@@ -277,6 +277,14 @@ func _reset_spawn() -> void:
 	trail_points.clear()
 	trail_points.append(surface_normal * (PLANET_RADIUS + 0.025))
 	_update_avatar()
+
+
+func _project_tangent(vector: Vector3, normal: Vector3) -> Vector3:
+	var projected: Vector3 = vector - normal * vector.dot(normal)
+	if projected.length_squared() < 0.000001:
+		var fallback: Vector3 = Vector3.RIGHT if absf(normal.dot(Vector3.RIGHT)) < 0.9 else Vector3.FORWARD
+		projected = fallback - normal * fallback.dot(normal)
+	return projected.normalized()
 
 
 func _read_camera_input(delta: float) -> void:
