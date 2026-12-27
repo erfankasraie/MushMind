@@ -1,5 +1,6 @@
 import { getLevelProgress, utcDateKey, XP_REWARDS } from "./progression.js";
 import { evaluateSequenceAnswer } from "./puzzles.js";
+import { handleTerritoryApi } from "./territory.js";
 import { getQuizConfig, shuffleOptionOrder, reorderOptions, getOriginalOptionIndex, getDisplayedOptionIndex } from "./quiz.js";
 
 const json = (data, status = 200) =>
@@ -409,6 +410,9 @@ async function handleApi(request, env, url) {
 
   const player = await requirePlayer(request, env);
   if (!player) return json({ error: "telegram_auth_required" }, 401);
+
+  const territoryResponse = await handleTerritoryApi(request, env, url, player);
+  if (territoryResponse) return territoryResponse;
 
   const today = utcDateKey();
 
