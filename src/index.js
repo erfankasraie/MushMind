@@ -1,6 +1,7 @@
 import { getLevelProgress, utcDateKey, XP_REWARDS } from "./progression.js";
 import { evaluateSequenceAnswer } from "./puzzles.js";
 import { getQuizConfig, shuffleOptionOrder, reorderOptions, getOriginalOptionIndex, getDisplayedOptionIndex } from "./quiz.js";
+import { PATH_RULES, evaluatePathProgress, nextStageNumber } from "./path-progression.js";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -720,15 +721,15 @@ async function handleApi(request, env, url) {
     }
 
     const level = getLevelProgress(player.xp || 0).level;
-    if (Number(category.available_count) < 5) return json({ error: "category_has_no_questions" }, 409);
+    if (Number(category.available_count) < PATH_RULES.correctAnswersPerStage) return json({ error: "category_has_no_questions" }, 409);
 
     // One stage costs 50 coins. A player with an empty wallet receives 50 coins once every 24 hours.
     const progress = await env.DB.prepare(
       "SELECT highest_completed_stage FROM player_category_progress WHERE player_id = ? AND category_id = ?"
     ).bind(player.id, category.id).first();
-    const stageNumber = Number(progress?.highest_completed_stage || 0) + 1;
+    const stageNumber = nextStageNumber(progress?.highest_completed_stage);
     let wallet = await env.DB.prepare("SELECT coins FROM players WHERE id = ?").bind(player.id).first();
-    if (Number(wallet?.coins || 0) < 50) {
+    if (Number(wallet?.coins || 0) < PATH_RULES.stageEntryCoins) {
       const refill = await env.DB.prepare("SELECT last_refill_at FROM player_coin_refills WHERE player_id = ?").bind(player.id).first();
       const nowMs = Date.now();
       const lastRefillMs = refill?.last_refill_at ? Date.parse(refill.last_refill_at) : 0;
@@ -756,16 +757,16 @@ async function handleApi(request, env, url) {
       }
       wallet = await env.DB.prepare("SELECT coins FROM players WHERE id = ?").bind(player.id).first();
     }
-    if (Number(wallet?.coins || 0) < 50) return json({ error: "insufficient_coins" }, 409);
+    if (Number(wallet?.coins || 0) < PATH_RULES.stageEntryCoins) return json({ error: "insufficient_coins" }, 409);
 
     const config = getQuizConfig(level, Number(category.available_count));
-    const stageConfig = { ...config, question_limit: 8 };
+    const stageConfig = { ...config, question_limit: PATH_RULES.maxQuestionsPerStage };
     try {
       const chargedAndCreated = await env.DB.batch([
-        env.DB.prepare("UPDATE players SET coins = coins - 50, updated_at = ? WHERE id = ? AND coins >= 50")
-          .bind(new Date().toISOString(), player.id),
+        env.DB.prepare("UPDATE players SET coins = coins - ?, updated_at = ? WHERE id = ? AND coins >= ?")
+          .bind(PATH_RULES.stageEntryCoins, new Date().toISOString(), player.id, PATH_RULES.stageEntryCoins),
         env.DB.prepare(
-          "INSERT INTO game_sessions (id, player_id, category_id, question_limit, time_limit_seconds, player_level, stage_number, lives_remaining, correct_answers, wrong_answers) SELECT ?, ?, ?, 8, ?, ?, ?, 3, 0, 0 WHERE changes() = 1"
+          `INSERT INTO game_sessions (id, player_id, category_id, question_limit, time_limit_seconds, player_level, stage_number, lives_remaining, correct_answers, wrong_answers) SELECT ?, ?, ?, ${PATH_RULES.maxQuestionsPerStage}, ?, ?, ?, ${PATH_RULES.livesPerStage}, 0, 0 WHERE changes() = 1`
         ).bind(requestedSessionId, player.id, category.id, config.time_limit_seconds, level, stageNumber),
         env.DB.prepare(`
           INSERT INTO player_coin_refills (player_id, last_refill_at)
@@ -784,7 +785,7 @@ async function handleApi(request, env, url) {
       if (!raced || raced.category_id !== category.id) throw error;
       return json({ session: { ...raced } });
     }
-    const session = { id: requestedSessionId, category_id: category.id, status: "active", ...stageConfig, player_level: level, stage_number: stageNumber, lives_remaining: 3, correct_answers: 0, wrong_answers: 0, coins_charged: 50, biome_slug: category.biome_slug, forest_title_fa: category.forest_title_fa, forest_description_fa: category.forest_description_fa, accent_color: category.accent_color, hero_icon: category.hero_icon };
+    const session = { id: requestedSessionId, category_id: category.id, status: "active", ...stageConfig, player_level: level, stage_number: stageNumber, lives_remaining: PATH_RULES.livesPerStage, correct_answers: 0, wrong_answers: 0, coins_charged: PATH_RULES.stageEntryCoins, biome_slug: category.biome_slug, forest_title_fa: category.forest_title_fa, forest_description_fa: category.forest_description_fa, accent_color: category.accent_color, hero_icon: category.hero_icon };
     const firstQuestion = await assignFirstSessionQuestion(env, player, session);
     return json({ session, ...(firstQuestion || {}) }, 201);
   }
@@ -801,8 +802,9 @@ async function handleApi(request, env, url) {
     if (!session) return json({ error: "session_not_found" }, 404);
 
     if (request.method === "GET" && action === "questions") {
-      if (session.status === "abandoned") return json({ question: null, finished: true, failed: true, stage_number: session.stage_number, lives_remaining: 0, correct_answers: session.correct_answers, question_limit: session.question_limit });
-      if (session.status === "completed" || Number(session.correct_answers) >= 5) return json({ question: null, finished: true, completed: true, stage_number: session.stage_number, lives_remaining: session.lives_remaining, correct_answers: session.correct_answers, question_limit: session.question_limit });
+      const pathOutcome = evaluatePathProgress(session);
+      if (session.status === "abandoned" || pathOutcome === "failed") return json({ question: null, finished: true, failed: true, stage_number: session.stage_number, lives_remaining: 0, correct_answers: session.correct_answers, question_limit: session.question_limit });
+      if (session.status === "completed" || pathOutcome === "completed") return json({ question: null, finished: true, completed: true, stage_number: session.stage_number, lives_remaining: session.lives_remaining, correct_answers: session.correct_answers, question_limit: session.question_limit });
       if (session.status !== "active") return json({ error: "session_not_active" }, 409);
       const now = new Date();
       let answered = { count: Number(session.answered_count || 0) };
