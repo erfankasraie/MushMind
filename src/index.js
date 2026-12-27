@@ -50,6 +50,95 @@ async function verifyTelegramWidgetAuth(data, botToken) {
     auth_date: authDate, hash
   };
 }
+
+let telegramOidcJwks = null;
+let telegramOidcJwksExpiresAt = 0;
+
+function base64UrlEncode(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+function base64UrlDecode(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) throw new Error("invalid_base64url");
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "="));
+  return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+}
+function decodeJwtPart(value) {
+  return JSON.parse(new TextDecoder().decode(base64UrlDecode(value)));
+}
+async function createTelegramLoginNonce(botToken) {
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const random = new Uint8Array(32);
+  crypto.getRandomValues(random);
+  const payload = String(issuedAt) + "." + base64UrlEncode(random);
+  const signature = base64UrlEncode(await hmac(encoder.encode(botToken), payload));
+  return payload + "." + signature;
+}
+async function verifyTelegramLoginNonce(nonce, botToken) {
+  if (!nonce || typeof nonce !== "string" || nonce.length > 256 || !botToken) return false;
+  const parts = nonce.split(".");
+  if (parts.length !== 3 || !/^\d+$/.test(parts[0])) return false;
+  const issuedAt = Number(parts[0]);
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isSafeInteger(issuedAt) || issuedAt > now + 30 || now - issuedAt > 300) return false;
+  const expected = base64UrlEncode(await hmac(encoder.encode(botToken), parts[0] + "." + parts[1]));
+  return constantTimeEqual(expected, parts[2]);
+}
+async function getTelegramOidcJwks() {
+  if (telegramOidcJwks && telegramOidcJwksExpiresAt > Date.now()) return telegramOidcJwks;
+  const response = await fetch("https://oauth.telegram.org/.well-known/jwks.json", {
+    headers: { accept: "application/json" },
+    cf: { cacheTtl: 3600, cacheEverything: true }
+  });
+  if (!response.ok) throw new Error("telegram_oidc_keys_unavailable");
+  const payload = await response.json();
+  if (!Array.isArray(payload.keys)) throw new Error("telegram_oidc_keys_invalid");
+  telegramOidcJwks = payload.keys;
+  telegramOidcJwksExpiresAt = Date.now() + 3600_000;
+  return telegramOidcJwks;
+}
+async function verifyTelegramOidcToken(token, env, expectedNonce = null) {
+  try {
+    if (!token || typeof token !== "string" || token.length > 16_384 || !env.TELEGRAM_LOGIN_CLIENT_ID) return null;
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const header = decodeJwtPart(parts[0]);
+    const claims = decodeJwtPart(parts[1]);
+    if (header.alg !== "RS256" || typeof header.kid !== "string") return null;
+    if (claims.iss !== "https://oauth.telegram.org") return null;
+    const audiences = Array.isArray(claims.aud) ? claims.aud.map(String) : [String(claims.aud || "")];
+    if (!audiences.includes(String(env.TELEGRAM_LOGIN_CLIENT_ID))) return null;
+    const now = Math.floor(Date.now() / 1000);
+    if (!Number.isInteger(claims.exp) || claims.exp <= now ||
+        !Number.isInteger(claims.iat) || claims.iat > now + 60 ||
+        now - claims.iat > 3660) return null;
+    if (expectedNonce !== null && (!claims.nonce || !constantTimeEqual(String(claims.nonce), expectedNonce))) return null;
+    const userId = Number(claims.id);
+    if (!Number.isSafeInteger(userId) || userId <= 0) return null;
+    const jwks = await getTelegramOidcJwks();
+    const jwk = jwks.find((key) => key.kid === header.kid && key.kty === "RSA" && (!key.alg || key.alg === "RS256"));
+    if (!jwk) return null;
+    const publicKey = await crypto.subtle.importKey(
+      "jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]
+    );
+    const validSignature = await crypto.subtle.verify(
+      { name: "RSASSA-PKCS1-v1_5" }, publicKey, base64UrlDecode(parts[2]),
+      encoder.encode(parts[0] + "." + parts[1])
+    );
+    if (!validSignature) return null;
+    const name = typeof claims.name === "string" ? claims.name.slice(0, 256) : "";
+    return {
+      id: userId,
+      first_name: typeof claims.given_name === "string" ? claims.given_name.slice(0, 128) : (name.split(" ")[0] || ""),
+      last_name: typeof claims.family_name === "string" ? claims.family_name.slice(0, 128) : null,
+      username: typeof claims.preferred_username === "string" ? claims.preferred_username.slice(0, 64) : null,
+      language_code: null
+    };
+  } catch { return null; }
+}
+
 function decodeWidgetToken(token) {
   try {
     if (!token || token.length > 12000 || !/^[A-Za-z0-9_-]+$/.test(token)) return null;
@@ -89,11 +178,14 @@ async function requirePlayer(request, env) {
   const authorization = request.headers.get("authorization") || "";
   const miniAppMatch = authorization.match(/^tma\s+(.+)$/i);
   const widgetMatch = authorization.match(/^tg-widget\s+([A-Za-z0-9_-]+)$/i);
+  const oidcMatch = authorization.match(/^tg-oidc\s+([A-Za-z0-9_.-]+)$/i);
   const user = miniAppMatch
     ? await verifyTelegramInitData(miniAppMatch[1], env.BOT_TOKEN)
-    : widgetMatch
-      ? await verifyTelegramWidgetAuth(decodeWidgetToken(widgetMatch[1]), env.BOT_TOKEN)
-      : null;
+    : oidcMatch
+      ? await verifyTelegramOidcToken(oidcMatch[1], env)
+      : widgetMatch
+        ? await verifyTelegramWidgetAuth(decodeWidgetToken(widgetMatch[1]), env.BOT_TOKEN)
+        : null;
   if (!user) return null;
 
   const telegramId = String(user.id);
@@ -263,32 +355,40 @@ async function assignFirstSessionQuestion(env, player, session) {
 
 async function handleApi(request, env, url) {
   if (request.method === "GET" && url.pathname === "/api/auth/config") {
-    return json({ telegram_widget_enabled: Boolean(env.BOT_USERNAME), bot_username: env.BOT_USERNAME || null });
+    return json({
+      telegram_oidc_enabled: Boolean(env.TELEGRAM_LOGIN_CLIENT_ID),
+      telegram_login_client_id: env.TELEGRAM_LOGIN_CLIENT_ID || null,
+      bot_username: env.BOT_USERNAME || null,
+      mini_app_url: env.MINI_APP_URL || "https://mush.chetap.ir"
+    });
   }
 
-  if (request.method === "POST" && url.pathname === "/api/auth/telegram-widget") {
-    if (!env.BOT_USERNAME) return json({ error: "telegram_widget_unavailable" }, 503);
+  if (request.method === "POST" && url.pathname === "/api/auth/telegram-oidc/nonce") {
+    if (!env.TELEGRAM_LOGIN_CLIENT_ID || !env.BOT_TOKEN) return json({ error: "telegram_oidc_unavailable" }, 503);
+    return json({ nonce: await createTelegramLoginNonce(env.BOT_TOKEN) });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/auth/telegram-oidc") {
+    if (!env.TELEGRAM_LOGIN_CLIENT_ID || !env.BOT_TOKEN) return json({ error: "telegram_oidc_unavailable" }, 503);
     const contentLength = Number(request.headers.get("content-length") || 0);
-    if (contentLength > 16_384) return json({ error: "telegram_widget_auth_invalid" }, 400);
+    if (contentLength > 20_000) return json({ error: "telegram_oidc_auth_invalid" }, 400);
     const supplied = await request.json().catch(() => null);
-    const user = await verifyTelegramWidgetAuth(supplied, env.BOT_TOKEN);
-    if (!user) return json({ error: "telegram_widget_auth_invalid" }, 401);
+    if (!supplied || typeof supplied.id_token !== "string" || typeof supplied.nonce !== "string" ||
+        !await verifyTelegramLoginNonce(supplied.nonce, env.BOT_TOKEN)) {
+      return json({ error: "telegram_oidc_auth_invalid" }, 401);
+    }
+    const user = await verifyTelegramOidcToken(supplied.id_token, env, supplied.nonce);
+    if (!user) return json({ error: "telegram_oidc_auth_invalid" }, 401);
     const telegramId = String(user.id);
     const columns = "id, telegram_id, username, first_name, last_name, points, coins, xp, created_at";
-    await env.DB.prepare(`
-      INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code)
-      VALUES (?, ?, ?, ?, ?, ?)
-      ON CONFLICT(telegram_id) DO UPDATE SET
-        username = excluded.username, first_name = excluded.first_name,
-        last_name = excluded.last_name, language_code = excluded.language_code,
-        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
-    `).bind(`tg_${telegramId}`, telegramId, user.username, user.first_name, user.last_name, user.language_code).run();
-    const bytes = new TextEncoder().encode(JSON.stringify(supplied));
-    let binary = "";
-    for (const byte of bytes) binary += String.fromCharCode(byte);
-    const authToken = btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-    const player = await env.DB.prepare(`SELECT ${columns} FROM players WHERE telegram_id = ?`).bind(telegramId).first();
-    return json({ auth_token: authToken, player });
+    await env.DB.prepare(
+      "INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code) " +
+      "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(telegram_id) DO UPDATE SET " +
+      "username = excluded.username, first_name = excluded.first_name, last_name = excluded.last_name, " +
+      "language_code = excluded.language_code, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
+    ).bind("tg_" + telegramId, telegramId, user.username, user.first_name, user.last_name, user.language_code).run();
+    const player = await env.DB.prepare("SELECT " + columns + " FROM players WHERE telegram_id = ?").bind(telegramId).first();
+    return json({ auth_token: supplied.id_token, player });
   }
 
   if (request.method === "GET" && url.pathname === "/api/health") {
