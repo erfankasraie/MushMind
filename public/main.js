@@ -11,6 +11,8 @@ let telegramLoginScriptPromise = null;
 const game = { sessionId: null, pendingSessionId: null, categorySlug: null, stageNumber: 1, stageDetails: null, livesRemaining: 3, correctAnswers: 0, question: null, answered: false, finished: false, count: 0, questionLimit: 8, deadlineAt: 0, timerId: null, loading: false, orderedItems: [], retry: null };
 let playerSnapshot = null;
 let worldSnapshot = null;
+let activeForestSlug = null;
+let pendingForestSlug = null;
 
 function telegramHaptic(type = "light") {
   try {
@@ -98,7 +100,11 @@ async function api(path, options = {}, timeoutMs = 15000) {
       if (!response.ok) {
         if (response.status === 401 && !tg?.initData) browserSessionAuthenticated = false;
         const messages = {
-          category_has_no_questions: "برای این جنگل هنوز پنج پرسش فعال وجود ندارد.",
+          category_has_no_questions: "برای این جنگل هنوز پرسش فعالی وجود ندارد.",
+          chapter_not_read: "اول متن آموزشی این فصل را بخوان تا مرحله‌هایش باز شوند.",
+          chapter_locked: "این فصل بعد از شکست باس فصل قبلی باز می‌شود.",
+          chapter_not_found: "این فصل هنوز منتشر نشده است.",
+          stage_questions_unavailable: "پرسش‌های اختصاصی این مرحله هنوز آماده نیستند.",
           insufficient_coins: "برای ورود به مرحله ۵۰ سکه لازم داری.",
           coin_refill_cooldown: "سکه‌هات تموم شده؛ پس از پایان زمان انتظار روزانه دوباره می‌تونی بازی کنی.",
           category_not_found: "این مرحله در حال حاضر فعال نیست.",
@@ -413,6 +419,156 @@ document.getElementById("exploration-nodes").addEventListener("click", async (ev
   }
 });
 
+function renderForestPath(payload) {
+  const forest = payload.forest;
+  const progress = payload.progress || {};
+  const chapters = payload.chapters || [];
+  document.getElementById("forest-title").textContent = forest.forest_title_fa || forest.category_title_fa;
+  document.getElementById("forest-description").textContent = forest.description_fa || "مسیر یادگیری این موضوع را قدم‌به‌قدم پیش برو.";
+  document.getElementById("forest-progress-caption").textContent =
+    `تا اینجا ${Number(progress.highest_completed_stage || 0).toLocaleString("fa-IR")} مرحله را کامل کردی · مرحله بعدی ${Number(progress.next_stage_number || 1).toLocaleString("fa-IR")} است.`;
+  const container = document.getElementById("forest-chapters");
+  container.replaceChildren();
+
+  chapters.forEach((chapter) => {
+    const card = document.createElement("article");
+    card.className = `forest-chapter-card${chapter.unlocked ? " is-unlocked" : " is-locked"}`;
+    const heading = document.createElement("div");
+    heading.className = "forest-chapter-heading";
+    const titleWrap = document.createElement("div");
+    const eyebrow = document.createElement("span");
+    eyebrow.className = "forest-chapter-eyebrow";
+    eyebrow.textContent = chapter.unlocked ? `فصل ${Number(chapter.chapter_number).toLocaleString("fa-IR")}` : "فصل قفل‌شده";
+    const title = document.createElement("h3");
+    title.textContent = chapter.title_fa;
+    const subtitle = document.createElement("p");
+    subtitle.textContent = chapter.subtitle_fa;
+    titleWrap.append(eyebrow, title, subtitle);
+    const status = document.createElement("span");
+    status.className = "forest-chapter-status";
+    status.textContent = chapter.unlocked ? (chapter.read ? "✓ مطالعه‌شده" : "📖 کتاب تازه") : "🔒";
+    heading.append(titleWrap, status);
+    card.append(heading);
+
+    if (chapter.unlocked && chapter.lesson_text && !chapter.read) {
+      const lesson = document.createElement("div");
+      lesson.className = "learning-lesson";
+      const lessonTitle = document.createElement("h4");
+      lessonTitle.textContent = "کتاب این فصل";
+      lesson.append(lessonTitle);
+      chapter.lesson_text.split(/\n{2,}/).filter(Boolean).forEach((paragraph) => {
+        const p = document.createElement("p");
+        p.textContent = paragraph;
+        lesson.append(p);
+      });
+      const readButton = document.createElement("button");
+      readButton.type = "button";
+      readButton.className = "forest-read-button";
+      readButton.dataset.markChapterRead = String(chapter.chapter_number);
+      readButton.textContent = "مطالعه کردم؛ مسیر را باز کن";
+      lesson.append(readButton);
+      card.append(lesson);
+    } else if (chapter.unlocked && chapter.read) {
+      const readNote = document.createElement("p");
+      readNote.className = "forest-read-note";
+      readNote.textContent = "این فصل را خوانده‌ای؛ حالا می‌توانی فقط مرحلهٔ بعدی مسیر را ادامه بدهی.";
+      card.append(readNote);
+    } else {
+      const lockedNote = document.createElement("p");
+      lockedNote.className = "forest-read-note";
+      lockedNote.textContent = `پس از شکست باس مرحله ${Number(chapter.unlock_after_stage || 0).toLocaleString("fa-IR")}، این فصل و مطالب تازه‌اش آزاد می‌شود.`;
+      card.append(lockedNote);
+    }
+
+    const stageGrid = document.createElement("div");
+    stageGrid.className = "forest-stage-grid";
+    (chapter.stages || []).forEach((stage) => {
+      const node = document.createElement("button");
+      node.type = "button";
+      node.className = `forest-stage-node state-${stage.state}${stage.is_boss ? " is-boss" : ""}`;
+      node.disabled = !chapter.unlocked || !stage.playable;
+      node.dataset.startStage = String(stage.stage_number);
+      const number = document.createElement("strong");
+      number.textContent = Number(stage.stage_number).toLocaleString("fa-IR");
+      const label = document.createElement("small");
+      label.textContent = stage.state === "completed" ? "تکمیل‌شده" :
+        stage.state === "current" ? (chapter.read ? "ادامه مسیر" : "ابتدا کتاب") :
+        stage.is_boss ? "باس" : "قفل";
+      node.append(number, label);
+      if (stage.is_boss) {
+        const bossMark = document.createElement("span");
+        bossMark.className = "forest-boss-mark";
+        bossMark.textContent = "🍄👑";
+        node.append(bossMark);
+      }
+      stageGrid.append(node);
+    });
+    card.append(stageGrid);
+    container.append(card);
+  });
+}
+
+async function loadForestPath(slug = activeForestSlug) {
+  if (!slug) return;
+  const container = document.getElementById("forest-chapters");
+  container.replaceChildren();
+  const loading = document.createElement("p");
+  loading.className = "empty-quests";
+  loading.textContent = "در حال بارگذاری کتاب و مسیر مرحله‌ها…";
+  container.append(loading);
+  try {
+    const payload = await api(`/api/forests/${encodeURIComponent(slug)}/path`);
+    renderForestPath(payload);
+  } catch (error) {
+    container.replaceChildren();
+    const message = document.createElement("p");
+    message.className = "empty-quests";
+    message.textContent = error.message;
+    container.append(message);
+  }
+}
+
+async function openForest(slug) {
+  if (!hasAuth()) {
+    pendingForestSlug = slug;
+    openAuth();
+    return;
+  }
+  pendingForestSlug = null;
+  activeForestSlug = slug;
+  document.getElementById("worlds").hidden = true;
+  document.getElementById("forest-experience").hidden = false;
+  await loadForestPath(slug);
+}
+
+document.getElementById("forest-back").addEventListener("click", () => {
+  activeForestSlug = null;
+  document.getElementById("forest-experience").hidden = true;
+  document.getElementById("worlds").hidden = false;
+});
+
+document.getElementById("forest-experience").addEventListener("click", async (event) => {
+  const readButton = event.target.closest("[data-mark-chapter-read]");
+  if (readButton && activeForestSlug) {
+    readButton.disabled = true;
+    readButton.textContent = "در حال ثبت مطالعه…";
+    try {
+      await api(`/api/forests/${encodeURIComponent(activeForestSlug)}/chapters/${readButton.dataset.markChapterRead}/read`, { method: "POST" });
+      await loadForestPath(activeForestSlug);
+    } catch (error) {
+      readButton.disabled = false;
+      readButton.textContent = "مطالعه کردم؛ مسیر را باز کن";
+      showNotice(error.message);
+    }
+    return;
+  }
+  const stageButton = event.target.closest("[data-start-stage]");
+  if (stageButton && !stageButton.disabled && activeForestSlug) {
+    telegramHaptic("light");
+    void startGame(activeForestSlug);
+  }
+});
+
 function setGameMessage(message) {
   document.getElementById("game-feedback").textContent = message || "";
 }
@@ -454,6 +610,7 @@ function closeGame() {
   game.pendingSessionId = null;
   gameBack.hidden = true;
   document.body.classList.remove("game-open");
+  if (activeForestSlug) void loadForestPath(activeForestSlug);
 }
 
 async function startGame(slug) {
@@ -751,7 +908,7 @@ async function finishGame(failed = false) {
     const lost = failed || serverFailed || session?.status === "abandoned";
     stopQuestionTimer();
     document.getElementById("game-timer").textContent = lost ? "پایان تلاش" : "مرحله کامل شد";
-    document.getElementById("game-progress").textContent = lost ? "سه جان تمام شد" : "مرحله بعدی باز شد";
+    document.getElementById("game-progress").textContent = lost ? "سه جان تمام شد" : game.stageDetails?.is_boss ? "فصل آموزشی بعدی آزاد شد" : "مرحله بعدی باز شد";
     document.getElementById("game-question").textContent = lost
       ? `این تلاش تمام شد؛ ${Number(session?.correct_answers || game.correctAnswers).toLocaleString("fa-IR")} پاسخ درست دادی.`
       : `مرحله ${Number(session?.stage_number || game.stageNumber).toLocaleString("fa-IR")} را کامل کردی! امتیاز: ${Number(session.score).toLocaleString("fa-IR")}`;
@@ -759,7 +916,7 @@ async function finishGame(failed = false) {
     setGameMessage(lost
       ? "مرحله‌های قبلی جنگل حفظ شده‌اند. برای شروع دوباره همین مرحله ۵۰ سکه لازم است."
       : game.stageDetails?.is_boss
-        ? `👑 ${game.stageDetails.boss.name} را شکست دادی! ${Number(coinsAwarded || 0).toLocaleString("fa-IR")} سکه جایزه گرفتی.`
+        ? `👑 ${game.stageDetails.boss.name} را شکست دادی و ${Number(coinsAwarded || 0).toLocaleString("fa-IR")} سکه گرفتی! فصل بعدی کتاب آموزشی آزاد شد؛ بعد از بستن این پنجره می‌توانی آن را بخوانی.`
         : `آفرین! پنج پاسخ درست دادی و مسیرت یک مرحله جلو رفت؛ ${Number(coinsAwarded || 0).toLocaleString("fa-IR")} سکه جایزه گرفتی.`);
     const next = document.getElementById("game-next");
     next.textContent = lost ? "تلاش دوباره برای همین مرحله" : "بستن";
@@ -788,7 +945,7 @@ document.getElementById("daily-quest-list").addEventListener("click", async (eve
 });
 
 document.querySelectorAll("[data-category]").forEach((button) => {
-  button.addEventListener("click", () => { telegramHaptic("light"); void startGame(button.dataset.category); });
+  button.addEventListener("click", () => { telegramHaptic("light"); void openForest(button.dataset.category); });
 });
 const authBack = document.getElementById("auth-back");
 const authStatus = document.getElementById("auth-status");
@@ -877,6 +1034,11 @@ async function startTelegramOidcLogin() {
         showNotice("خوش اومدی " + (payload.player?.first_name || "کاوشگر") + "! حساب بازی متصل شد. 🍄");
         await refreshPlayer();
         void refreshExploration();
+        if (pendingForestSlug) {
+          const slug = pendingForestSlug;
+          pendingForestSlug = null;
+          void openForest(slug);
+        }
       } catch (error) {
         authStatus.textContent = error.message || "ورود انجام نشد.";
         loginButton.disabled = false;
