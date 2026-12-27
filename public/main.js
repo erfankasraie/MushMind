@@ -1,3 +1,8 @@
+import "@fontsource/vazirmatn/400.css";
+import "@fontsource/vazirmatn/500.css";
+import "@fontsource/vazirmatn/700.css";
+import "@fontsource/vazirmatn/900.css";
+
 const levels = [...document.querySelectorAll(".level")];
 const footer = document.getElementById("footer");
 const notice = document.querySelector(".notice-back");
