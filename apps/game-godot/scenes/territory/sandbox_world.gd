@@ -1,0 +1,516 @@
+extends Node2D
+## Flat, side-view 2D sandbox. Global spherical geography is intentionally outside this scene.
+## Local region coordinates are square; the starter region streams in 64x64 logical chunks.
+
+const InventoryScript = preload("res://systems/inventory/local_inventory.gd")
+const PlayerScene = preload("res://scenes/player/player.tscn")
+
+const TILE_SIZE := 24
+const CHUNK_SIZE := 64
+const CHUNK_COUNT_X := 3
+const WORLD_WIDTH := CHUNK_SIZE * CHUNK_COUNT_X
+const WORLD_HEIGHT := 64
+const ATLAS_SOURCE_ID := 0
+const SAVE_PATH := "user://mushmind_sandbox_save.json"
+
+const AIR := 0
+const GRASS := 1
+const DIRT := 2
+const STONE := 3
+const CRYSTAL := 4
+
+const BLOCKS := {
+	"grass": {"tile": GRASS, "color": Color("#75ad62"), "hardness": 0.35},
+	"dirt": {"tile": DIRT, "color": Color("#a87955"), "hardness": 0.45},
+	"stone": {"tile": STONE, "color": Color("#78828b"), "hardness": 1.1},
+	"crystal": {"tile": CRYSTAL, "color": Color("#64d2df"), "hardness": 1.5}
+}
+const TILE_TO_ITEM := {GRASS: &"grass", DIRT: &"dirt", STONE: &"stone", CRYSTAL: &"crystal"}
+
+var save_path := SAVE_PATH
+var world_seed := 41721
+var terrain: TileMapLayer
+var player: CharacterBody2D
+var inventory: LocalInventory
+var cells: Dictionary = {}
+var drops: Array[Area2D] = []
+var selected_item: StringName = &"dirt"
+var target_cell := Vector2i.ZERO
+var target_valid := false
+var hud_label: Label
+var hotbar_label: Label
+var target_preview: Polygon2D
+var status_label: Label
+var mining_cell := Vector2i(-999, -999)
+var mining_elapsed := 0.0
+var mining_progress: ProgressBar
+var save_notice := ""
+var save_notice_time := 0.0
+
+
+func _ready() -> void:
+	inventory = InventoryScript.new()
+	inventory.changed.connect(_refresh_hud)
+	_create_terrain()
+	_generate_world()
+	_load_world()
+	_create_boundaries()
+	player = PlayerScene.instantiate() as CharacterBody2D
+	add_child(player)
+	player.global_position = Vector2(8 * TILE_SIZE, _surface_y(8) * TILE_SIZE - 16)
+	_create_target_preview()
+	_create_hud()
+	_refresh_hud()
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(player):
+		return
+	var mouse_local := terrain.to_local(get_global_mouse_position())
+	target_cell = terrain.local_to_map(mouse_local)
+	target_valid = _in_bounds(target_cell) and _in_reach(target_cell)
+	_update_preview()
+	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and target_valid:
+		if mining_cell != target_cell:
+			mining_cell = target_cell
+			mining_elapsed = 0.0
+		var tile_id := get_block(target_cell)
+		if tile_id != AIR:
+			var hardness := _hardness(tile_id)
+			mining_elapsed += delta
+			if mining_progress:
+				mining_progress.value = clampf(mining_elapsed / hardness * 100.0, 0.0, 100.0)
+			if mining_elapsed >= hardness:
+				mine_block(target_cell)
+				mining_cell = Vector2i(-999, -999)
+				mining_elapsed = 0.0
+	else:
+		mining_cell = Vector2i(-999, -999)
+		mining_elapsed = 0.0
+		if mining_progress:
+			mining_progress.value = 0.0
+	if save_notice_time > 0.0:
+		save_notice_time -= delta
+		if save_notice_time <= 0.0 and status_label:
+			status_label.text = "A/D move  •  Space jump  •  Hold LMB mine  •  RMB place  •  1–4 select  •  F5 save"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			if target_valid:
+				place_block(target_cell, selected_item)
+			get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.physical_keycode:
+			KEY_1: select_item(&"grass")
+			KEY_2: select_item(&"dirt")
+			KEY_3: select_item(&"stone")
+			KEY_4: select_item(&"crystal")
+			KEY_F5: save_world()
+			KEY_F9: load_world()
+
+
+func _draw() -> void:
+	draw_rect(Rect2(-10000, -2000, 30000, 5000), Color("#8bcbd0"))
+	draw_circle(Vector2(900, 110), 38.0, Color("#ffe4a0"))
+	for x in range(90, WORLD_WIDTH * TILE_SIZE, 520):
+		draw_rect(Rect2(x, 105 + (x % 3) * 22, 72, 18), Color("#eff2d8"))
+		draw_rect(Rect2(x + 16, 88 + (x % 3) * 22, 40, 20), Color("#eff2d8"))
+	for x in range(12, WORLD_WIDTH, 27):
+		var sy := _surface_y(x)
+		var base := Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, sy * TILE_SIZE)
+		draw_rect(Rect2(base.x - 3, base.y - 14, 6, 14), Color("#f0dfc0"))
+		draw_rect(Rect2(base.x - 10, base.y - 21, 20, 9), Color("#d95f68") if x % 2 == 0 else Color("#e0a84f"))
+		draw_rect(Rect2(base.x - 4, base.y - 19, 3, 3), Color("#fff1d2"))
+
+
+func _create_terrain() -> void:
+	terrain = TileMapLayer.new()
+	terrain.name = "ChunkedTerrain"
+	terrain.z_index = 1
+	terrain.tile_set = _make_tile_set()
+	add_child(terrain)
+
+
+func _make_tile_set() -> TileSet:
+	var tile_set := TileSet.new()
+	tile_set.tile_size = Vector2i(TILE_SIZE, TILE_SIZE)
+	tile_set.add_physics_layer()
+	tile_set.set_physics_layer_collision_layer(0, 1)
+	tile_set.set_physics_layer_collision_mask(0, 1)
+	var atlas := TileSetAtlasSource.new()
+	atlas.texture = ImageTexture.create_from_image(_make_atlas())
+	atlas.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
+	for x in range(4):
+		var coords := Vector2i(x, 0)
+		atlas.create_tile(coords)
+		var data := atlas.get_tile_data(coords, 0)
+		data.set_collision_polygons_count(0, 1)
+		data.set_collision_polygon_points(0, 0, PackedVector2Array([
+			Vector2(0, 0), Vector2(TILE_SIZE, 0),
+			Vector2(TILE_SIZE, TILE_SIZE), Vector2(0, TILE_SIZE)
+		]))
+	tile_set.add_source(atlas, ATLAS_SOURCE_ID)
+	return tile_set
+
+
+func _make_atlas() -> Image:
+	var image := Image.create(TILE_SIZE * 4, TILE_SIZE, false, Image.FORMAT_RGBA8)
+	image.fill(Color.TRANSPARENT)
+	for x in range(4):
+		var base: Color = BLOCKS.values()[x].color
+		for y in range(TILE_SIZE):
+			for px in range(TILE_SIZE):
+				var color := base
+				if x == 0 and y < 5:
+					color = Color("#75ad62")
+				elif (px * 7 + y * 11 + x * 3) % 17 == 0:
+					color = color.lightened(0.22)
+				elif (px * 5 + y * 3 + x) % 19 == 0:
+					color = color.darkened(0.20)
+				if px == 0 or y == 0:
+					color = color.darkened(0.17)
+				image.set_pixel(x * TILE_SIZE + px, y, color)
+	return image
+
+
+func _generate_world() -> void:
+	cells.clear()
+	for x in range(WORLD_WIDTH):
+		var surface := _surface_y(x)
+		for y in range(surface, WORLD_HEIGHT):
+			var block_id := DIRT
+			if y == surface:
+				block_id = GRASS
+			elif y >= surface + 6:
+				block_id = STONE
+			var hash_value := absi(x * 92837111 ^ y * 689287499 ^ world_seed)
+			if y > surface + 7 and hash_value % 113 == 0:
+				block_id = CRYSTAL
+			_set_block(Vector2i(x, y), block_id)
+
+
+func _surface_y(x: int) -> int:
+	var wave := sin(float(x) * 0.07) * 2.2 + sin(float(x) * 0.021) * 3.0
+	return clampi(22 + roundi(wave), 16, 28)
+
+
+func _set_block(cell: Vector2i, tile_id: int) -> bool:
+	if not _in_bounds(cell) or tile_id < AIR or tile_id > CRYSTAL:
+		return false
+	if tile_id == AIR:
+		cells.erase(cell)
+		terrain.erase_cell(cell)
+	else:
+		cells[cell] = tile_id
+		terrain.set_cell(cell, ATLAS_SOURCE_ID, Vector2i(tile_id - 1, 0))
+	return true
+
+
+func get_block(cell: Vector2i) -> int:
+	return int(cells.get(cell, AIR))
+
+
+func mine_block(cell: Vector2i) -> bool:
+	var tile_id := get_block(cell)
+	if tile_id == AIR or not _in_bounds(cell):
+		return false
+	var item_id: StringName = TILE_TO_ITEM[tile_id]
+	_set_block(cell, AIR)
+	_spawn_drop(item_id, terrain.to_global(terrain.map_to_local(cell)))
+	_spawn_break_effect(terrain.to_global(terrain.map_to_local(cell)), BLOCKS[String(item_id)].color)
+	_refresh_hud()
+	return true
+
+
+func place_block(cell: Vector2i, item_id: StringName = &"") -> bool:
+	var chosen := selected_item if item_id.is_empty() else item_id
+	if not _in_bounds(cell) or get_block(cell) != AIR or not BLOCKS.has(String(chosen)):
+		return false
+	if not _in_reach(cell) or inventory.get_quantity(chosen) <= 0:
+		return false
+	if player and player.global_position.distance_to(terrain.to_global(terrain.map_to_local(cell))) < TILE_SIZE * 0.9:
+		return false
+	var tile_id: int = int(BLOCKS[String(chosen)].tile)
+	if not inventory.consume_item(chosen, 1):
+		return false
+	if not _set_block(cell, tile_id):
+		inventory.add_item(chosen, 1)
+		return false
+	_spawn_place_effect(terrain.to_global(terrain.map_to_local(cell)), BLOCKS[String(chosen)].color)
+	_refresh_hud()
+	return true
+
+
+func _spawn_drop(item_id: StringName, world_position: Vector2) -> Area2D:
+	var drop := Area2D.new()
+	drop.name = "Drop_%s" % String(item_id)
+	drop.position = to_local(world_position)
+	drop.collision_layer = 0
+	drop.collision_mask = 1
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 13.0
+	shape.shape = circle
+	drop.add_child(shape)
+	var visual := Polygon2D.new()
+	visual.polygon = PackedVector2Array([
+		Vector2(-7, -7), Vector2(7, -7), Vector2(7, 7), Vector2(-7, 7)
+	])
+	visual.color = BLOCKS[String(item_id)].color
+	drop.add_child(visual)
+	var shine := Polygon2D.new()
+	shine.polygon = PackedVector2Array([Vector2(-4, -5), Vector2(1, -5), Vector2(1, -2), Vector2(-4, -2)])
+	shine.color = Color(1, 1, 1, 0.75)
+	drop.add_child(shine)
+	drop.body_entered.connect(_on_drop_body_entered.bind(drop, item_id))
+	add_child(drop)
+	drops.append(drop)
+	var tween := create_tween()
+	tween.set_loops()
+	tween.tween_property(drop, "position:y", drop.position.y - 5.0, 0.55).set_trans(Tween.TRANS_SINE)
+	tween.tween_property(drop, "position:y", drop.position.y + 5.0, 0.55).set_trans(Tween.TRANS_SINE)
+	return drop
+
+
+func _on_drop_body_entered(body: Node2D, drop: Area2D, item_id: StringName) -> void:
+	if body == player:
+		collect_drop(drop, item_id)
+
+
+func collect_drop(drop: Area2D, item_id: StringName) -> bool:
+	if not is_instance_valid(drop) or not TILE_TO_ITEM.values().has(item_id):
+		return false
+	inventory.add_item(item_id, 1)
+	drops.erase(drop)
+	drop.queue_free()
+	_show_notice("+1 %s" % String(item_id).capitalize())
+	_refresh_hud()
+	return true
+
+
+func _spawn_break_effect(world_position: Vector2, color: Color) -> void:
+	for i in range(7):
+		var shard := Polygon2D.new()
+		shard.polygon = PackedVector2Array([Vector2(-3, -3), Vector2(3, -3), Vector2(3, 3), Vector2(-3, 3)])
+		shard.color = color.lightened(float(i % 3) * 0.12)
+		shard.position = to_local(world_position)
+		add_child(shard)
+		var angle := TAU * float(i) / 7.0
+		var tween := create_tween()
+		tween.tween_property(shard, "position", shard.position + Vector2(cos(angle), sin(angle)) * randf_range(15.0, 32.0), 0.28)
+		tween.parallel().tween_property(shard, "modulate:a", 0.0, 0.28)
+		tween.tween_callback(shard.queue_free)
+
+
+func _spawn_place_effect(world_position: Vector2, color: Color) -> void:
+	var flash := Polygon2D.new()
+	flash.polygon = PackedVector2Array([
+		Vector2(-TILE_SIZE / 2.0, -TILE_SIZE / 2.0), Vector2(TILE_SIZE / 2.0, -TILE_SIZE / 2.0),
+		Vector2(TILE_SIZE / 2.0, TILE_SIZE / 2.0), Vector2(-TILE_SIZE / 2.0, TILE_SIZE / 2.0)
+	])
+	flash.color = Color(color, 0.55)
+	flash.position = to_local(world_position)
+	add_child(flash)
+	var tween := create_tween()
+	tween.tween_property(flash, "modulate:a", 0.0, 0.22)
+	tween.tween_callback(flash.queue_free)
+
+
+func _create_target_preview() -> void:
+	target_preview = Polygon2D.new()
+	target_preview.polygon = PackedVector2Array([
+		Vector2(-TILE_SIZE / 2.0, -TILE_SIZE / 2.0), Vector2(TILE_SIZE / 2.0, -TILE_SIZE / 2.0),
+		Vector2(TILE_SIZE / 2.0, TILE_SIZE / 2.0), Vector2(-TILE_SIZE / 2.0, TILE_SIZE / 2.0)
+	])
+	target_preview.z_index = 5
+	target_preview.color = Color(0.95, 0.95, 0.65, 0.16)
+	add_child(target_preview)
+
+
+func _update_preview() -> void:
+	if not target_preview:
+		return
+	target_preview.visible = _in_bounds(target_cell)
+	target_preview.position = to_local(terrain.to_global(terrain.map_to_local(target_cell)))
+	if get_block(target_cell) == AIR:
+		target_preview.color = Color(0.45, 0.95, 0.55, 0.28) if target_valid else Color(0.9, 0.35, 0.3, 0.14)
+	else:
+		target_preview.color = Color(1.0, 0.9, 0.5, 0.20) if target_valid else Color(0.9, 0.35, 0.3, 0.14)
+
+
+func _create_boundaries() -> void:
+	for x_pos in [-TILE_SIZE / 2.0, WORLD_WIDTH * TILE_SIZE + TILE_SIZE / 2.0]:
+		var body := StaticBody2D.new()
+		body.position = Vector2(x_pos, WORLD_HEIGHT * TILE_SIZE / 2.0)
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(TILE_SIZE, WORLD_HEIGHT * TILE_SIZE * 2.0)
+		shape.shape = rect
+		body.add_child(shape)
+		add_child(body)
+
+
+func _create_hud() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "SandboxHUD"
+	add_child(layer)
+	var panel := PanelContainer.new()
+	panel.position = Vector2(14, 12)
+	panel.add_theme_stylebox_override("panel", _panel_style())
+	layer.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 4)
+	panel.add_child(column)
+	hud_label = Label.new()
+	hud_label.add_theme_font_size_override("font_size", 15)
+	column.add_child(hud_label)
+	hotbar_label = Label.new()
+	hotbar_label.add_theme_font_size_override("font_size", 14)
+	column.add_child(hotbar_label)
+	mining_progress = ProgressBar.new()
+	mining_progress.custom_minimum_size = Vector2(230, 10)
+	mining_progress.show_percentage = false
+	column.add_child(mining_progress)
+	status_label = Label.new()
+	status_label.text = "A/D move  •  Space jump  •  Hold LMB mine  •  RMB place  •  1–4 select  •  F5 save"
+	status_label.position = Vector2(14, 116)
+	status_label.add_theme_font_size_override("font_size", 12)
+	layer.add_child(status_label)
+
+
+func _panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.07, 0.12, 0.16, 0.88)
+	style.border_color = Color("#a9c5a1")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(5)
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	style.content_margin_top = 7
+	style.content_margin_bottom = 7
+	return style
+
+
+func _refresh_hud() -> void:
+	if not is_instance_valid(hud_label):
+		return
+	hud_label.text = "MUSHMIND  •  MEADOW REGION\nInventory  |  local prototype"
+	hotbar_label.text = "1 Grass %d   2 Dirt %d   3 Stone %d   4 Crystal %d\nSelected: %s (%d)" % [
+		inventory.get_quantity(&"grass"), inventory.get_quantity(&"dirt"),
+		inventory.get_quantity(&"stone"), inventory.get_quantity(&"crystal"),
+		String(selected_item).capitalize(), inventory.get_quantity(selected_item)
+	]
+
+
+func select_item(item_id: StringName) -> void:
+	if BLOCKS.has(String(item_id)):
+		selected_item = item_id
+		_refresh_hud()
+
+
+func _show_notice(message: String) -> void:
+	if status_label:
+		status_label.text = message
+		save_notice_time = 1.4
+
+
+func _hardness(tile_id: int) -> float:
+	var item_id: StringName = TILE_TO_ITEM.get(tile_id, &"dirt")
+	return float(BLOCKS[String(item_id)].hardness)
+
+
+func _in_bounds(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < WORLD_WIDTH and cell.y < WORLD_HEIGHT
+
+
+func _in_reach(cell: Vector2i) -> bool:
+	if not is_instance_valid(player):
+		return false
+	var player_cell := terrain.local_to_map(terrain.to_local(player.global_position))
+	return Vector2(player_cell).distance_to(Vector2(cell)) <= 5.0
+
+
+func save_world() -> bool:
+	var edits: Dictionary = {}
+	for cell in cells:
+		var x := Vector2i(cell).x
+		var y := Vector2i(cell).y
+		var generated := _generated_block(Vector2i(x, y))
+		if int(cells[cell]) != generated:
+			edits["%d,%d" % [x, y]] = int(cells[cell])
+	var data := {
+		"version": 1,
+		"seed": world_seed,
+		"edits": edits,
+		"inventory": _stringify_inventory(inventory.get_snapshot()),
+		"player_x": player.global_position.x if player else 0.0,
+		"player_y": player.global_position.y if player else 0.0
+	}
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
+	if file == null:
+		_show_notice("Save failed: cannot open save file")
+		return false
+	file.store_string(JSON.stringify(data))
+	file.close()
+	_show_notice("World saved locally")
+	return true
+
+
+func load_world() -> bool:
+	if not FileAccess.file_exists(save_path):
+		return false
+	var file := FileAccess.open(save_path, FileAccess.READ)
+	if file == null:
+		return false
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not parsed is Dictionary or int(parsed.get("version", 0)) != 1:
+		return false
+	world_seed = int(parsed.get("seed", world_seed))
+	_generate_world()
+	var edits: Dictionary = parsed.get("edits", {})
+	for key in edits:
+		var parts := String(key).split(",")
+		if parts.size() == 2:
+			_set_block(Vector2i(int(parts[0]), int(parts[1])), int(edits[key]))
+	inventory = InventoryScript.new()
+	inventory.changed.connect(_refresh_hud)
+	var saved_inventory: Dictionary = parsed.get("inventory", {})
+	for item in saved_inventory:
+		inventory.add_item(StringName(item), int(saved_inventory[item]))
+	if player:
+		player.global_position = Vector2(float(parsed.get("player_x", player.global_position.x)), float(parsed.get("player_y", player.global_position.y)))
+	_refresh_hud()
+	return true
+
+
+func _load_world() -> void:
+	if FileAccess.file_exists(save_path):
+		# Player is created after terrain; defer full restore until its node exists.
+		call_deferred("_restore_after_player_ready")
+
+
+func _restore_after_player_ready() -> void:
+	load_world()
+
+
+func _stringify_inventory(snapshot: Dictionary) -> Dictionary:
+	var result := {}
+	for item in snapshot:
+		result[String(item)] = int(snapshot[item])
+	return result
+
+
+func _generated_block(cell: Vector2i) -> int:
+	var surface := _surface_y(cell.x)
+	if cell.y < surface:
+		return AIR
+	if cell.y == surface:
+		return GRASS
+	if cell.y < surface + 6:
+		return DIRT
+	var hash_value := absi(cell.x * 92837111 ^ cell.y * 689287499 ^ world_seed)
+	return CRYSTAL if cell.y > surface + 7 and hash_value % 113 == 0 else STONE
