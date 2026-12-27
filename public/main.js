@@ -508,23 +508,16 @@ async function renderForestPath(payload) {
     const subtitle = document.createElement("p"); subtitle.textContent = chapter.subtitle_fa;
     titleWrap.append(eyebrow, title, subtitle);
     const status = document.createElement("span"); status.className = "forest-chapter-status"; status.textContent = chapter.unlocked ? (chapter.read ? "✓ مطالعه‌شده" : "📖 کتاب تازه") : "🔒";
-    heading.append(titleWrap, status); card.append(heading);
+    if (!chapter.unlocked) { heading.append(titleWrap, status); card.append(heading); }
     if (chapter.unlocked) {
-      const reader = document.createElement("details"); reader.className = "learning-reader"; reader.open = !chapter.read;
-      const summary = document.createElement("summary"), summaryTitle = document.createElement("span"), meta = document.createElement("small");
-      summaryTitle.textContent = "📖 مطالعه کتاب فصل"; meta.textContent = Number(chapter.estimated_minutes || 5).toLocaleString("fa-IR") + " دقیقه · قابل مرور دوباره"; summary.append(summaryTitle, meta); reader.append(summary);
       const lesson = document.createElement("div"); lesson.className = "learning-lesson learning-book magic-book-reader";
       const loading = document.createElement("p"); loading.className = "learning-loading"; loading.textContent = "در حال آماده‌سازی کتاب جادویی…";
-      lesson.append(loading); reader.append(lesson); card.append(reader);
+      lesson.append(loading); card.append(lesson);
       try {
         const pages = splitLessonIntoPages(await fetchChapterMarkdown(chapter));
         let currentPage = 0, turnInProgress = false, opened = false;
         const visitedPages = new Set();
-        const bookHeader = document.createElement("div"); bookHeader.className = "magic-book-header";
-        const bookLabel = document.createElement("span"); bookLabel.textContent = "کتابخانهٔ MushMind";
-        const bookTitle = document.createElement("strong"); bookTitle.textContent = chapter.title_fa;
-        bookHeader.append(bookLabel, bookTitle);
-        const stage = document.createElement("div"); stage.className = "magic-book-stage is-closed"; stage.setAttribute("aria-label", "کتاب جادویی بسته");
+        const stage = document.createElement("div"); stage.className = "magic-book-stage is-closed"; stage.setAttribute("aria-label", "کتاب " + chapter.title_fa + " بسته");
         const art = document.createElement("div"); art.className = "magic-book-art"; art.setAttribute("aria-hidden", "true");
         const spread = document.createElement("div"); spread.className = "magic-book-spread"; spread.hidden = true;
         const leftPage = document.createElement("section"); leftPage.className = "magic-book-leaf magic-book-leaf-left"; leftPage.dir = "rtl";
@@ -539,7 +532,6 @@ async function renderForestPath(payload) {
         const leftTurnSprite = "/book-assets/Animation_packed_version/Turning_pages_left.png";
         const rightTurnSprite = "/book-assets/Animation_packed_version/Turning_pages_right.png";
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const singlePageMode = () => window.matchMedia("(max-width: 639px)").matches;
         const preloadSprite = (src) => new Promise((resolve, reject) => {
           const image = new Image();
           image.onload = () => resolve();
@@ -555,7 +547,7 @@ async function renderForestPath(payload) {
         controls.append(previous, counter, next);
         const readButton = document.createElement("button"); readButton.type = "button"; readButton.className = "forest-read-button"; readButton.dataset.markChapterRead = String(chapter.chapter_number); readButton.textContent = "مطالعه کردم؛ مسیر را باز کن";
         const readNote = document.createElement("p"); readNote.className = "forest-read-note"; readNote.textContent = "مطالعه این فصل ثبت شده است؛ هر زمان خواستی می‌توانی کتاب را دوباره مرور کنی.";
-        const pageCount = () => singlePageMode() ? pages.length : Math.ceil(pages.length / 2);
+        const pageCount = () => pages.length;
         const setSpriteFrame = (element, frame, columns, rows) => {
           const x = frame % columns, y = Math.floor(frame / columns);
           element.style.backgroundPosition = (columns === 1 ? 0 : x * 100 / (columns - 1)) + "% " + (rows === 1 ? 0 : y * 100 / (rows - 1)) + "%";
@@ -581,24 +573,20 @@ async function renderForestPath(payload) {
           tick();
         });
         const renderSpread = () => {
-          const single = singlePageMode();
-          stage.classList.toggle("is-single-page", single);
           rightPage.replaceChildren(renderLessonMarkdown(pages[currentPage] || ""));
-          leftPage.replaceChildren(renderLessonMarkdown(single ? "" : (pages[currentPage + 1] || "")));
-          leftPage.classList.toggle("is-empty", single || !pages[currentPage + 1]);
+          leftPage.replaceChildren(renderLessonMarkdown(currentPage > 0 ? (pages[currentPage - 1] || "") : ""));
+          leftPage.classList.toggle("is-empty", currentPage === 0);
           visitedPages.add(currentPage);
-          const visibleEnd = single ? currentPage + 1 : Math.min(pages.length, currentPage + 2);
-          if (!single && currentPage + 1 < pages.length) visitedPages.add(currentPage + 1);
-          const shownPage = single ? currentPage + 1 : Math.min(currentPage + 2, pages.length);
-          counter.textContent = (single ? "صفحهٔ " : "گسترهٔ ") + (single ? shownPage : Math.floor(currentPage / 2 + 1)).toLocaleString("fa-IR") + " از " + pageCount().toLocaleString("fa-IR");
+          const visibleEnd = currentPage + 1;
+          counter.textContent = "صفحهٔ " + visibleEnd.toLocaleString("fa-IR") + " از " + pageCount().toLocaleString("fa-IR");
           progressFill.style.width = (visibleEnd / pages.length * 100) + "%";
           progressTrack.setAttribute("aria-valuenow", String(visibleEnd));
           previous.disabled = currentPage === 0;
-          next.disabled = currentPage + (single ? 1 : 2) >= pages.length;
+          next.disabled = currentPage >= pages.length - 1;
           readButton.disabled = !chapter.read && visitedPages.size < pages.length;
         };
         const openBook = async () => {
-          if (opened || turnInProgress || !reader.open) return;
+          if (opened || turnInProgress) return;
           turnInProgress = true;
           try {
             await preloadSprite(openSprite);
@@ -614,15 +602,15 @@ async function renderForestPath(payload) {
             opened = true;
             stage.classList.remove("is-closed", "is-opening");
             stage.classList.add("is-open");
-            stage.setAttribute("aria-label", "کتاب جادویی باز");
+            stage.setAttribute("aria-label", "کتاب " + chapter.title_fa + " باز");
             spread.hidden = false;
             controls.hidden = false;
             renderSpread();
             if (!chapter.read && !readButton.isConnected) lesson.append(readButton);
             else if (chapter.read && !readNote.isConnected) lesson.append(readNote);
           } catch (error) {
-            bookHeader.classList.add("learning-error");
-            bookHeader.textContent = error.message || "بازکردن کتاب ممکن نشد.";
+            loading.textContent = error.message || "بازکردن کتاب ممکن نشد.";
+            loading.classList.add("learning-error");
           } finally {
             turnInProgress = false;
           }
@@ -655,18 +643,24 @@ async function renderForestPath(payload) {
         readButton.openBook = openBook;
         const turnPage = async (direction) => {
           if (!opened || turnInProgress) return;
-          const step = singlePageMode() ? 1 : 2;
-          const target = currentPage + (direction === "next" ? step : -step);
+          const target = currentPage + (direction === "next" ? 1 : -1);
           if (target < 0 || target >= pages.length) return;
           turnInProgress = true; previous.disabled = true; next.disabled = true;
           spread.classList.add("is-turning");
+          stage.classList.add("is-camera-pullback");
           const src = direction === "next" ? rightTurnSprite : leftTurnSprite;
-          await preloadSprite(src);
-          await playSprite(turnLayer, src, 4, 4, 15, 60);
-          currentPage = target;
-          renderSpread();
+          try {
+            await preloadSprite(src);
+            await playSprite(turnLayer, src, 4, 4, 15, 48);
+            currentPage = target;
+            renderSpread();
+          } catch (error) {
+            loading.textContent = error.message || "ورق‌زدن کتاب ممکن نشد.";
+            loading.classList.add("learning-error");
+          }
           turnLayer.style.opacity = "0";
           spread.classList.remove("is-turning");
+          stage.classList.remove("is-camera-pullback");
           turnInProgress = false;
         };
         coverHitbox.addEventListener("pointerenter", (event) => {
@@ -688,7 +682,7 @@ async function renderForestPath(payload) {
           const dx = event.clientX - swipeStart.x, dy = event.clientY - swipeStart.y; swipeStart = null;
           if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) void turnPage(dx < 0 ? "next" : "previous");
         }, { passive: true });
-        lesson.replaceChildren(bookHeader, stage, progressTrack, controls);
+        lesson.replaceChildren(stage, progressTrack, controls);
         art.style.backgroundImage = 'url("' + openSprite + '")';
         art.style.backgroundSize = "400% 300%";
         art.style.backgroundPosition = "0% 0%";
