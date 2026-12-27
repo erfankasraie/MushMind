@@ -29,6 +29,11 @@ const CRYSTAL_LAMP := 6
 const WOOD := 7
 const LEAVES := 8
 const WOOD_PLANK := 9
+const TOOL_DEFINITIONS := [
+	{"id": &"pickaxe", "label": "Pickaxe", "hint": "Stone / crystal", "color": Color("#aeb9c3")},
+	{"id": &"axe", "label": "Axe", "hint": "Wood / leaves", "color": Color("#d18a50")},
+	{"id": &"shovel", "label": "Shovel", "hint": "Grass / dirt", "color": Color("#c4a16b")}
+]
 
 const BLOCKS := {
 	"grass": {"tile": GRASS, "color": Color("#75ad62"), "hardness": 0.35},
@@ -87,6 +92,11 @@ var status_label: Label
 var mining_cell := Vector2i(-999, -999)
 var mining_elapsed := 0.0
 var mining_progress: ProgressBar
+var tool_label: Label
+var selected_tool_index := 0
+var tool_swing_cooldown := 0.0
+var mining_crack_overlay: Node2D
+var mining_crack_lines: Array[Line2D] = []
 var save_notice := ""
 var save_notice_time := 0.0
 var autosave_elapsed := 0.0
@@ -202,23 +212,31 @@ func _process(delta: float) -> void:
 			mining_elapsed = 0.0
 		var tile_id := get_block(target_cell)
 		if tile_id != AIR:
-			var hardness := _hardness(tile_id)
+			var hardness := get_mining_duration(tile_id)
 			mining_elapsed += delta
+			tool_swing_cooldown -= delta
+			if tool_swing_cooldown <= 0.0:
+				_start_tool_swing()
+				tool_swing_cooldown = 0.38
+			_update_mining_cracks(clampf(mining_elapsed / hardness, 0.0, 1.0))
 			if mining_progress:
 				mining_progress.value = clampf(mining_elapsed / hardness * 100.0, 0.0, 100.0)
 			if mining_elapsed >= hardness:
 				mine_block(target_cell)
 				mining_cell = Vector2i(-999, -999)
 				mining_elapsed = 0.0
+				_update_mining_cracks(0.0)
 	else:
 		mining_cell = Vector2i(-999, -999)
 		mining_elapsed = 0.0
+		tool_swing_cooldown = 0.0
+		_update_mining_cracks(0.0)
 		if mining_progress:
 			mining_progress.value = 0.0
 	if save_notice_time > 0.0:
 		save_notice_time -= delta
 		if save_notice_time <= 0.0 and status_label:
-			status_label.text = "A/D move • Space jump • LMB mine • RMB build • 1–9 hotbar • C craft • E chest • M map • F5 save"
+			status_label.text = "A/D move • Space jump • LMB mine • RMB build • T tool • 1–9 hotbar • C craft • E chest • M map • F5 save"
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -238,6 +256,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_7: select_item(&"wood")
 			KEY_8: select_item(&"leaves")
 			KEY_9: select_item(&"wood_plank")
+			KEY_T: _cycle_tool()
 			KEY_C: _toggle_crafting()
 			KEY_V: _toggle_character_customization()
 			KEY_M: _toggle_world_map()
@@ -881,10 +900,18 @@ func _create_hud() -> void:
 		button.pressed.connect(select_item.bind(item_ids[index]))
 		hotbar_grid.add_child(button)
 		hotbar_buttons.append(button)
+	tool_label = Label.new()
+	tool_label.add_theme_font_size_override("font_size", 11)
+	column.add_child(tool_label)
+	var tool_button := Button.new()
+	tool_button.text = "Change tool • T"
+	tool_button.pressed.connect(_cycle_tool)
+	column.add_child(tool_button)
 	mining_progress = ProgressBar.new()
 	mining_progress.custom_minimum_size = Vector2(172, 8)
 	mining_progress.show_percentage = false
 	column.add_child(mining_progress)
+	_create_mining_crack_overlay()
 	status_label = Label.new()
 	status_label.text = "A/D move • Space jump • LMB mine • RMB build • E interact • M map • F5 save"
 	status_label.position = Vector2(14, 206)
@@ -1153,6 +1180,68 @@ func _refresh_hud() -> void:
 		button.text = "%d %s\n%d" % [index + 1, item_labels[index], inventory.get_quantity(item_ids[index])]
 		button.modulate = Color("#fff0bd") if selected_item == item_ids[index] else Color.WHITE
 	_refresh_craft_buttons()
+
+func _cycle_tool() -> void:
+	selected_tool_index = (selected_tool_index + 1) % TOOL_DEFINITIONS.size()
+	_refresh_hud()
+
+
+func _start_tool_swing() -> void:
+	if is_instance_valid(player):
+		var visual: Node = player.get_node_or_null("Visual")
+		if visual and visual.has_method("start_tool_swing"):
+			visual.call("start_tool_swing", String(TOOL_DEFINITIONS[selected_tool_index].id))
+
+
+func get_mining_duration(tile_id: int) -> float:
+	var item_id: StringName = TILE_TO_ITEM.get(tile_id, &"")
+	var tool_id: StringName = TOOL_DEFINITIONS[selected_tool_index].id
+	var multiplier := 1.25
+	match tool_id:
+		&"pickaxe":
+			multiplier = 0.52 if tile_id in [STONE, CRYSTAL, STONE_BRICK, CRYSTAL_LAMP] else 1.25
+		&"axe":
+			multiplier = 0.48 if tile_id in [WOOD, LEAVES, WOOD_PLANK] else 1.3
+		&"shovel":
+			multiplier = 0.48 if tile_id in [GRASS, DIRT] else 1.3
+	return maxf(0.12, _hardness(tile_id) * multiplier)
+
+
+func _create_mining_crack_overlay() -> void:
+	mining_crack_overlay = Node2D.new()
+	mining_crack_overlay.name = "MiningCrackOverlay"
+	mining_crack_overlay.z_index = 4
+	mining_crack_overlay.visible = false
+	add_child(mining_crack_overlay)
+	var paths := [
+		PackedVector2Array([Vector2(-8, -8), Vector2(-2, -2), Vector2(-5, 3)]),
+		PackedVector2Array([Vector2(-2, -2), Vector2(4, -6), Vector2(8, -3)]),
+		PackedVector2Array([Vector2(-2, -2), Vector2(2, 4), Vector2(7, 8)])
+	]
+	for path in paths:
+		var crack := Line2D.new()
+		crack.points = path
+		crack.width = 2.0
+		crack.default_color = Color("#30333a")
+		crack.antialiased = false
+		crack.visible = false
+		mining_crack_overlay.add_child(crack)
+		mining_crack_lines.append(crack)
+
+
+func _update_mining_cracks(progress: float) -> void:
+	if not is_instance_valid(mining_crack_overlay):
+		return
+	if progress <= 0.0 or mining_cell.x < 0:
+		mining_crack_overlay.visible = false
+		for crack in mining_crack_lines:
+			crack.visible = false
+		return
+	mining_crack_overlay.visible = true
+	mining_crack_overlay.position = to_local(terrain.to_global(terrain.map_to_local(mining_cell)))
+	for index in range(mining_crack_lines.size()):
+		mining_crack_lines[index].visible = progress >= 0.22 + index * 0.22
+
 
 func select_item(item_id: StringName) -> void:
 	if BLOCKS.has(String(item_id)):
