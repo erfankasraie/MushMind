@@ -64,14 +64,14 @@ document.addEventListener("click", (event) => {
   if (event.target === notice || event.target.closest(".notice button")) notice.hidden = true;
 });
 
-function hasAuth() {
+function getAuthHeader() {
   return tg?.initData ? `tma ${tg.initData}` : null;
 }
 function hasAuth() {
-  return Boolean(hasAuth() || browserSessionAuthenticated);
+  return Boolean(getAuthHeader() || browserSessionAuthenticated);
 }
 async function api(path, options = {}, timeoutMs = 15000) {
-  const authorization = hasAuth();
+  const authorization = getAuthHeader();
   if (!authorization && !browserSessionAuthenticated) throw new Error("برای بازی ابتدا با تلگرام وارد شو.");
   const method = (options.method || "GET").toUpperCase();
   // GETs are safe to retry. Session creation uses a stable ID and is idempotent.
