@@ -64,3 +64,8 @@ godot --headless --path apps/game-godot --script res://tests/test_local_inventor
 ```
 
 See [the client technical design](../../docs/godot-client/TECHNICAL_DESIGN.md), [the sandbox systems engineering plan](../../docs/godot-client/TERRARIA_INSPIRED_SYSTEMS.md) and [the open-source reuse audit](../../docs/godot-client/REUSE_AUDIT.md).
+
+
+## Biomes & exploration prototype
+
+Five separate flat 2D regions are available: Mushroom Meadow, Whispering Woods, Forgotten Library, Crystal Caverns and Sky Islands. Discover local landmarks to unlock routes, press **M** to open the stylized global globe map, and select an unlocked region to travel. Terrain edits and player positions are stored independently per biome. See [Biomes & Exploration](../../docs/godot-client/BIOMES_AND_EXPLORATION.md) for unlock rules, save format and limitations.
