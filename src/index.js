@@ -57,7 +57,7 @@ async function verifyTelegramInitData(initData, botToken) {
 
 async function requirePlayer(request, env) {
   const authorization = request.headers.get("authorization") || "";
-  const match = authorization.match(/^tma\\s+(.+)$/i);
+  const match = authorization.match(/^tma\s+(.+)$/i);
   if (!match) return null;
   const user = await verifyTelegramInitData(match[1], env.BOT_TOKEN);
   if (!user) return null;
