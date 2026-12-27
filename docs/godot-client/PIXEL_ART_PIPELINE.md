@@ -36,7 +36,7 @@ The player is drawn as separate visual layers: backpack, face/skin, hair, headwe
 - Hair shape: 3 options.
 - Headwear shape: 2 options.
 
-The character controller drives idle, run, jump and fall visual states. Running uses a two-frame pixel-step animation. The appearance dictionary is stored in the existing local world save; older saves without this field retain the default appearance.
+The character controller drives idle, run, jump and fall visual states. Running uses a two-frame pixel-step animation. The appearance dictionary is stored in the existing local world save; older saves without this field retain the default appearance. A dedicated hand-authored character sprite sheet remains a follow-up art milestone.
 
 ## In-game controls
 
@@ -54,4 +54,4 @@ The character controller drives idle, run, jump and fall visual states. Running 
 
 ## Current boundaries
 
-This is an original code-generated first art pass, not a final hand-painted production tileset. Terrain currently uses one authored pattern per material; edge autotiling, additional random variants, full sprite-sheet animation, equipment inventory and per-player cloud-synced appearance are future work. The current appearance panel changes palettes, not body proportions or a complete wardrobe.
+This is an original hand-authored SVG tile-atlas foundation, not yet a final production-quality game art pack. It currently has four 24×24 variants per material and simple neighborhood-aware selection; a full 47/48-mask autotile set, richer hand-painted biome props/backgrounds, animated character sprite sheets, equipment inventory and per-player cloud-synced appearance remain future work. The current appearance panel changes palettes, not body proportions or a complete wardrobe.
