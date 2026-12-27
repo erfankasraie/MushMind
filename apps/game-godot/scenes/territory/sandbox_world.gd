@@ -89,7 +89,7 @@ var chest_room_centers: Array[Vector2i] = []
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		save_world(false)
 
 
@@ -334,8 +334,9 @@ func _refresh_active_chunks(force: bool = false) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(terrain):
 		return
 	if force:
-		for chunk in active_chunks.values():
-			_unload_chunk(chunk)
+		for key in active_chunks.keys():
+			var loaded_chunk: Vector2i = active_chunks[key]
+			_unload_chunk(loaded_chunk)
 		active_chunks.clear()
 	var player_cell := terrain.local_to_map(terrain.to_local(player.global_position))
 	var center := _chunk_for_cell(player_cell)
@@ -551,7 +552,7 @@ func _create_hud() -> void:
 	mining_progress.show_percentage = false
 	column.add_child(mining_progress)
 	status_label = Label.new()
-	status_label.text = "A/D move • Space jump • LMB mine • RMB build • C craft • E chest • F5 save"
+	status_label.text = "A/D move • Space jump • LMB mine • RMB build • 1–9 hotbar • C craft • E chest • F5 save"
 	status_label.position = Vector2(14, 250)
 	status_label.add_theme_font_size_override("font_size", 12)
 	layer.add_child(status_label)
