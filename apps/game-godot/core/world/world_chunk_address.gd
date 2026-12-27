@@ -3,6 +3,8 @@ extends RefCounted
 ## Stable local chunk address anchored to an opaque global region ID.
 ## The global spherical tessellation/projection is intentionally not encoded here.
 
+const SeedScript = preload("res://core/world/deterministic_world_seed.gd")
+
 const CHUNK_SIZE: int = 64
 const GENERATOR_VERSION: int = 1
 
@@ -42,7 +44,7 @@ func get_canonical_key() -> String:
 
 
 func derive_seed(stream_id: String) -> int:
-	return DeterministicWorldSeed.from_string(
+	return SeedScript.from_string(
 		"%s|%s" % [get_canonical_key(), stream_id]
 	)
 
