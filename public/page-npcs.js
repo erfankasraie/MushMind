@@ -47,7 +47,7 @@ function mount(host) {
   host.append(actor);
 
   const points = [];
-  let x = 0, y = 0, target = null;
+  let x = 0, y = 0, target = null, walkSpeed = 31;
   let mode = "idle", direction = DIRECTIONS.down;
   let modeUntil = 0, nextDecision = 0, nextSpeech = 0, nextHop = 0;
   let animationFrame = 0, previousFrame = 0, bubbleUntil = 0;
@@ -144,6 +144,7 @@ function mount(host) {
     }
     const dx = target.x - x, dy = target.y - y;
     setPose("walk", faceToward(dx, dy));
+    walkSpeed = random(27, 35);
     modeUntil = now + 14000;
   }
 
@@ -179,8 +180,7 @@ function mount(host) {
       if (distance < 4 || now >= modeUntil) {
         beginPause(now, random(2800, 6500));
       } else {
-        const speed = random(27, 35);
-        const step = Math.min(distance, speed * delta);
+        const step = Math.min(distance, walkSpeed * delta);
         x += dx / distance * step;
         y += dy / distance * step;
         const facing = faceToward(dx, dy);
@@ -283,8 +283,7 @@ function mount(host) {
   draw();
 
   window.addEventListener("resize", onResize, { passive: true });
-  window.addEventListener("scroll", onResize, { passive: true });
-  document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
+    document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
 
   if ("IntersectionObserver" in window) {
     observer = new IntersectionObserver((entries) => {
@@ -304,8 +303,7 @@ function mount(host) {
       observer?.disconnect();
       removalObserver.disconnect();
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onResize);
-    }
+          }
   });
   removalObserver.observe(document.body, { childList: true, subtree: true });
 }
