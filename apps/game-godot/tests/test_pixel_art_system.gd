@@ -13,12 +13,12 @@ func _run() -> void:
 	var meadow := BiomeCatalog.get_biome(&"mushroom_meadow")
 	var atlas_image: Image = PixelArtLibrary.create_atlas(meadow.palette)
 	assert(atlas_image.get_width() == 24 * 9, "The material atlas should contain nine 24px tiles")
-	assert(atlas_image.get_height() == 24, "Every material tile should be 24px high")
+	assert(atlas_image.get_height() == 24 * 4, "The atlas should contain four authored variants per material")
 	assert(atlas_image.get_format() == Image.FORMAT_RGBA8, "The atlas should retain alpha for leaf tiles")
 	var grass_pixel := atlas_image.get_pixel(1, 1)
 	var dirt_pixel := atlas_image.get_pixel(24 + 1, 1)
 	assert(grass_pixel != dirt_pixel, "Grass and dirt need distinct pixel treatments")
-	var leaf_pixel := atlas_image.get_pixel(24 * 7, 0)
+	var leaf_pixel := atlas_image.get_pixel(24 * 7 + 1, 0)
 	assert(leaf_pixel.a == 0.0, "Leaf tiles should preserve transparent gaps")
 
 	var woods := BiomeCatalog.get_biome(&"whispering_woods")
@@ -38,6 +38,8 @@ func _run() -> void:
 	var source := world.terrain.tile_set.get_source(0) as TileSetAtlasSource
 	assert(source != null, "The runtime TileSet should use an atlas source")
 	assert(source.texture.get_width() == 24 * 9, "The runtime TileSet should use the 24px material atlas")
+	assert(source.texture.get_height() == 24 * 4, "The TileSet should expose four authored visual variants per material")
+	assert(source.get_tiles_count() == 9 * 4, "Every material/variant cell should be registered in the TileSet")
 
 	var visual: Node = world.player.get_node("Visual")
 	visual.call("set_appearance", "hair", 2)
