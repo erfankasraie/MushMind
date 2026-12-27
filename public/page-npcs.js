@@ -1,6 +1,11 @@
 // Each page host owns exactly one NPC instance. This module is deliberately isolated
 // from main.js: an NPC error can never prevent the application from starting.
-const ROOT = "/assets/game-assets/inbox/craftpix-net-363992-free-top-down-orc-game-character-pixel-art/PNG";
+// Sprite sheets are embedded as data URIs in each page's HTML; no image requests are made.
+const embeddedNode = document.getElementById("page-npc-sprites");
+let embeddedSprites = {};
+try { embeddedSprites = JSON.parse(embeddedNode?.textContent || "{}"); } catch (error) {
+  console.warn("Embedded NPC sprites could not be read:", error);
+}
 const random = (items) => items[Math.floor(Math.random() * items.length)];
 const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
 
@@ -15,12 +20,9 @@ function mount(host) {
   };
   host.dataset.npcMounted = "1";
   const sheet = (state) => {
-    if (config.family === "vampire") {
-      const title = state[0].toUpperCase() + state.slice(1);
-      const root = "/assets/game-assets/inbox/craftpix-net-208004-free-vampire-4-direction-pixel-character-sprite-pack/PNG";
-      return `${root}/Vampires${config.variant}/Without_shadow/Vampires${config.variant}_${title}_without_shadow.png`;
-    }
-    return `${ROOT}/Orc${config.variant}/Without_shadow/orc${config.variant}_${state}_without_shadow.png`;
+    const key = `${config.family}${config.variant}_${state}`;
+    const base64 = embeddedSprites[key];
+    return base64 ? `url("data:image/png;base64,${base64}")` : "none";
   };
   const button = document.createElement("button");
   button.type = "button";
@@ -42,7 +44,7 @@ function mount(host) {
     if (state === next && direction === dir) return;
     state = next; direction = dir;
     button.dataset.state = next;
-    button.style.backgroundImage = `url("${sheet(next)}")`;
+    button.style.backgroundImage = sheet(next);
     button.style.backgroundPosition = `0% ${dir * 100 / 3}%`;
   };
   const speak = (message, duration=2600) => {
