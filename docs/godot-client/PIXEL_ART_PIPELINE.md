@@ -38,8 +38,21 @@ The same material identity changes tint across Meadow, Woods, Library, Caverns a
 
 The character controller drives idle, run, jump and fall animations. The appearance dictionary is stored in the existing local world save; older saves without this field retain the default appearance. Hair and hat shape selectors choose distinct hand-authored sprite-sheet rows, so those controls now change the actual silhouette as well as the saved appearance data.
 
+## Mining tools and block damage
+
+The local sandbox now has three automatically selected-by-player tools, cycled with **T** or the HUD button:
+
+- **Pickaxe**: faster against stone, crystal, stone brick and crystal lamps.
+- **Axe**: faster against wood, leaves and planks.
+- **Shovel**: faster against grass and dirt.
+
+Each tool has an original 24×24 pixel sprite generated from discrete pixel rectangles and is drawn in the adventurer's hand. Holding the mine button triggers a short swing animation at a steady cadence. Correct tools reduce the block's mining duration; mismatched tools remain usable but are slower. The selected tool is stored in the local save.
+
+Mining progress also reveals three branches of pixel-crack lines over the targeted tile. The cracks appear in stages as the mining progress bar fills and disappear immediately when mining stops or the block breaks.
+
 ## In-game controls
 
+- Press **T** or click **Change tool • T** to cycle Pickaxe, Axe and Shovel.
 - Press **V** or click **CHARACTER • V** in the HUD to open customization.
 - Select **Skin**, **Hair**, **Hair style**, **Coat**, **Hat** or **Hat style** to cycle its appearance.
 - Changes are saved locally immediately.
@@ -58,4 +71,4 @@ The sandbox animates lightweight Polygon2D motes with deterministic starting pos
 
 ## Current boundaries
 
-This is an original hand-authored SVG art foundation, not yet a final production-quality game art pack. Terrain has four 24×24 variants per material and neighborhood-aware exposed-edge selection for grass and dirt. This is a lightweight edge-aware atlas selector, not a full 47/48-mask autotile set. Biome props now sway subtly; ambient motes drift and pulse; crystal props receive animated radial glow sprites. The distant mountain, tree, ruin and cloud layers now move at separate camera-relative rates, with the sun on a slower parallax track. More prop variants and frame animations, richer parallax artwork, character equipment sprites, combat animation, equipment inventory and per-player cloud-synced appearance remain future work. The current appearance panel changes palettes, not body proportions or a complete wardrobe.
+This is an original hand-authored SVG art foundation, not yet a final production-quality game art pack. Terrain has four 24×24 variants per material and neighborhood-aware exposed-edge selection for grass and dirt. This is a lightweight edge-aware atlas selector, not a full 47/48-mask autotile set. Biome props now sway subtly; ambient motes drift and pulse; crystal props receive animated radial glow sprites. The distant mountain, tree, ruin and cloud layers now move at separate camera-relative rates, with the sun on a slower parallax track. More prop variants and frame animations, richer parallax artwork, complete tool-specific impact frames, equipment inventory and per-player cloud-synced appearance remain future work. The current appearance panel changes palettes, not body proportions or a complete wardrobe.
