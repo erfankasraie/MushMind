@@ -22,7 +22,7 @@ Press **F6** to run the current scene or **F5** to run the project.
 
 ## Current playable 2D sandbox
 
-The default game scene is a flat side-view Pixel Art sandbox. The local region is 512×128 tiles across a grid of 8×2 (16) logical 64×64 chunks. Spherical geography is reserved for the global map and region discovery, never rendered as curved local terrain.
+The default game scene is a flat side-view Pixel Art sandbox. The local region is 512×128 tiles across a grid of 8×2 (16) logical 64×64 chunks. Only nearby chunks are rendered and collidable; distant chunks unload while their sparse edits remain saved. Spherical geography is reserved for the global map and region discovery, never rendered as curved local terrain.
 
 Mining creates visible floating drops, pickup updates the hotbar, and building places a visible tile with a placement effect. Underground caves contain crystal deposits. The crafting panel provides stone-brick and crystal-lamp recipes. Five sequential knowledge chests use increasingly difficult questions in underground treasure rooms; each correct answer unlocks the next tier and grants materials.
 
@@ -50,7 +50,7 @@ See [2D Sandbox Foundation](../../docs/godot-client/2D_SANDBOX_FOUNDATION.md).
 
 - This is a local-only 2D personal-territory prototype.
 - The player, terrain, mining, placement and inventory are client-side.
-- The local test inventory and terrain edits persist in a local JSON save.
+- The local inventory and sparse terrain edits persist in a JSON save; nearby chunks stream in and out around the player.
 - No account login, cloud sync, D1 writes, server-authoritative inventory, XP, Coins, Spores, ownership or production rewards are connected.
 - This is not yet a chunk-streamed world and is not the final art pipeline.
 
