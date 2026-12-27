@@ -493,7 +493,7 @@ async function renderForestPath(payload) {
     } else { const note = document.createElement("p"); note.className = "forest-read-note"; note.textContent = "پس از شکست باس مرحله " + Number(chapter.unlock_after_stage || 0).toLocaleString("fa-IR") + "، این فصل و مطالب تازه‌اش آزاد می‌شود."; card.append(note); }
     const stageGrid = document.createElement("div"); stageGrid.className = "forest-stage-grid";
     (chapter.stages || []).forEach((stage) => {
-      const node = document.createElement("button"); node.type = "button"; node.className = "forest-stage-node state-" + stage.state + (stage.is_boss ? " is-boss" : ""); node.disabled = !chapter.unlocked || !stage.playable; node.dataset.startStage = String(stage.stage_number);
+      const node = document.createElement("button"); node.type = "button"; node.className = "forest-stage-node state-" + stage.state + (stage.is_boss ? " is-boss" : ""); node.disabled = !chapter.unlocked || !chapter.read || !stage.playable; node.dataset.startStage = String(stage.stage_number);
       const number = document.createElement("strong"); number.textContent = Number(stage.stage_number).toLocaleString("fa-IR");
       const label = document.createElement("small"); label.textContent = stage.state === "completed" ? "تکمیل‌شده" : stage.state === "current" ? (chapter.read ? "ادامه مسیر" : "ابتدا کتاب") : stage.is_boss ? "باس" : "قفل";
       node.append(number, label);
