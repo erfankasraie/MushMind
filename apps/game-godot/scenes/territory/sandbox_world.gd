@@ -75,6 +75,7 @@ var quiz_feedback_label: Label
 var active_chest_id := ""
 var opened_chests: Dictionary = {}
 var chest_nodes: Dictionary = {}
+var chest_room_centers: Array[Vector2i] = []
 
 
 func _notification(what: int) -> void:
@@ -88,6 +89,7 @@ func _ready() -> void:
 	inventory.add_item(&"grass", 12)
 	inventory.add_item(&"dirt", 30)
 	inventory.add_item(&"stone", 16)
+	_cache_chest_rooms()
 	_create_terrain()
 	_generate_world()
 	_create_boundaries()
@@ -252,12 +254,16 @@ func _is_cave(cell: Vector2i, surface: int) -> bool:
 	return tunnel > 1.18 or (chamber > 0.72 and cell.y > surface + 13)
 
 
-func _is_chest_room(cell: Vector2i) -> bool:
+func _cache_chest_rooms() -> void:
+	chest_room_centers.clear()
 	for data in CHEST_DATA:
 		var depth := int(data.get("depth", 0))
-		if depth <= 0:
-			continue
-		var center := Vector2i(int(data.x), _surface_y(int(data.x)) + depth)
+		if depth > 0:
+			chest_room_centers.append(Vector2i(int(data.x), _surface_y(int(data.x)) + depth))
+
+
+func _is_chest_room(cell: Vector2i) -> bool:
+	for center in chest_room_centers:
 		if absi(cell.x - center.x) <= 2 and absi(cell.y - center.y) <= 2:
 			return true
 	return false
