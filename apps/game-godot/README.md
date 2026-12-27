@@ -30,20 +30,29 @@ Press **F6** to run the current scene or **F5** to run the project.
 
 The territory generates a finite 24px TileMapLayer at runtime. Blocks use a small original procedural pixel atlas and TileSet collision polygons. The target cell is highlighted when it is within interaction range.
 
-## Current prototype boundaries
+## World foundation in progress
 
-- This is a local-only 2D personal-territory prototype.
-- The player, terrain, mining, placement and inventory are client-side.
-- The local test inventory starts with sample materials and resets when the game restarts.
-- No account login, cloud sync, D1 writes, inventory persistence, XP, Coins, Spores, ownership or production rewards are connected.
-- This is not yet a chunk-streamed world and is not the final art pipeline.
+- Local gameplay chunks start at **64×64 tiles**.
+- A **128×128** chunk configuration is reserved as a future benchmark candidate, not an active default.
+- `WorldChunkAddress` identifies a local chunk using an opaque global region ID, layer and integer chunk coordinates. It deliberately does not choose the planet's global spherical tessellation or projection.
+- `DeterministicWorldSeed` derives repeatable independent seeds for terrain/decoration streams.
+- These utilities are groundwork only; the spherical traversal, streaming, persistence and multiplayer sync are not implemented yet.
 
-## Run the inventory logic check
+## Run local logic checks
 
 From the repository root:
 
 ```bash
 godot --headless --path apps/game-godot --script res://tests/test_local_inventory.gd
+godot --headless --path apps/game-godot --script res://tests/test_world_chunk_address.gd
 ```
 
-See [the client technical design](../../docs/godot-client/TECHNICAL_DESIGN.md), [the sandbox systems engineering plan](../../docs/godot-client/TERRARIA_INSPIRED_SYSTEMS.md) and [the open-source reuse audit](../../docs/godot-client/REUSE_AUDIT.md).
+## Current prototype boundaries
+
+- This is a local-only 2D personal-territory prototype.
+- The player, terrain, mining and inventory are client-side.
+- The local test inventory starts with sample materials and resets when the game restarts.
+- No account login, cloud sync, D1 writes, inventory persistence, XP, Coins, Spores, ownership or production rewards are connected.
+- This is not yet a chunk-streamed world and is not the final art pipeline.
+
+See [the client technical design](../../docs/godot-client/TECHNICAL_DESIGN.md), [the sandbox systems engineering plan](../../docs/godot-client/TERRARIA_INSPIRED_SYSTEMS.md), [the open-source reuse audit](../../docs/godot-client/REUSE_AUDIT.md) and [the spherical world architecture](../../docs/godot-client/SPHERICAL_WORLD_ARCHITECTURE.md).
