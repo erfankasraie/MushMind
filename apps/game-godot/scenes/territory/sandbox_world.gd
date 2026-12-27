@@ -837,7 +837,8 @@ func _create_boundaries() -> void:
 		add_child(body)
 
 	var bottom := StaticBody2D.new()
-	bottom.name = "WorldBedrockBoundary"	bottom.position = Vector2(WORLD_WIDTH * TILE_SIZE / 2.0, WORLD_HEIGHT * TILE_SIZE + TILE_SIZE / 2.0)
+	bottom.name = "WorldBedrockBoundary"
+	bottom.position = Vector2(WORLD_WIDTH * TILE_SIZE / 2.0, WORLD_HEIGHT * TILE_SIZE + TILE_SIZE / 2.0)
 	var bottom_shape := CollisionShape2D.new()
 	var bottom_rect := RectangleShape2D.new()
 	bottom_rect.size = Vector2(WORLD_WIDTH * TILE_SIZE + TILE_SIZE * 2.0, TILE_SIZE)
