@@ -61,6 +61,8 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	assert(restored.current_biome_id == &"sky_islands", "Current biome should survive reload")
+	assert(restored.biome_prop_nodes.any(func(prop: Sprite2D) -> bool: return prop.name.begins_with("BiomeProp_5_")), "Saved biome should rebuild its own sky-island props")
+	assert(restored.ambient_motes.size() == 24, "Saved biome should restore its ambient particle profile")
 	assert(restored.exploration_state.discovered_count() == 3, "Discovered landmarks should survive reload")
 	assert(restored.exploration_state.can_travel_to(&"sky_islands"), "Unlocked regions should survive reload")
 	restored._travel_to_biome(&"whispering_woods")
