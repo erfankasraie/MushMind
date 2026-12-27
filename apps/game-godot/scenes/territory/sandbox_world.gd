@@ -121,7 +121,7 @@ func _process(delta: float) -> void:
 	if save_notice_time > 0.0:
 		save_notice_time -= delta
 		if save_notice_time <= 0.0 and status_label:
-			status_label.text = "A/D move  •  Space jump  •  Hold LMB mine  •  RMB place  •  1–4 select  •  F5 save"
+			status_label.text = "A/D move • Space jump • LMB mine • RMB build • C craft • E chest • F5 save"
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -246,7 +246,7 @@ func _is_cave(cell: Vector2i, surface: int) -> bool:
 
 
 func _set_block(cell: Vector2i, tile_id: int) -> bool:
-	if not _in_bounds(cell) or tile_id < AIR or tile_id > CRYSTAL:
+	if not _in_bounds(cell) or tile_id < AIR or tile_id > CRYSTAL_LAMP:
 		return false
 	if tile_id == AIR:
 		cells.erase(cell)
@@ -423,7 +423,7 @@ func _create_hud() -> void:
 	mining_progress.show_percentage = false
 	column.add_child(mining_progress)
 	status_label = Label.new()
-	status_label.text = "A/D move  •  Space jump  •  Hold LMB mine  •  RMB place  •  1–4 select  •  F5 save"
+	status_label.text = "A/D move • Space jump • LMB mine • RMB build • C craft • E chest • F5 save"
 	status_label.position = Vector2(14, 116)
 	status_label.add_theme_font_size_override("font_size", 12)
 	layer.add_child(status_label)
