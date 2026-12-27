@@ -532,10 +532,10 @@ async function renderForestPath(payload) {
         spread.append(leftPage, rightPage);
         const turnLayer = document.createElement("div"); turnLayer.className = "magic-book-turn"; turnLayer.setAttribute("aria-hidden", "true");
         stage.append(art, spread, turnLayer);
-        const openSprite = "/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Open_book.png";
-        const closeSprite = "/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Close_book.png";
-        const leftTurnSprite = "/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Animation_packed_version/Turning_pages_left.png";
-        const rightTurnSprite = "/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Animation_packed_version/Turning_pages_right.png";
+        const openSprite = "/book-assets/Open_book.png";
+        const closeSprite = "/book-assets/Close_book.png";
+        const leftTurnSprite = "/book-assets/Animation_packed_version/Turning_pages_left.png";
+        const rightTurnSprite = "/book-assets/Animation_packed_version/Turning_pages_right.png";
         const preloadSprite = (src) => new Promise((resolve, reject) => {
           const image = new Image();
           image.onload = () => resolve();
