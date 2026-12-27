@@ -1,4 +1,4 @@
-import { copyFileSync, cpSync, existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
@@ -12,6 +12,21 @@ export default defineConfig({
       mkdirSync(dist, { recursive: true });
       writeFileSync(resolve(dist, "_headers"), "/*\n  Cache-Control: public, max-age=31536000, immutable\n");
       cpSync(resolve("public/books"), resolve(dist, "books"), { recursive: true });
+      const npcSpriteSource = resolve("public/npc-sprites");
+      const npcSpriteOutput = resolve(dist, "npc-sprites");
+      mkdirSync(npcSpriteOutput, { recursive: true });
+      const npcSpriteFiles = readdirSync(npcSpriteSource).filter((file) => file.endsWith(".png.b64"));
+      if (npcSpriteFiles.length !== 24) {
+        throw new Error(`Expected 24 NPC sprite source files, found ${npcSpriteFiles.length}`);
+      }
+      for (const file of npcSpriteFiles) {
+        const encoded = readFileSync(resolve(npcSpriteSource, file), "utf8").trim();
+        const png = Buffer.from(encoded, "base64");
+        if (png.length < 24 || png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a") {
+          throw new Error("Invalid NPC PNG sprite source: " + file);
+        }
+        writeFileSync(resolve(npcSpriteOutput, file.slice(0, -4)), png);
+      }
       const bookAssetSource = resolve("public/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG");
       const bookAssetOutput = resolve(dist, "book-assets");
       const animationOutput = resolve(bookAssetOutput, "Animation_packed_version");
