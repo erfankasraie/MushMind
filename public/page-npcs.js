@@ -45,6 +45,7 @@ function mount(host) {
   let modeUntil = 0, nextDecision = 0, nextSpeech = 0, nextHop = 0;
   let animationFrame = 0, previousFrame = 0, bubbleUntil = 0;
   let hurtUntil = 0, hopUntil = 0, lastLine = "";
+  let poseStartedAt = 0;
   let observer = null;
 
   const bounds = () => host.getBoundingClientRect();
@@ -52,14 +53,25 @@ function mount(host) {
     host.isConnected && host.getClientRects().length > 0 &&
     bounds().width > 0 && bounds().height > 0;
 
+  function frameCountFor(pose) {
+    if (pose === "idle") return 4;
+    if (pose === "walk") return 6;
+    if (pose === "run") return 8;
+    if (pose === "hurt") return config.family === "vampire" ? 4 : 6;
+    return 1;
+  }
+
   function setPose(pose, facing = direction) {
     const changed = mode !== pose || direction !== facing;
     mode = pose;
     direction = facing;
     actor.dataset.state = pose;
     actor.style.backgroundImage = sprite(pose === "hurt" ? "hurt" : pose);
-    actor.style.backgroundPosition = `0% ${direction * 100 / 3}%`;
-    if (changed) actor.classList.toggle("is-angry", pose === "hurt");
+    actor.style.backgroundSize = `${frameCountFor(pose) * 72}px 288px`;
+    if (changed) {
+      poseStartedAt = performance.now();
+      actor.classList.toggle("is-angry", pose === "hurt");
+    }
   }
 
   function say(line, duration = 2600) {
@@ -215,7 +227,12 @@ function mount(host) {
     if (!bubble.hidden && now >= bubbleUntil) bubble.hidden = true;
   }
 
-  function draw() {
+  function draw(now = performance.now()) {
+    const frames = frameCountFor(mode);
+    const frameMs = mode === "idle" ? 260 : mode === "run" ? 90 : mode === "hurt" ? 115 : 135;
+    const elapsedFrames = Math.floor((now - poseStartedAt) / frameMs);
+    const frame = mode === "hurt" ? Math.min(frames - 1, elapsedFrames) : elapsedFrames % frames;
+    actor.style.backgroundPosition = `${-frame * 72}px ${-direction * 72}px`;
     actor.style.left = `${x}px`;
     actor.style.top = `${y}px`;
   }
@@ -229,7 +246,7 @@ function mount(host) {
     const delta = previousFrame ? Math.min(.05, (now - previousFrame) / 1000) : .016;
     previousFrame = now;
     update(now, delta);
-    draw();
+    draw(now);
     animationFrame = requestAnimationFrame(tick);
   }
 
