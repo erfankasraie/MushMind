@@ -560,6 +560,10 @@ async function handleApi(request, env, url) {
       const today = utcDateKey();
       const results = await env.DB.batch([
         env.DB.prepare(`
+          INSERT OR IGNORE INTO player_daily_quests (player_id, quest_id, quest_date)
+          SELECT ?, id, ? FROM daily_quest_definitions WHERE is_active = 1
+        `).bind(player.id, today),
+        env.DB.prepare(`
           INSERT OR IGNORE INTO answers (id, session_id, question_id, selected_option, answer_payload_json, is_correct)
           SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (
             SELECT 1 FROM game_sessions WHERE id = ? AND player_id = ? AND status = 'active'
@@ -596,7 +600,7 @@ async function handleApi(request, env, url) {
           SELECT ?, 'first_correct' WHERE EXISTS (SELECT 1 FROM answers WHERE id = ? AND is_correct = 1)
         `).bind(player.id, answerId),
       ]);
-      if (!results[0]?.meta?.changes) return json({ error: "question_already_answered" }, 409);
+      if (!results[1]?.meta?.changes) return json({ error: "question_already_answered" }, 409);
       const updated = await env.DB.prepare(
         "SELECT score FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(sessionId, player.id).first();
