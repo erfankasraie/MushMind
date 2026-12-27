@@ -1,0 +1,68 @@
+extends SceneTree
+## Visual milestone check: 24px atlas, crisp filtering and saved character appearance.
+
+const SandboxScene = preload("res://scenes/territory/sandbox_world.tscn")
+const PixelArtLibrary = preload("res://systems/art/pixel_art_library.gd")
+const BiomeCatalog = preload("res://systems/world/biome_catalog.gd")
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	var meadow := BiomeCatalog.get_biome(&"mushroom_meadow")
+	var atlas_image: Image = PixelArtLibrary.create_atlas(meadow.palette, &"mushroom_meadow")
+	assert(atlas_image.get_width() == 24 * 9, "The material atlas should contain nine 24px tiles")
+	assert(atlas_image.get_height() == 24, "Every material tile should be 24px high")
+	assert(atlas_image.get_format() == Image.FORMAT_RGBA8, "The atlas should retain alpha for leaf tiles")
+	var grass_pixel := atlas_image.get_pixel(1, 1)
+	var dirt_pixel := atlas_image.get_pixel(24 + 1, 1)
+	assert(grass_pixel != dirt_pixel, "Grass and dirt need distinct pixel treatments")
+	var leaf_pixel := atlas_image.get_pixel(24 * 7, 0)
+	assert(leaf_pixel.a == 0.0, "Leaf tiles should preserve transparent gaps")
+
+	var woods := BiomeCatalog.get_biome(&"whispering_woods")
+	var woods_atlas: Image = PixelArtLibrary.create_atlas(woods.palette, &"whispering_woods")
+	assert(atlas_image.get_pixel(24 * 6 + 5, 5) != woods_atlas.get_pixel(24 * 6 + 5, 5), "Biome palettes should tint the same material differently")
+
+	var save_path := "user://mushmind_pixel_art_test.json"
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	var world := SandboxScene.instantiate()
+	world.save_path = save_path
+	root.add_child(world)
+	await process_frame
+	await process_frame
+	assert(world.terrain.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "Terrain must use nearest-neighbour filtering")
+	var source := world.terrain.tile_set.get_source(0) as TileSetAtlasSource
+	assert(source != null, "The runtime TileSet should use an atlas source")
+	assert(source.texture.get_width() == 24 * 9, "The runtime TileSet should use the 24px material atlas")
+
+	var visual: Node = world.player.get_node("Visual")
+	visual.call("set_appearance", "hair", 2)
+	visual.call("set_appearance", "coat", 3)
+	visual.call("set_appearance", "skin", 1)
+	visual.call("set_appearance", "hat", 2)
+	assert(visual.call("appearance_label", "hair") == "Rust", "Hair palette selection should update")
+	assert(world.save_world(false), "Customized appearance should save")
+	world.queue_free()
+	await process_frame
+
+	var restored := SandboxScene.instantiate()
+	restored.save_path = save_path
+	root.add_child(restored)
+	await process_frame
+	await process_frame
+	var restored_visual: Node = restored.player.get_node("Visual")
+	var appearance: Dictionary = restored_visual.call("get_appearance_data")
+	assert(int(appearance.hair) == 2, "Hair customization should survive reload")
+	assert(int(appearance.coat) == 3, "Coat customization should survive reload")
+	assert(int(appearance.skin) == 1, "Skin customization should survive reload")
+	assert(int(appearance.hat) == 2, "Hat customization should survive reload")
+
+	restored.queue_free()
+	await process_frame
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+	print("MushMind 24px pixel-art and character customization integration passed.")
+	quit(0)
