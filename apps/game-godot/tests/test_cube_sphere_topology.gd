@@ -5,6 +5,10 @@ const Topology = preload("res://core/world/cube_sphere_topology.gd")
 var failures: int = 0
 
 func _initialize() -> void:
+	if not Topology.can_instantiate() or not CubeProjection.can_instantiate():
+		push_error("Cube-sphere test dependencies failed to compile; aborting.")
+		quit(1)
+		return
 	_test_exact_edges_keep_current_face()
 	_test_all_face_edges_traverse_to_adjacent_face()
 	_test_remapped_coordinates_stay_in_face_bounds()
