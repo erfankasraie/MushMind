@@ -153,7 +153,7 @@ func _process(delta: float) -> void:
 	if save_notice_time > 0.0:
 		save_notice_time -= delta
 		if save_notice_time <= 0.0 and status_label:
-			status_label.text = "A/D move • Space jump • LMB mine • RMB build • C craft • E chest • F5 save"
+			status_label.text = "A/D move • Space jump • LMB mine • RMB build • 1–9 hotbar • C craft • E chest • F5 save"
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -560,7 +560,7 @@ func _create_hud() -> void:
 
 func _create_crafting_panel(layer: CanvasLayer) -> void:
 	crafting_panel = PanelContainer.new()
-	crafting_panel.position = Vector2(14, 170)
+	crafting_panel.position = Vector2(280, 12)
 	crafting_panel.add_theme_stylebox_override("panel", _panel_style())
 	crafting_panel.visible = false
 	layer.add_child(crafting_panel)
@@ -581,7 +581,7 @@ func _create_crafting_panel(layer: CanvasLayer) -> void:
 
 func _create_quiz_panel(layer: CanvasLayer) -> void:
 	quiz_panel = PanelContainer.new()
-	quiz_panel.position = Vector2(280, 170)
+	quiz_panel.position = Vector2(280, 205)
 	quiz_panel.custom_minimum_size = Vector2(320, 190)
 	quiz_panel.add_theme_stylebox_override("panel", _panel_style())
 	quiz_panel.visible = false
