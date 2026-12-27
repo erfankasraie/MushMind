@@ -463,9 +463,9 @@ async function handleApi(request, env, url) {
     const expiresAt = now + BROWSER_SESSION_TTL_SECONDS;
     await env.DB.prepare("DELETE FROM browser_sessions WHERE expires_at <= ?").bind(now).run();
     await env.DB.prepare(`
-      INSERT INTO browser_sessions (token_hash, player_id, created_at, last_seen_at, expires_at)
-      VALUES (?, ?, ?, ?, ?)
-    `).bind(tokenHash, player.id, now, now, expiresAt).run();
+      INSERT INTO browser_sessions (token_hash, player_id, created_at, expires_at)
+      VALUES (?, ?, ?, ?)
+    `).bind(tokenHash, player.id, now, expiresAt).run();
     const response = json({ player, session: { expires_at: expiresAt } });
     response.headers.append("set-cookie", browserSessionCookie(sessionToken));
     return response;
