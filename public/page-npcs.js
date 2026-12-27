@@ -78,8 +78,9 @@ function mount(host) {
     target=candidates.length?random(candidates):null;
   };
   const move=(now)=>{
+    frame=0;
     const visible=host.getClientRects().length>0 && !document.hidden;
-    if(visible){
+    if(!visible){ last=0; return; }
       const dt=last?Math.min(.05,(now-last)/1000):.016;
       if(state!=="hurt"){
         if(now>nextTalk){ if(Math.random()<.78) speak(random(config.lines)); nextTalk=now+12000+Math.random()*11000; }
@@ -101,6 +102,8 @@ function mount(host) {
     }
     last=now; frame=requestAnimationFrame(move);
   };
+  const startLoop=()=>{ if(!frame && !document.hidden && host.getClientRects().length) frame=requestAnimationFrame(move); };
+  const stopLoop=()=>{ if(frame){ cancelAnimationFrame(frame); frame=0; } last=0; };
   button.addEventListener("click",event=>{
     event.preventDefault(); event.stopPropagation();
     clearTimeout(hurtTimer); setState("hurt",0); speak(random(config.angry),2800);
@@ -114,8 +117,18 @@ function mount(host) {
   rebuildPoints(); setState("idle",0);
   button.style.left=x+"px"; button.style.top=y+"px";
   setTimeout(()=>speak(random(config.lines),2400),900+Math.random()*900);
-  frame=requestAnimationFrame(move);
-  // Hosts are static HTML owned by their page; no document-wide observer is needed.
+  if ("IntersectionObserver" in window) {
+    const visibilityObserver = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting) && !document.hidden) startLoop();
+      else stopLoop();
+    });
+    visibilityObserver.observe(host);
+  } else startLoop();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopLoop();
+    else startLoop();
+  });
+  // Each page pauses its own animation loop while hidden.
 }
 
 function boot(){
