@@ -512,7 +512,8 @@ async function renderForestPath(payload) {
         const readButton = document.createElement("button"); readButton.type = "button"; readButton.className = "forest-read-button"; readButton.dataset.markChapterRead = String(chapter.chapter_number); readButton.textContent = "مطالعه کردم؛ مسیر را باز کن";
         const readNote = document.createElement("p"); readNote.className = "forest-read-note"; readNote.textContent = "مطالعه این فصل ثبت شده است؛ هر زمان خواستی می‌توانی کتاب را دوباره مرور کنی.";
         const renderPage = () => {
-          page.classList.remove("is-turning");
+          page.classList.remove("is-ready");
+          page.classList.add("is-turning");
           page.replaceChildren(renderLessonMarkdown(pages[currentPage]));
           counter.textContent = "صفحه " + (currentPage + 1).toLocaleString("fa-IR") + " از " + pages.length.toLocaleString("fa-IR");
           previous.disabled = currentPage === 0;
