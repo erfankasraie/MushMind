@@ -483,7 +483,7 @@ async function handleApi(request, env, url) {
   const player = await requirePlayer(request, env);
   if (!player) return json({ error: "telegram_auth_required" }, 401);
 
-  const forestPathMatch = url.pathname.match(/^\\/api\\/forests\\/([a-z0-9-]+)\\/path$/i);
+  const forestPathMatch = url.pathname.match(/^\/api\/forests\/([a-z0-9-]+)\/path$/i);
   if (forestPathMatch && request.method === "GET") {
     const slug = forestPathMatch[1];
     const forest = await env.DB.prepare(`
@@ -530,7 +530,7 @@ async function handleApi(request, env, url) {
     });
   }
 
-  const chapterReadMatch = url.pathname.match(/^\\/api\\/forests\\/([a-z0-9-]+)\\/chapters\\/(\\d+)\\/read$/i);
+  const chapterReadMatch = url.pathname.match(/^\/api\/forests\/([a-z0-9-]+)\/chapters\/(\\d+)\/read$/i);
   if (chapterReadMatch && request.method === "POST") {
     const [, slug, chapterValue] = chapterReadMatch;
     const chapterNumber = Number(chapterValue);
