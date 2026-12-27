@@ -516,6 +516,16 @@ func _create_boundaries() -> void:
 		body.add_child(shape)
 		add_child(body)
 
+	var bottom := StaticBody2D.new()
+	bottom.name = "WorldBedrockBoundary"
+	bottom.position = Vector2(WORLD_WIDTH * TILE_SIZE / 2.0, WORLD_HEIGHT * TILE_SIZE + TILE_SIZE / 2.0)
+	var bottom_shape := CollisionShape2D.new()
+	var bottom_rect := RectangleShape2D.new()
+	bottom_rect.size = Vector2(WORLD_WIDTH * TILE_SIZE + TILE_SIZE * 2.0, TILE_SIZE)
+	bottom_shape.shape = bottom_rect
+	bottom.add_child(bottom_shape)
+	add_child(bottom)
+
 
 func _create_hud() -> void:
 	var layer := CanvasLayer.new()
