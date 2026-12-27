@@ -417,6 +417,21 @@ function setGameMessage(message) {
   document.getElementById("game-feedback").textContent = message || "";
 }
 
+function renderBossIntro() {
+  const panel = document.getElementById("game-boss-intro");
+  if (!panel) return;
+  const boss = game.stageDetails?.is_boss ? game.stageDetails.boss : null;
+  panel.hidden = !boss;
+  if (!boss) return;
+  const image = panel.querySelector(".game-boss-image");
+  image.src = boss.image_url || "/art/logo.webp";
+  image.alt = boss.name;
+  panel.querySelector(".game-boss-name").textContent = boss.name;
+  panel.querySelector(".game-boss-title").textContent = boss.title;
+  panel.querySelector(".game-boss-appearance").textContent = boss.appearance;
+  panel.querySelector(".game-boss-story").textContent = boss.story;
+}
+
 function renderPathTrack() {
   const track = document.getElementById("game-path-track");
   if (!track) return;
@@ -450,6 +465,7 @@ async function startGame(slug) {
   game.categorySlug = slug;
   game.stageNumber = 1;
   game.stageDetails = null;
+  renderBossIntro();
   game.livesRemaining = 3;
   game.correctAnswers = 0;
   game.retry = null;
@@ -480,6 +496,7 @@ async function startGame(slug) {
     game.questionLimit = session.question_limit;
     game.stageNumber = Number(session.stage_number || 1);
     game.stageDetails = session.stage_details || null;
+    renderBossIntro();
     game.livesRemaining = Number(session.lives_remaining ?? 3);
     game.correctAnswers = Number(session.correct_answers || 0);
     renderPathTrack();
@@ -730,6 +747,7 @@ async function finishGame(failed = false) {
   try {
     const { session, failed: serverFailed, coins_awarded: coinsAwarded, stage_details: stageDetails } = await api(`/api/sessions/${game.sessionId}/complete`, { method: "POST" });
     game.stageDetails = stageDetails || game.stageDetails;
+    renderBossIntro();
     const lost = failed || serverFailed || session?.status === "abandoned";
     stopQuestionTimer();
     document.getElementById("game-timer").textContent = lost ? "پایان تلاش" : "مرحله کامل شد";
