@@ -38,5 +38,5 @@ test("question seed inserts are idempotent and preserve the existing question ba
   const sql = await readFile(migration, "utf8");
   assert.match(sql, /INSERT OR IGNORE INTO questions/);
   assert.match(sql, /DELETE FROM learning_stage_questions/);
-  assert.doesNotMatch(sql, /^\\s*(?:DELETE FROM questions|DROP TABLE|DELETE FROM players|UPDATE players)\\b/im);
+  assert.doesNotMatch(sql, /^\s*(?:DELETE FROM questions|DROP TABLE|DELETE FROM players|UPDATE players)\b/im);
 });
