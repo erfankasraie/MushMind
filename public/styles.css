@@ -1667,3 +1667,26 @@ body { min-height: 100dvh; background: #102e27; }
 @media (prefers-reduced-motion: reduce) {
   .magic-book-reader .magic-book-stage { transition: none; }
 }
+
+
+/* Reader polish: slightly larger book with scrollable page content (font sizes unchanged). */
+.magic-book-reader .magic-book-stage {
+  width: min(100%, 620px);
+}
+.magic-book-reader .magic-book-leaf {
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #9c895d88 transparent;
+}
+.magic-book-reader .magic-book-leaf .learning-markdown pre {
+  max-height: none;
+  overflow: auto;
+}
+.magic-book-reader .magic-book-leaf .learning-markdown img,
+.magic-book-reader .magic-book-leaf .learning-markdown video {
+  max-width: 100%;
+  height: auto;
+}
