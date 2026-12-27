@@ -874,6 +874,9 @@ func _stringify_inventory(snapshot: Dictionary) -> Dictionary:
 
 
 func _generated_block(cell: Vector2i) -> int:
+	var tree_tile := _generated_tree_block(cell)
+	if tree_tile != AIR:
+		return tree_tile
 	var surface := _surface_y(cell.x)
 	if cell.y < surface or _is_cave(cell, surface) or _is_chest_room(cell):
 		return AIR
@@ -883,3 +886,22 @@ func _generated_block(cell: Vector2i) -> int:
 		return DIRT
 	var hash_value := absi(cell.x * 92837111 ^ cell.y * 689287499 ^ world_seed)
 	return CRYSTAL if cell.y > surface + 7 and hash_value % 113 == 0 else STONE
+
+
+func _generated_tree_block(cell: Vector2i) -> int:
+	for base_x in range(maxi(10, cell.x - 2), mini(WORLD_WIDTH - 10, cell.x + 3)):
+		if not _is_tree_base(base_x):
+			continue
+		var surface := _surface_y(base_x)
+		var vertical_offset := surface - cell.y
+		var horizontal_offset := absi(cell.x - base_x)
+		if horizontal_offset == 0 and vertical_offset >= 1 and vertical_offset <= 5:
+			return WOOD
+		if vertical_offset >= 4 and vertical_offset <= 7 and horizontal_offset <= 2:
+			return LEAVES
+	return AIR
+
+
+func _is_tree_base(x: int) -> bool:
+	var tree_hash := absi(x * 73856093 ^ world_seed * 19349663)
+	return tree_hash % 37 == 0
