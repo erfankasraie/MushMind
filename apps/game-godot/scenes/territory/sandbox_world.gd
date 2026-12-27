@@ -218,18 +218,20 @@ func _draw() -> void:
 		&"sky_islands": sky_color = Color("#91c8e5")
 	draw_rect(Rect2(-10000, -2000, 30000, 5000), sky_color)
 	var sun_color := Color("#ffe4a0") if current_biome_id != &"crystal_caverns" else Color("#70d8e6")
-	draw_circle(Vector2(900, 110), 38.0, sun_color)
+	# Pixel-stepped halo and sun disc.
+	draw_rect(Rect2(858, 68, 84, 84), Color(sun_color, 0.10))
+	draw_rect(Rect2(870, 80, 60, 60), Color(sun_color, 0.18))
+	draw_rect(Rect2(882, 92, 36, 36), sun_color.lightened(0.08))
+	draw_rect(Rect2(888, 98, 24, 24), Color("#fff3c9"))
 	_draw_distant_landscape()
 	if current_biome_id == &"mushroom_meadow":
 		for x in range(90, WORLD_WIDTH * TILE_SIZE, 520):
 			draw_rect(Rect2(x, 105 + (x % 3) * 22, 72, 18), Color("#eff2d8"))
 			draw_rect(Rect2(x + 16, 88 + (x % 3) * 22, 40, 20), Color("#eff2d8"))
-		for x in range(12, WORLD_WIDTH, 27):
-			var sy := _surface_y(x)
-			var base := Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, sy * TILE_SIZE)
-			draw_rect(Rect2(base.x - 3, base.y - 14, 6, 14), Color("#f0dfc0"))
-			draw_rect(Rect2(base.x - 10, base.y - 21, 20, 9), Color("#d95f68") if x % 2 == 0 else Color("#e0a84f"))
-			draw_rect(Rect2(base.x - 4, base.y - 19, 3, 3), Color("#fff1d2"))
+		for x in range(120, WORLD_WIDTH * TILE_SIZE, 624):
+			var cloud_y := 128 + posmod(int(x / 24), 4) * 24
+			draw_rect(Rect2(x, cloud_y, 120, 12), Color(0.94, 0.96, 0.86, 0.55))
+			draw_rect(Rect2(x + 24, cloud_y - 12, 72, 12), Color(0.98, 0.98, 0.91, 0.68))
 	elif current_biome_id == &"crystal_caverns":
 		for x in range(80, WORLD_WIDTH * TILE_SIZE, 360):
 			draw_circle(Vector2(x, 150 + (x % 4) * 28), 4.0, Color("#8de8f1"))
@@ -738,25 +740,25 @@ func _create_hud() -> void:
 	hotbar_grid.add_theme_constant_override("v_separation", 4)
 	column.add_child(hotbar_grid)
 	var customize_button := Button.new()
-	customize_button.text = "Character • V"
+	customize_button.text = "Customize • V"
 	customize_button.pressed.connect(_toggle_character_customization)
 	column.add_child(customize_button)
 	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
 	for index in range(item_ids.size()):
 		var button := Button.new()
-		button.custom_minimum_size = Vector2(66, 34)
-		button.add_theme_font_size_override("font_size", 11)
+		button.custom_minimum_size = Vector2(54, 30)
+		button.add_theme_font_size_override("font_size", 10)
 		button.pressed.connect(select_item.bind(item_ids[index]))
 		hotbar_grid.add_child(button)
 		hotbar_buttons.append(button)
 	mining_progress = ProgressBar.new()
-	mining_progress.custom_minimum_size = Vector2(230, 10)
+	mining_progress.custom_minimum_size = Vector2(172, 8)
 	mining_progress.show_percentage = false
 	column.add_child(mining_progress)
 	status_label = Label.new()
-	status_label.text = "A/D move  •  Space jump  •  LMB mine  •  RMB build  •  E interact  •  F5 save"
-	status_label.position = Vector2(14, 214)
-	status_label.add_theme_font_size_override("font_size", 10)
+	status_label.text = "A/D move • Space jump • LMB mine • RMB build • E interact • M map • F5 save"
+	status_label.position = Vector2(14, 206)
+	status_label.add_theme_font_size_override("font_size", 9)
 	layer.add_child(status_label)
 	_create_crafting_panel(layer)
 	_create_quiz_panel(layer)
@@ -1012,7 +1014,7 @@ func _refresh_hud() -> void:
 		return
 	var biome: Dictionary = BiomeCatalogScript.get_biome(current_biome_id)
 	hud_label.text = "MUSHMIND  •  %s" % String(biome.name).to_upper()
-	hotbar_label.text = "Selected: %s ×%d   •   C craft   •   V character   •   M map" % [String(selected_item).capitalize(), inventory.get_quantity(selected_item)]
+	hotbar_label.text = "Selected: %s ×%d" % [String(selected_item).capitalize(), inventory.get_quantity(selected_item)]
 	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
 	var item_labels := ["Grass", "Dirt", "Stone", "Crystal", "Brick", "Lamp", "Wood", "Leaves", "Planks"]
 	for index in range(mini(hotbar_buttons.size(), item_ids.size())):
