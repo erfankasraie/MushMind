@@ -42,3 +42,7 @@ CREATE TABLE IF NOT EXISTS player_coin_refills (
 
 CREATE INDEX IF NOT EXISTS idx_game_sessions_player_category_stage
   ON game_sessions(player_id, category_id, stage_number, started_at DESC);
+
+-- Coins are a paid/limited progression currency, not an arbitrary answer reward.
+UPDATE daily_quest_definitions SET reward_coins = 0;
+UPDATE exploration_nodes SET reward_coins = 0;
