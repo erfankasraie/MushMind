@@ -72,7 +72,7 @@ Five separate flat 2D regions are available: Mushroom Meadow, Whispering Woods, 
 
 ## 24px Pixel Art pipeline
 
-The visual pass now includes a hand-authored 216×96 terrain atlas (nine materials × four 24px variants), a six-prop biome atlas, and a 120×288 adventurer sprite sheet with five motion poses and six hairstyle/headwear combinations. Terrain selects grass top edges and exposed dirt edges; biome palettes recolor the terrain and character. Biome props are placed deterministically and the HUD has been tightened. Press **V** to cycle skin, hair, coat and hat palettes; the appearance is saved with the local world. See [Pixel Art Pipeline](../../docs/godot-client/PIXEL_ART_PIPELINE.md). Run the art integration check with:
+The visual pass now includes a hand-authored 216×96 terrain atlas (nine materials × four 24px variants), a six-prop biome atlas, and a 120×288 adventurer sprite sheet with five motion poses and six hairstyle/headwear combinations. Terrain selects exposed grass/dirt edges; biome palettes recolor the terrain and character. Biome props are placed deterministically, ambient motes and crystal glows animate, and distant scenery uses layered camera-relative parallax. A Godot 4.8 GitHub Actions workflow imports the project and runs the sandbox, biome and art integration tests. Press **V** to cycle skin, hair, coat and hat palettes; the appearance is saved with the local world. See [Pixel Art Pipeline](../../docs/godot-client/PIXEL_ART_PIPELINE.md). Run the art integration check with:
 
 ```bash
 godot --headless --path apps/game-godot --script res://tests/test_pixel_art_system.gd
