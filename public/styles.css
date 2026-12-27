@@ -12,7 +12,7 @@
   --color-berry: #e33f43;
   --color-berry-deep: #9e2730;
   --color-ink: #385345;
-  --font-sans: "Vazirmatn", Tahoma, sans-serif;
+  --font-sans: "Vazirmatn Variable", Tahoma, sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
