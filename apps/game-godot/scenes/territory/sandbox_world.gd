@@ -196,17 +196,31 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-10000, -2000, 30000, 5000), Color("#8bcbd0"))
-	draw_circle(Vector2(900, 110), 38.0, Color("#ffe4a0"))
-	for x in range(90, WORLD_WIDTH * TILE_SIZE, 520):
-		draw_rect(Rect2(x, 105 + (x % 3) * 22, 72, 18), Color("#eff2d8"))
-		draw_rect(Rect2(x + 16, 88 + (x % 3) * 22, 40, 20), Color("#eff2d8"))
-	for x in range(12, WORLD_WIDTH, 27):
-		var sy := _surface_y(x)
-		var base := Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, sy * TILE_SIZE)
-		draw_rect(Rect2(base.x - 3, base.y - 14, 6, 14), Color("#f0dfc0"))
-		draw_rect(Rect2(base.x - 10, base.y - 21, 20, 9), Color("#d95f68") if x % 2 == 0 else Color("#e0a84f"))
-		draw_rect(Rect2(base.x - 4, base.y - 19, 3, 3), Color("#fff1d2"))
+	var sky_color := Color("#8bcbd0")
+	match current_biome_id:
+		&"whispering_woods": sky_color = Color("#587f78")
+		&"forgotten_library": sky_color = Color("#b39a79")
+		&"crystal_caverns": sky_color = Color("#263b56")
+		&"sky_islands": sky_color = Color("#91c8e5")
+	draw_rect(Rect2(-10000, -2000, 30000, 5000), sky_color)
+	var sun_color := Color("#ffe4a0") if current_biome_id != &"crystal_caverns" else Color("#70d8e6")
+	draw_circle(Vector2(900, 110), 38.0, sun_color)
+	if current_biome_id == &"mushroom_meadow":
+		for x in range(90, WORLD_WIDTH * TILE_SIZE, 520):
+			draw_rect(Rect2(x, 105 + (x % 3) * 22, 72, 18), Color("#eff2d8"))
+			draw_rect(Rect2(x + 16, 88 + (x % 3) * 22, 40, 20), Color("#eff2d8"))
+		for x in range(12, WORLD_WIDTH, 27):
+			var sy := _surface_y(x)
+			var base := Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, sy * TILE_SIZE)
+			draw_rect(Rect2(base.x - 3, base.y - 14, 6, 14), Color("#f0dfc0"))
+			draw_rect(Rect2(base.x - 10, base.y - 21, 20, 9), Color("#d95f68") if x % 2 == 0 else Color("#e0a84f"))
+			draw_rect(Rect2(base.x - 4, base.y - 19, 3, 3), Color("#fff1d2"))
+	elif current_biome_id == &"crystal_caverns":
+		for x in range(80, WORLD_WIDTH * TILE_SIZE, 360):
+			draw_circle(Vector2(x, 150 + (x % 4) * 28), 4.0, Color("#8de8f1"))
+	elif current_biome_id == &"sky_islands":
+		for x in range(80, WORLD_WIDTH * TILE_SIZE, 430):
+			draw_circle(Vector2(x, 100 + (x % 3) * 35), 26.0, Color(0.93,0.97,1.0,0.62))
 
 
 func _create_terrain() -> void:
