@@ -427,6 +427,52 @@ func _create_hud() -> void:
 	status_label.position = Vector2(14, 116)
 	status_label.add_theme_font_size_override("font_size", 12)
 	layer.add_child(status_label)
+	_create_crafting_panel(layer)
+	_create_quiz_panel(layer)
+
+
+func _create_crafting_panel(layer: CanvasLayer) -> void:
+	crafting_panel = PanelContainer.new()
+	crafting_panel.position = Vector2(14, 170)
+	crafting_panel.add_theme_stylebox_override("panel", _panel_style())
+	crafting_panel.visible = false
+	layer.add_child(crafting_panel)
+	var column := VBoxContainer.new()
+	crafting_panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "WORKBENCH RECIPES"
+	heading.add_theme_font_size_override("font_size", 14)
+	column.add_child(heading)
+	for recipe_id in RECIPES:
+		var recipe: Dictionary = RECIPES[recipe_id]
+		var button := Button.new()
+		button.text = String(recipe.label)
+		button.pressed.connect(craft_item.bind(StringName(recipe_id)))
+		column.add_child(button)
+		craft_buttons[StringName(recipe_id)] = button
+
+
+func _create_quiz_panel(layer: CanvasLayer) -> void:
+	quiz_panel = PanelContainer.new()
+	quiz_panel.position = Vector2(280, 170)
+	quiz_panel.custom_minimum_size = Vector2(320, 190)
+	quiz_panel.add_theme_stylebox_override("panel", _panel_style())
+	quiz_panel.visible = false
+	layer.add_child(quiz_panel)
+	var column := VBoxContainer.new()
+	quiz_panel.add_child(column)
+	quiz_question_label = Label.new()
+	quiz_question_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quiz_question_label.custom_minimum_size = Vector2(290, 55)
+	column.add_child(quiz_question_label)
+	for index in range(3):
+		var answer_button := Button.new()
+		answer_button.name = "Answer%d" % index
+		answer_button.pressed.connect(_answer_chest_question.bind(index))
+		column.add_child(answer_button)
+	quiz_feedback_label = Label.new()
+	quiz_feedback_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(quiz_feedback_label)
 
 
 func _panel_style() -> StyleBoxFlat:
@@ -457,6 +503,133 @@ func select_item(item_id: StringName) -> void:
 	if BLOCKS.has(String(item_id)):
 		selected_item = item_id
 		_refresh_hud()
+
+
+func _toggle_crafting() -> void:
+	if crafting_panel:
+		crafting_panel.visible = not crafting_panel.visible
+		if crafting_panel.visible and quiz_panel:
+			quiz_panel.visible = false
+
+
+func can_craft(recipe_id: StringName) -> bool:
+	if not RECIPES.has(String(recipe_id)):
+		return false
+	var recipe: Dictionary = RECIPES[String(recipe_id)]
+	for ingredient in recipe.cost:
+		if inventory.get_quantity(StringName(ingredient)) < int(recipe.cost[ingredient]):
+			return false
+	return true
+
+
+func craft_item(recipe_id: StringName) -> bool:
+	if not can_craft(recipe_id):
+		_show_notice("Not enough materials")
+		return false
+	var recipe: Dictionary = RECIPES[String(recipe_id)]
+	for ingredient in recipe.cost:
+		if not inventory.consume_item(StringName(ingredient), int(recipe.cost[ingredient])):
+			return false
+	inventory.add_item(StringName(recipe.output), int(recipe.amount))
+	_show_notice("Crafted %s" % String(recipe.label))
+	_refresh_hud()
+	return true
+
+
+func _refresh_craft_buttons() -> void:
+	for recipe_id in craft_buttons:
+		var button: Button = craft_buttons[recipe_id]
+		button.disabled = not can_craft(StringName(recipe_id))
+
+
+func _create_chests() -> void:
+	for data in CHEST_DATA:
+		var chest_id := String(data.id)
+		var chest := Node2D.new()
+		chest.name = "Chest_%s" % chest_id
+		var cell := Vector2i(int(data.x), _surface_y(int(data.x)) - 1)
+		chest.position = terrain.to_global(terrain.map_to_local(cell))
+		var body := Polygon2D.new()
+		body.polygon = PackedVector2Array([
+			Vector2(-12, -7), Vector2(12, -7), Vector2(12, 8), Vector2(-12, 8)
+		])
+		body.color = Color("#a66a3f")
+		chest.add_child(body)
+		var lid := Polygon2D.new()
+		lid.polygon = PackedVector2Array([
+			Vector2(-13, -11), Vector2(13, -11), Vector2(11, -5), Vector2(-11, -5)
+		])
+		lid.color = Color("#d69a55")
+		chest.add_child(lid)
+		var lock := Polygon2D.new()
+		lock.polygon = PackedVector2Array([
+			Vector2(-2, -5), Vector2(2, -5), Vector2(2, 1), Vector2(-2, 1)
+		])
+		lock.color = Color("#f5d77b")
+		chest.add_child(lock)
+		add_child(chest)
+		chest_nodes[chest_id] = chest
+		_update_chest_visual(chest_id)
+
+
+func _update_chest_visual(chest_id: String) -> void:
+	if not chest_nodes.has(chest_id):
+		return
+	var chest: Node2D = chest_nodes[chest_id]
+	chest.modulate = Color(0.55, 0.75, 0.58, 0.72) if opened_chests.has(chest_id) else Color.WHITE
+
+
+func _nearest_chest_id() -> String:
+	var nearest := ""
+	var best_distance := TILE_SIZE * 2.4
+	for data in CHEST_DATA:
+		var chest_id := String(data.id)
+		if opened_chests.has(chest_id) or not chest_nodes.has(chest_id):
+			continue
+		var chest: Node2D = chest_nodes[chest_id]
+		var distance := player.global_position.distance_to(chest.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			nearest = chest_id
+	return nearest
+
+
+func _interact_with_nearest_chest() -> void:
+	var chest_id := _nearest_chest_id()
+	if chest_id.is_empty():
+		_show_notice("No locked chest nearby")
+		return
+	active_chest_id = chest_id
+	var data: Dictionary = _chest_data(chest_id)
+	quiz_question_label.text = "TIER %d KNOWLEDGE CHEST\\n%s" % [int(data.tier), String(data.question)]
+	var buttons := quiz_panel.find_children("Answer*", "Button", true, false)
+	for index in range(buttons.size()):
+		buttons[index].text = String(data.options[index])
+	quiz_feedback_label.text = "Choose the correct answer to unlock the chest."
+	quiz_panel.visible = true
+	crafting_panel.visible = false
+
+
+func _chest_data(chest_id: String) -> Dictionary:
+	for data in CHEST_DATA:
+		if String(data.id) == chest_id:
+			return data
+	return {}
+
+
+func _answer_chest_question(answer_index: int) -> void:
+	if active_chest_id.is_empty():
+		return
+	var data := _chest_data(active_chest_id)
+	if answer_index != int(data.answer):
+		quiz_feedback_label.text = "Not quite. Think it through and try again."
+		return
+	opened_chests[active_chest_id] = true
+	inventory.add_item(StringName(data.reward), int(data.amount))
+	_update_chest_visual(active_chest_id)
+	quiz_panel.visible = false
+	_show_notice("Tier %d chest unlocked: +%d %s" % [int(data.tier), int(data.amount), String(data.reward)])
+	active_chest_id = ""
 
 
 func _show_notice(message: String) -> void:
