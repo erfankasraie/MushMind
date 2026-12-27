@@ -4,7 +4,7 @@ extends RefCounted
 
 const TILE := 24
 
-static func create_atlas(palette_hex: Array, biome_id: StringName) -> Image:
+static func create_atlas(palette_hex: Array) -> Image:
 	var image := Image.create(TILE * 9, TILE, false, Image.FORMAT_RGBA8)
 	image.fill(Color.TRANSPARENT)
 	var palette: Array[Color] = []
@@ -12,11 +12,11 @@ static func create_atlas(palette_hex: Array, biome_id: StringName) -> Image:
 		palette.append(Color(String(value)))
 	for material_id in range(1, 10):
 		var origin := Vector2i((material_id - 1) * TILE, 0)
-		_draw_material(image, origin, material_id, palette, biome_id)
+		_draw_material(image, origin, material_id, palette)
 	return image
 
 
-static func _draw_material(image: Image, origin: Vector2i, material_id: int, palette: Array[Color], biome_id: StringName) -> void:
+static func _draw_material(image: Image, origin: Vector2i, material_id: int, palette: Array[Color]) -> void:
 	var base: Color = palette[material_id - 1]
 	var shadow := base.darkened(0.28)
 	var mid := base.darkened(0.10)
