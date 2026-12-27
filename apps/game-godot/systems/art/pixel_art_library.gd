@@ -81,7 +81,7 @@ static func _draw_material(image: Image, origin: Vector2i, material_id: int, pal
 		_paint_rect(image, origin, Vector2i(13, 8), Vector2i(2, 12), mid)
 		_paint_rect(image, origin, Vector2i(18, 4), Vector2i(1, 7), light)
 	elif material_id == 8:
-		image.fill(Color.TRANSPARENT)
+		image.fill_rect(Rect2i(origin, Vector2i(24, 24)), Color.TRANSPARENT)
 		for i in range(24):
 			var x := (i * 7 + 2) % 21 + 1
 			var y := (i * 11 + 3) % 20 + 2
