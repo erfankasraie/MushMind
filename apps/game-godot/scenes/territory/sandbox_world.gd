@@ -843,7 +843,6 @@ func load_world() -> bool:
 		var parts := String(key).split(",")
 		if parts.size() == 2:
 			_set_block(Vector2i(int(parts[0]), int(parts[1])), int(edits[key]))
-	_refresh_active_chunks(true)
 	inventory = InventoryScript.new()
 	inventory.changed.connect(_refresh_hud)
 	var saved_inventory: Dictionary = parsed.get("inventory", {})
@@ -856,6 +855,7 @@ func load_world() -> bool:
 		_update_chest_visual(String(chest_id))
 	if player:
 		player.global_position = Vector2(float(parsed.get("player_x", player.global_position.x)), float(parsed.get("player_y", player.global_position.y)))
+	_refresh_active_chunks(true)
 	_refresh_hud()
 	return true
 
