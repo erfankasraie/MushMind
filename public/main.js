@@ -475,7 +475,7 @@ async function startGame(slug) {
       it: "فناوری اطلاعات",
       computer: "کامپیوتر",
     };
-    document.getElementById("game-title").textContent = categoryTitles[slug] || "آزمون MushMind";
+    document.getElementById("game-title").textContent = session.forest_title_fa || categoryTitles[slug] || "آزمون MushMind";
     document.getElementById("game-progress").textContent = `مرحله ${game.stageNumber.toLocaleString("fa-IR")} · ❤️ ۳ جان · ورود ۵۰ سکه`;
     await loadQuestion(started.question ? started : null);
   } catch (error) {
@@ -556,8 +556,16 @@ async function submitPuzzleAnswer() {
         ? `عالی بود! ترتیب را درست پیدا کردی و ${result.xp_awarded} XP گرفتی. ${result.explanation || ""}`
         : `ترتیب درست: ${solution || "—"}. ${result.explanation || ""}`);
     game.count += 1;
-    document.getElementById("game-next").textContent = "چالش بعدی";
-    document.getElementById("game-next").hidden = false;
+    game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
+    game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
+    document.getElementById("game-progress").textContent = `درست ${game.correctAnswers}/۵ · ❤️ ${game.livesRemaining}`;
+    const next = document.getElementById("game-next");
+    if (result.failed) {
+      next.textContent = "تلاش دوباره برای همین مرحله";
+      game.retry = () => startGame(game.categorySlug);
+      setGameMessage("سه جانت تمام شد؛ برای تلاش دوباره ۵۰ سکه لازم است.");
+    } else next.textContent = "چالش بعدی";
+    next.hidden = false;
     void refreshPlayer({ retries: 0 });
   } catch (error) {
     game.answered = false;
@@ -636,15 +644,21 @@ async function submitTimeout() {
   stopQuestionTimer();
   document.querySelectorAll(".game-option, .puzzle-controls button, .puzzle-submit").forEach((button) => { button.disabled = true; });
   try {
-    await api(`/api/sessions/${game.sessionId}/answers`, {
+    const result = await api(`/api/sessions/${game.sessionId}/answers`, {
       method: "POST",
       body: JSON.stringify({ question_id: game.question.id, timed_out: true }),
     });
     game.count += 1;
     telegramHaptic("light");
     setGameMessage("زمان پاسخ‌گویی تمام شد؛ بریم سراغ پرسش بعدی.");
+    game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
+    game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
     const next = document.getElementById("game-next");
-    next.textContent = "پرسش بعدی";
+    if (result.failed) {
+      next.textContent = "تلاش دوباره برای همین مرحله";
+      game.retry = () => startGame(game.categorySlug);
+      setGameMessage("سه جانت تمام شد؛ برای تلاش دوباره ۵۰ سکه لازم است.");
+    } else next.textContent = "پرسش بعدی";
     next.hidden = false;
     void refreshPlayer({ retries: 0 });
   } catch (error) {
