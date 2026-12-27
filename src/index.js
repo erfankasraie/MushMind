@@ -223,7 +223,7 @@ async function handleApi(request, env, url) {
   }
 
   const exploreMatch = request.method === "POST"
-    ? url.pathname.match(/^\\/api\\/explore\\/([a-z0-9-]+)$/i)
+    ? url.pathname.match(new RegExp("^/api/explore/([a-z0-9-]+)$", "i"))
     : null;
   if (exploreMatch) {
     const nodeId = exploreMatch[1];
