@@ -29,6 +29,36 @@ async function hmac(keyBytes, message) {
   return new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(message)));
 }
 
+
+async function verifyTelegramWidgetAuth(data, botToken) {
+  if (!data || !botToken || typeof data !== "object" || Array.isArray(data)) return null;
+  const hash = typeof data.hash === "string" ? data.hash.toLowerCase() : "";
+  const authDate = Number(data.auth_date), userId = Number(data.id);
+  if (!/^[a-f0-9]{64}$/.test(hash) || !Number.isSafeInteger(userId) || userId <= 0 || !Number.isInteger(authDate)) return null;
+  const now = Math.floor(Date.now() / 1000);
+  if (authDate > now + 60 || now - authDate > DAY_SECONDS) return null;
+  const entries = Object.entries(data).filter(([key]) => key !== "hash").sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  const checkString = entries.map(([key, value]) => `${key}=${value}`).join("\\n");
+  const secretKey = await crypto.subtle.digest("SHA-256", encoder.encode(botToken));
+  if (!constantTimeEqual(hex(await hmac(new Uint8Array(secretKey), checkString)), hash)) return null;
+  return {
+    id: userId,
+    first_name: typeof data.first_name === "string" ? data.first_name.slice(0, 256) : "",
+    last_name: typeof data.last_name === "string" ? data.last_name.slice(0, 256) : null,
+    username: typeof data.username === "string" ? data.username.slice(0, 64) : null,
+    language_code: typeof data.language_code === "string" ? data.language_code.slice(0, 16) : null,
+    auth_date: authDate, hash
+  };
+}
+function decodeWidgetToken(token) {
+  try {
+    if (!token || token.length > 12000 || !/^[A-Za-z0-9_-]+$/.test(token)) return null;
+    const base64 = token.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, "="));
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(binary, c => c.charCodeAt(0))));
+  } catch { return null; }
+}
+
 async function verifyTelegramInitData(initData, botToken) {
   if (!initData || !botToken || initData.length > 16_384) return null;
   const params = new URLSearchParams(initData);
@@ -57,9 +87,13 @@ async function verifyTelegramInitData(initData, botToken) {
 
 async function requirePlayer(request, env) {
   const authorization = request.headers.get("authorization") || "";
-  const match = authorization.match(/^tma\s+(.+)$/i);
-  if (!match) return null;
-  const user = await verifyTelegramInitData(match[1], env.BOT_TOKEN);
+  const miniAppMatch = authorization.match(/^tma\s+(.+)$/i);
+  const widgetMatch = authorization.match(/^tg-widget\s+([A-Za-z0-9_-]+)$/i);
+  const user = miniAppMatch
+    ? await verifyTelegramInitData(miniAppMatch[1], env.BOT_TOKEN)
+    : widgetMatch
+      ? await verifyTelegramWidgetAuth(decodeWidgetToken(widgetMatch[1]), env.BOT_TOKEN)
+      : null;
   if (!user) return null;
 
   const telegramId = String(user.id);
@@ -228,6 +262,33 @@ async function assignFirstSessionQuestion(env, player, session) {
 }
 
 async function handleApi(request, env, url) {
+  if (request.method === "GET" && url.pathname === "/api/auth/config") {
+    return json({ telegram_widget_enabled: Boolean(env.BOT_USERNAME), bot_username: env.BOT_USERNAME || null });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/auth/telegram-widget") {
+    if (!env.BOT_USERNAME) return json({ error: "telegram_widget_unavailable" }, 503);
+    const supplied = await request.json().catch(() => null);
+    const user = await verifyTelegramWidgetAuth(supplied, env.BOT_TOKEN);
+    if (!user) return json({ error: "telegram_widget_auth_invalid" }, 401);
+    const telegramId = String(user.id);
+    const columns = "id, telegram_id, username, first_name, last_name, points, coins, xp, created_at";
+    await env.DB.prepare(`
+      INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(telegram_id) DO UPDATE SET
+        username = excluded.username, first_name = excluded.first_name,
+        last_name = excluded.last_name, language_code = excluded.language_code,
+        updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+    `).bind(`tg_${telegramId}`, telegramId, user.username, user.first_name, user.last_name, user.language_code).run();
+    const bytes = new TextEncoder().encode(JSON.stringify(supplied));
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    const authToken = btoa(binary).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+    const player = await env.DB.prepare(`SELECT ${columns} FROM players WHERE telegram_id = ?`).bind(telegramId).first();
+    return json({ auth_token: authToken, player });
+  }
+
   if (request.method === "GET" && url.pathname === "/api/health") {
     try {
       await env.DB.prepare("SELECT 1").first();
