@@ -27,19 +27,19 @@ The atlas is generated from each biome's existing nine-color palette. The same m
 
 ## Character appearance
 
-The player is drawn as separate visual layers: backpack, face/skin, hair, headwear, coat, arms and boots. The first customization panel exposes four persistent palette choices:
+The player is drawn as separate visual layers: backpack, face/skin, hair, headwear, coat, arms and boots. The first customization panel exposes four persistent palette choices and two shape choices:
 
 - Skin tone: 4 options.
 - Hair color: 5 options.
 - Coat color: 5 options.
-- Mushroom cap/headwear color: 4 options.
+- Mushroom cap/headwear color: 4 options.\n- Hair shape: 3 options.\n- Headwear shape: 2 options.
 
 The character controller drives idle, run, jump and fall visual states. Running uses a two-frame pixel-step animation. The appearance dictionary is stored in the existing local world save; older saves without this field retain the default appearance.
 
 ## In-game controls
 
 - Press **V** or click **CHARACTER • V** in the HUD to open customization.
-- Select **Skin**, **Hair**, **Coat** or **Hat** to cycle its palette.
+- Select **Skin**, **Hair**, **Hair style**, **Coat**, **Hat** or **Hat style** to cycle its appearance.
 - Changes are saved locally immediately.
 
 ## Extending the art pipeline
