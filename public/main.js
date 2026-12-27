@@ -371,10 +371,15 @@ async function startGame(slug) {
     if (!tg?.initData) throw new Error("برای شروع بازی، ابتدا از طریق بات تلگرام وارد MushMind شو.");
     game.pendingSessionId ||= crypto.randomUUID();
     document.getElementById("game-progress").textContent = "ساخت جلسه بازی";
-    const { session } = await api("/api/sessions", {
+    const started = await api("/api/sessions", {
       method: "POST",
-      body: JSON.stringify({ category_slug: slug, session_id: game.pendingSessionId }),
+      body: JSON.stringify({
+        category_slug: slug,
+        session_id: game.pendingSessionId,
+        include_first_question: true,
+      }),
     });
+    const { session } = started;
     if (!session?.id) throw new Error("سرور جلسه بازی را ایجاد نکرد. دوباره تلاش کن.");
     game.sessionId = session.id;
     game.pendingSessionId = null;
@@ -387,7 +392,7 @@ async function startGame(slug) {
       computer: "کامپیوتر",
     };
     document.getElementById("game-title").textContent = categoryTitles[slug] || "آزمون MushMind";
-    await loadQuestion();
+    await loadQuestion(started.question ? started : null);
   } catch (error) {
     game.loading = false;
     console.error("[MushMind] startGame failed:", error);
@@ -475,7 +480,7 @@ async function submitPuzzleAnswer() {
   }
 }
 
-async function loadQuestion() {
+async function loadQuestion(preloadedResult = null) {
   game.answered = false;
   game.loading = true;
   stopQuestionTimer();
@@ -487,7 +492,7 @@ async function loadQuestion() {
   const optionsEl = document.getElementById("game-options");
   optionsEl.replaceChildren();
   try {
-    const result = await api(`/api/sessions/${game.sessionId}/questions`);
+    const result = preloadedResult || await api(`/api/sessions/${game.sessionId}/questions`);
     if (result.finished || !result.question) {
       game.loading = false;
       return finishGame();
