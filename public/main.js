@@ -532,7 +532,8 @@ async function renderForestPath(payload) {
         spread.append(leftPage, rightPage);
         const turnLayer = document.createElement("div"); turnLayer.className = "magic-book-turn"; turnLayer.setAttribute("aria-hidden", "true");
         const coverHitbox = document.createElement("button"); coverHitbox.type = "button"; coverHitbox.className = "magic-book-cover-hitbox"; coverHitbox.setAttribute("aria-label", "برای بازکردن کتاب جادویی لمس کن");
-        stage.append(art, spread, turnLayer, coverHitbox);
+        const coverHint = document.createElement("p"); coverHint.className = "magic-book-hint"; coverHint.textContent = "برای گشودن، روی جلد کتاب بزن";
+        stage.append(art, spread, turnLayer, coverHitbox, coverHint);
         const openSprite = "/book-assets/Open_book.png";
         const closeSprite = "/book-assets/Close_book.png";
         const leftTurnSprite = "/book-assets/Animation_packed_version/Turning_pages_left.png";
@@ -653,7 +654,7 @@ async function renderForestPath(payload) {
           if (target < 0 || target >= pages.length) return;
           turnInProgress = true; previous.disabled = true; next.disabled = true;
           spread.classList.add("is-turning");
-          const src = direction === "next" ? leftTurnSprite : rightTurnSprite;
+          const src = direction === "next" ? rightTurnSprite : leftTurnSprite;
           await preloadSprite(src);
           await preloadSprite(src);\n          await playSprite(turnLayer, src, 4, 4, 15, 60);
           currentPage = target;
