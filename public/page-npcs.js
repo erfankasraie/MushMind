@@ -36,6 +36,7 @@ function mount(host) {
   const points = [];
   const bounds = () => host.getBoundingClientRect();
   const setState = (next, dir = direction) => {
+    if (state === next && direction === dir) return;
     state = next; direction = dir;
     button.dataset.state = next;
     button.style.backgroundImage = `url("${sheet(next)}")`;
@@ -107,10 +108,7 @@ function mount(host) {
   button.style.left=x+"px"; button.style.top=y+"px";
   setTimeout(()=>speak(random(config.lines),2400),900+Math.random()*900);
   frame=requestAnimationFrame(move);
-  const observer=new MutationObserver(()=>{
-    if(!host.isConnected){disposed=true;cancelAnimationFrame(frame);clearTimeout(bubbleTimer);clearTimeout(hurtTimer);observer.disconnect();window.removeEventListener("resize",resize);window.removeEventListener("scroll",resize);}
-  });
-  observer.observe(document.documentElement,{childList:true,subtree:true});
+  // Hosts are static HTML owned by their page; no document-wide observer is needed.
 }
 
 function boot(){
