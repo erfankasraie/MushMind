@@ -148,7 +148,7 @@ func _make_definition(
 	drop_id: StringName,
 	atlas_coords: Vector2i
 ) -> Resource:
-	var definition: Resource = BlockDefinitionScript.new()
+	var definition = BlockDefinitionScript.new()
 	definition.id = block_id
 	definition.display_name = title
 	definition.hardness_seconds = hardness
@@ -244,7 +244,7 @@ func _set_block(cell: Vector2i, block_id: StringName) -> bool:
 	if not _is_cell_in_bounds(cell) or not definitions.has(block_id):
 		return false
 
-	var definition: Resource = definitions[block_id]
+	var definition = definitions[block_id]
 	cell_blocks[cell] = block_id
 	terrain_layer.set_cell(cell, ATLAS_SOURCE_ID, definition.atlas_coords)
 	return true
@@ -255,7 +255,7 @@ func _try_mine() -> void:
 		return
 
 	var block_id: StringName = cell_blocks[target_cell]
-	var definition: Resource = definitions.get(block_id)
+	var definition = definitions.get(block_id)
 	if definition == null:
 		return
 
