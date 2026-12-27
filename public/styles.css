@@ -1450,6 +1450,34 @@ body { min-height: 100dvh; background: #102e27; }
 .magic-book-stage.is-opening .magic-book-art,
 .magic-book-stage.is-open .magic-book-art,
 .magic-book-stage.is-closing .magic-book-art { transform: none; }
+.magic-book-cover-hitbox {
+  position: absolute;
+  z-index: 5;
+  left: 43%;
+  top: 21%;
+  width: 39%;
+  height: 62%;
+  padding: 0;
+  border: 0;
+  border-radius: 12% 8% 8% 12%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.magic-book-cover-hitbox:focus-visible {
+  outline: 2px solid #f1d78f;
+  outline-offset: -5px;
+}
+.magic-book-cover-hitbox[hidden] { display: none !important; }
+.magic-book-stage.is-single-page .magic-book-art,
+.magic-book-stage.is-single-page .magic-book-spread,
+.magic-book-stage.is-single-page .magic-book-turn {
+  transform: scale(1.7);
+  transform-origin: 72% 54%;
+}
+.magic-book-stage.is-single-page .magic-book-spread { grid-template-columns: 1fr 1fr; }
+.magic-book-stage.is-single-page .magic-book-leaf-left { visibility: hidden; }
 .magic-book-spread {
   position: absolute;
   z-index: 2;
