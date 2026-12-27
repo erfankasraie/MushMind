@@ -57,6 +57,8 @@ func _process(delta: float) -> void:
 	elapsed_angle += step_angle
 	marker_instance.position = current_normal * SPHERE_RADIUS * 1.018
 	trail_points.append(current_normal * SPHERE_RADIUS * 1.012)
+	if trail_points.size() > 2400:
+		trail_points.remove_at(0)
 	_rebuild_trail()
 	_update_hud()
 
