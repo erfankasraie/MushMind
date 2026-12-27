@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker, { verifyTelegramInitData } from "../src/index.js";
+import worker, {
+  verifyTelegramInitData, BROWSER_SESSION_COOKIE, BROWSER_SESSION_TTL_SECONDS,
+  browserSessionCookie, hashBrowserSessionToken
+} from "../src/index.js";
 
 const encoder = new TextEncoder();
 const botToken = "123456789:TEST_TOKEN_FOR_UNIT_TESTS";
@@ -86,4 +89,101 @@ test("Telegram webhook rejects a missing secret header", async () => {
     { DB: {}, TELEGRAM_WEBHOOK_SECRET: "a-secure-test-secret" }
   );
   assert.equal(response.status, 401);
+});
+
+
+test("browser sessions use a 30-day secure HttpOnly host-only cookie", () => {
+  assert.equal(BROWSER_SESSION_TTL_SECONDS, 30 * 24 * 60 * 60);
+  const cookie = browserSessionCookie("opaque-token");
+  assert.match(cookie, /^__Host-mushmind_session=opaque-token;/);
+  assert.match(cookie, /Max-Age=2592000/);
+  assert.match(cookie, /Path=\//);
+  assert.match(cookie, /Secure/);
+  assert.match(cookie, /HttpOnly/);
+  assert.match(cookie, /SameSite=Lax/);
+  assert.equal(cookie.includes("Domain="), false);
+});
+
+test("browser session tokens are stored as one-way SHA-256 hashes", async () => {
+  const first = await hashBrowserSessionToken("opaque-session-token");
+  const second = await hashBrowserSessionToken("another-session-token");
+  assert.match(first, /^[a-f0-9]{64}$/);
+  assert.notEqual(first, "opaque-session-token");
+  assert.notEqual(first, second);
+});
+
+test("browser session endpoint restores the player from the HttpOnly cookie", async () => {
+  const token = "browser-session-test-token";
+  const tokenHash = await hashBrowserSessionToken(token);
+  const player = { id: "tg_987654321", telegram_id: "987654321", first_name: "Test", points: 0, coins: 250, xp: 0 };
+  const env = {
+    DB: {
+      prepare(sql) {
+        assert.match(sql, /FROM browser_sessions s/);
+        return { bind(hash, now) {
+          assert.equal(hash, tokenHash);
+          assert.ok(Number.isInteger(now));
+          return { first: async () => player };
+        } };
+      }
+    }
+  };
+  const response = await worker.fetch(new Request("https://mush.chetap.ir/api/auth/session", {
+    headers: { cookie: `${BROWSER_SESSION_COOKIE}=${token}` }
+  }), env);
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.authenticated, true);
+  assert.equal(payload.player.id, player.id);
+});
+
+test("browser session endpoint rejects expired or unknown cookies", async () => {
+  const env = {
+    DB: {
+      prepare() {
+        return { bind() { return { first: async () => null }; } };
+      }
+    }
+  };
+  const response = await worker.fetch(new Request("https://mush.chetap.ir/api/auth/session", {
+    headers: { cookie: `${BROWSER_SESSION_COOKIE}=unknown-token` }
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { authenticated: false, player: null });
+});
+
+test("browser logout revokes the stored session and clears its cookie", async () => {
+  const token = "browser-session-to-revoke";
+  const tokenHash = await hashBrowserSessionToken(token);
+  let deletedHash = null;
+  const env = {
+    DB: {
+      prepare(sql) {
+        assert.match(sql, /DELETE FROM browser_sessions/);
+        return { bind(hash) {
+          deletedHash = hash;
+          return { run: async () => ({ success: true }) };
+        } };
+      }
+    }
+  };
+  const response = await worker.fetch(new Request("https://mush.chetap.ir/api/auth/logout", {
+    method: "POST",
+    headers: {
+      origin: "https://mush.chetap.ir",
+      cookie: `${BROWSER_SESSION_COOKIE}=${token}`
+    }
+  }), env);
+  assert.equal(response.status, 200);
+  assert.equal(deletedHash, tokenHash);
+  assert.match(response.headers.get("set-cookie"), /Max-Age=0/);
+  assert.match(response.headers.get("set-cookie"), /HttpOnly/);
+});
+
+test("browser logout rejects cross-origin requests", async () => {
+  const response = await worker.fetch(new Request("https://mush.chetap.ir/api/auth/logout", {
+    method: "POST",
+    headers: { origin: "https://attacker.example" }
+  }), { DB: {} });
+  assert.equal(response.status, 403);
 });
