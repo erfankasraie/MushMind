@@ -8,7 +8,7 @@ const tg = window.Telegram?.WebApp;
 let browserSessionAuthenticated = false;
 let widgetConfig = null;
 let telegramLoginScriptPromise = null;
-const game = { sessionId: null, pendingSessionId: null, categorySlug: null, stageNumber: 1, livesRemaining: 3, correctAnswers: 0, question: null, answered: false, finished: false, count: 0, questionLimit: 8, deadlineAt: 0, timerId: null, loading: false, orderedItems: [], retry: null };
+const game = { sessionId: null, pendingSessionId: null, categorySlug: null, stageNumber: 1, stageDetails: null, livesRemaining: 3, correctAnswers: 0, question: null, answered: false, finished: false, count: 0, questionLimit: 8, deadlineAt: 0, timerId: null, loading: false, orderedItems: [], retry: null };
 let playerSnapshot = null;
 let worldSnapshot = null;
 
@@ -449,6 +449,7 @@ async function startGame(slug) {
   game.sessionId = null;
   game.categorySlug = slug;
   game.stageNumber = 1;
+  game.stageDetails = null;
   game.livesRemaining = 3;
   game.correctAnswers = 0;
   game.retry = null;
@@ -478,6 +479,7 @@ async function startGame(slug) {
     game.count = 0;
     game.questionLimit = session.question_limit;
     game.stageNumber = Number(session.stage_number || 1);
+    game.stageDetails = session.stage_details || null;
     game.livesRemaining = Number(session.lives_remaining ?? 3);
     game.correctAnswers = Number(session.correct_answers || 0);
     renderPathTrack();
@@ -488,7 +490,7 @@ async function startGame(slug) {
       computer: "کامپیوتر",
     };
     document.getElementById("game-title").textContent = session.forest_title_fa || categoryTitles[slug] || "آزمون MushMind";
-    document.getElementById("game-progress").textContent = `مرحله ${game.stageNumber.toLocaleString("fa-IR")} · ❤️ ۳ جان · ورود ۵۰ سکه`;
+    document.getElementById("game-progress").textContent = `مرحله ${game.stageNumber.toLocaleString("fa-IR")}${game.stageDetails?.is_boss ? ` · 👹 باس: ${game.stageDetails.boss.name}` : ""} · ❤️ ۳ جان · ورود ۵۰ سکه`;
     await loadQuestion(started.question ? started : null);
   } catch (error) {
     game.loading = false;
@@ -726,7 +728,8 @@ async function submitAnswer(selected, selectedButton) {
 async function finishGame(failed = false) {
   game.finished = true;
   try {
-    const { session, failed: serverFailed, coins_awarded: coinsAwarded } = await api(`/api/sessions/${game.sessionId}/complete`, { method: "POST" });
+    const { session, failed: serverFailed, coins_awarded: coinsAwarded, stage_details: stageDetails } = await api(`/api/sessions/${game.sessionId}/complete`, { method: "POST" });
+    game.stageDetails = stageDetails || game.stageDetails;
     const lost = failed || serverFailed || session?.status === "abandoned";
     stopQuestionTimer();
     document.getElementById("game-timer").textContent = lost ? "پایان تلاش" : "مرحله کامل شد";
@@ -737,7 +740,9 @@ async function finishGame(failed = false) {
     document.getElementById("game-options").replaceChildren();
     setGameMessage(lost
       ? "مرحله‌های قبلی جنگل حفظ شده‌اند. برای شروع دوباره همین مرحله ۵۰ سکه لازم است."
-      : `آفرین! پنج پاسخ درست دادی و مسیرت یک مرحله جلو رفت؛ ${Number(coinsAwarded || 0).toLocaleString("fa-IR")} سکه جایزه گرفتی.`);
+      : game.stageDetails?.is_boss
+        ? `👑 ${game.stageDetails.boss.name} را شکست دادی! ${Number(coinsAwarded || 0).toLocaleString("fa-IR")} سکه جایزه گرفتی.`
+        : `آفرین! پنج پاسخ درست دادی و مسیرت یک مرحله جلو رفت؛ ${Number(coinsAwarded || 0).toLocaleString("fa-IR")} سکه جایزه گرفتی.`);
     const next = document.getElementById("game-next");
     next.textContent = lost ? "تلاش دوباره برای همین مرحله" : "بستن";
     if (lost) game.retry = () => startGame(game.categorySlug);
