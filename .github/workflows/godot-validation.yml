@@ -1,0 +1,47 @@
+name: Godot 4.8 validation
+
+on:
+  pull_request:
+    paths:
+      - "apps/game-godot/**"
+      - ".github/workflows/godot-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  godot:
+    name: Import, parse and integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download Godot 4.8 Standard
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip \
+            --output /tmp/godot.zip
+          mkdir -p /tmp/godot
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.8-stable_linux.x86_64
+          echo "/tmp/godot" >> "$GITHUB_PATH"
+
+      - name: Verify engine version
+        run: Godot_v4.8-stable_linux.x86_64 --version
+
+      - name: Import project resources and parse scripts
+        run: Godot_v4.8-stable_linux.x86_64 --headless --editor --path apps/game-godot --quit
+
+      - name: Run 2D sandbox end-to-end integration
+        run: Godot_v4.8-stable_linux.x86_64 --headless --path apps/game-godot --script res://tests/test_2d_sandbox_integration.gd
+
+      - name: Run biome exploration integration
+        run: Godot_v4.8-stable_linux.x86_64 --headless --path apps/game-godot --script res://tests/test_biome_exploration.gd
+
+      - name: Run pixel-art and ambience integration
+        run: Godot_v4.8-stable_linux.x86_64 --headless --path apps/game-godot --script res://tests/test_pixel_art_system.gd
