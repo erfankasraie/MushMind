@@ -9,6 +9,7 @@ extends CharacterBody2D
 @export var gravity: float = 980.0
 
 @onready var visual: Node2D = $Visual
+var _w_was_pressed: bool = false
 
 
 func _physics_process(delta: float) -> void:
@@ -31,12 +32,14 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, friction * delta)
 
+	var w_pressed := Input.is_physical_key_pressed(KEY_W)
 	var jump_pressed := (
 		Input.is_action_just_pressed("ui_accept")
-		or Input.is_physical_key_just_pressed(KEY_SPACE)
-		or Input.is_physical_key_just_pressed(KEY_W)
-		or Input.is_physical_key_just_pressed(KEY_UP)
+		or Input.is_action_just_pressed("ui_up")
+		or (w_pressed and not _w_was_pressed)
 	)
+	_w_was_pressed = w_pressed
+
 	if jump_pressed and is_on_floor():
 		velocity.y = jump_velocity
 
