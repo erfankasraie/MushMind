@@ -4,6 +4,9 @@ extends Node2D
 
 const InventoryScript = preload("res://systems/inventory/local_inventory.gd")
 const PlayerScene = preload("res://scenes/player/player.tscn")
+const BiomeCatalog = preload("res://systems/world/biome_catalog.gd")
+const ExplorationStateScript = preload("res://systems/world/exploration_state.gd")
+const WorldMapCanvasScript = preload("res://scenes/territory/world_map_canvas.gd")
 
 const TILE_SIZE := 24
 const CHUNK_SIZE := 64
@@ -56,6 +59,14 @@ const CHEST_DATA := [
 
 var save_path := SAVE_PATH
 var world_seed := 41721
+var current_biome_id: StringName = &"mushroom_meadow"
+var exploration_state
+var biome_world_edits: Dictionary = {}
+var biome_player_positions: Dictionary = {}
+var map_panel: PanelContainer
+var map_canvas
+var map_status_label: Label
+var discovery_nodes: Dictionary = {}
 var terrain: TileMapLayer
 var player: CharacterBody2D
 var inventory: LocalInventory
@@ -94,6 +105,8 @@ func _notification(what: int) -> void:
 
 
 func _ready() -> void:
+	exploration_state = ExplorationStateScript.new()
+	current_biome_id = exploration_state.current_biome_id
 	inventory = InventoryScript.new()
 	inventory.changed.connect(_refresh_hud)
 	inventory.add_item(&"grass", 12)
@@ -109,6 +122,7 @@ func _ready() -> void:
 	player.global_position = Vector2(8 * TILE_SIZE, _surface_y(8) * TILE_SIZE - 16)
 	_refresh_active_chunks(true)
 	_create_chests()
+	_create_discovery_markers()
 	_load_world()
 	_create_target_preview()
 	_create_hud()
@@ -127,6 +141,7 @@ func _process(delta: float) -> void:
 	var player_chunk := _chunk_for_cell(player_cell)
 	if player_chunk != last_player_chunk:
 		_refresh_active_chunks()
+	_check_exploration_discoveries()
 	var mouse_local := terrain.to_local(get_global_mouse_position())
 	target_cell = terrain.local_to_map(mouse_local)
 	target_valid = _in_bounds(target_cell) and _in_reach(target_cell)
@@ -153,7 +168,7 @@ func _process(delta: float) -> void:
 	if save_notice_time > 0.0:
 		save_notice_time -= delta
 		if save_notice_time <= 0.0 and status_label:
-			status_label.text = "A/D move • Space jump • LMB mine • RMB build • 1–9 hotbar • C craft • E chest • F5 save"
+			status_label.text = "A/D move • Space jump • LMB mine • RMB build • 1–9 hotbar • C craft • E chest • M map • F5 save"
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -174,6 +189,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_8: select_item(&"leaves")
 			KEY_9: select_item(&"wood_plank")
 			KEY_C: _toggle_crafting()
+			KEY_M: _toggle_world_map()
 			KEY_E: _interact_with_nearest_chest()
 			KEY_F5: save_world()
 			KEY_F9: load_world()
@@ -226,18 +242,17 @@ func _make_tile_set() -> TileSet:
 func _make_atlas() -> Image:
 	var image := Image.create(TILE_SIZE * 9, TILE_SIZE, false, Image.FORMAT_RGBA8)
 	image.fill(Color.TRANSPARENT)
-	var atlas_colors := [
-		Color("#75ad62"), Color("#a87955"), Color("#78828b"),
-		Color("#64d2df"), Color("#9aa2a8"), Color("#b5f7f1"),
-		Color("#95613d"), Color("#5d9c58"), Color("#c08a57")
-	]
+	var biome := BiomeCatalog.get_biome(current_biome_id)
+	var atlas_colors: Array = []
+	for hex_color in biome.palette:
+		atlas_colors.append(Color(String(hex_color)))
 	for x in range(9):
 		var base: Color = atlas_colors[x]
 		for y in range(TILE_SIZE):
 			for px in range(TILE_SIZE):
 				var color := base
 				if x == 0 and y < 5:
-					color = Color("#75ad62")
+					color = base.lightened(0.10)
 				elif (px * 7 + y * 11 + x * 3) % 17 == 0:
 					color = color.lightened(0.22)
 				elif (px * 5 + y * 3 + x) % 19 == 0:
@@ -256,12 +271,16 @@ func _generate_world() -> void:
 
 
 func _surface_y(x: int) -> int:
-	var wave := sin(float(x) * 0.07) * 2.2 + sin(float(x) * 0.021) * 3.0
-	return clampi(22 + roundi(wave), 16, 28)
+	var biome := BiomeCatalog.get_biome(current_biome_id)
+	var roughness := float(biome.roughness)
+	var amplitude := float(biome.amplitude)
+	var wave := sin(float(x) * roughness) * amplitude * 0.72 + sin(float(x) * roughness * 0.31) * amplitude
+	return clampi(int(biome.surface) + roundi(wave), 14, 42)
 
 
 func _is_cave(cell: Vector2i, surface: int) -> bool:
-	if cell.y < surface + 9:
+	var biome := BiomeCatalog.get_biome(current_biome_id)
+	if cell.y < surface + int(biome.cave_depth):
 		return false
 	var x := float(cell.x)
 	var y := float(cell.y)
@@ -279,6 +298,8 @@ func _cache_chest_rooms() -> void:
 
 
 func _is_chest_room(cell: Vector2i) -> bool:
+	if current_biome_id != &"mushroom_meadow":
+		return false
 	for center in chest_room_centers:
 		if absi(cell.x - center.x) <= 2 and absi(cell.y - center.y) <= 2:
 			return true
@@ -568,6 +589,136 @@ func _create_hud() -> void:
 	layer.add_child(status_label)
 	_create_crafting_panel(layer)
 	_create_quiz_panel(layer)
+	_create_world_map_panel(layer)
+
+
+func _create_world_map_panel(layer: CanvasLayer) -> void:
+	map_panel = PanelContainer.new()
+	map_panel.name = "GlobalWorldMap"
+	map_panel.position = Vector2(220, 54)
+	map_panel.custom_minimum_size = Vector2(500, 365)
+	map_panel.add_theme_stylebox_override("panel", _panel_style())
+	map_panel.visible = false
+	layer.add_child(map_panel)
+	var column := VBoxContainer.new()
+	map_panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "MUSHROOMIA  •  GLOBAL DISCOVERY MAP"
+	heading.add_theme_font_size_override("font_size", 15)
+	column.add_child(heading)
+	map_canvas = WorldMapCanvasScript.new()
+	map_canvas.custom_minimum_size = Vector2(470, 285)
+	map_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_canvas.biome_pressed.connect(_travel_to_biome)
+	column.add_child(map_canvas)
+	map_status_label = Label.new()
+	map_status_label.text = "Discover landmarks to reveal new routes."
+	column.add_child(map_status_label)
+	var close_button := Button.new()
+	close_button.text = "Return to world"
+	close_button.pressed.connect(func(): map_panel.visible = false)
+	column.add_child(close_button)
+	_refresh_map_canvas()
+
+
+func _toggle_world_map() -> void:
+	if not is_instance_valid(map_panel):
+		return
+	map_panel.visible = not map_panel.visible
+	if map_panel.visible:
+		crafting_panel.visible = false
+		quiz_panel.visible = false
+		_refresh_map_canvas()
+
+
+func _refresh_map_canvas() -> void:
+	if not is_instance_valid(map_canvas) or exploration_state == null:
+		return
+	map_canvas.set_world_state(exploration_state.unlocked_biomes, exploration_state.discovered_points, current_biome_id)
+	if map_status_label:
+		map_status_label.text = "%d landmarks discovered  •  %d regions unlocked" % [exploration_state.discovered_count(), exploration_state.unlocked_biomes.size()]
+
+
+func _create_discovery_markers() -> void:
+	for point in BiomeCatalog.point_list(current_biome_id):
+		var marker := Polygon2D.new()
+		marker.name = "Discovery_%s" % String(point.id)
+		marker.polygon = PackedVector2Array([Vector2(0,-9),Vector2(7,0),Vector2(0,9),Vector2(-7,0)])
+		marker.color = Color("#e8c77d") if not exploration_state.is_point_discovered(String(point.id)) else Color("#75c7a1")
+		marker.z_index = 6
+		var cell_y := _surface_y(int(point.x)) + int(point.y_offset)
+		marker.position = terrain.to_local(terrain.to_global(terrain.map_to_local(Vector2i(int(point.x), cell_y))))
+		add_child(marker)
+		discovery_nodes[String(point.id)] = marker
+
+
+func _refresh_discovery_markers() -> void:
+	for marker_id in discovery_nodes:
+		if is_instance_valid(discovery_nodes[marker_id]):
+			discovery_nodes[marker_id].queue_free()
+	discovery_nodes.clear()
+	_create_discovery_markers()
+
+
+func _check_exploration_discoveries() -> void:
+	if exploration_state == null or not is_instance_valid(player):
+		return
+	for point in BiomeCatalog.point_list(current_biome_id):
+		var point_id := String(point.id)
+		if exploration_state.is_point_discovered(point_id):
+			continue
+		var cell := Vector2i(int(point.x), _surface_y(int(point.x)) + int(point.y_offset))
+		var marker_position := terrain.to_global(terrain.map_to_local(cell))
+		if player.global_position.distance_to(marker_position) <= TILE_SIZE * 3.2:
+			if exploration_state.discover_point(point_id, current_biome_id):
+				_show_notice("Discovered: %s" % String(point.name))
+				_refresh_discovery_markers()
+				_refresh_map_canvas()
+				save_world(false)
+
+
+func _seed_for_biome(biome_id: StringName) -> int:
+	match biome_id:
+		&"mushroom_meadow": return 41721
+		&"whispering_woods": return 81733
+		&"forgotten_library": return 129761
+		&"crystal_caverns": return 238019
+		&"sky_islands": return 391117
+	return 41721
+
+
+func _travel_to_biome(biome_id: StringName) -> void:
+	if biome_id == current_biome_id:
+		map_panel.visible = false
+		return
+	if not exploration_state.can_travel_to(biome_id):
+		_show_notice("This region is still undiscovered")
+		return
+	biome_world_edits[String(current_biome_id)] = world_edits.duplicate(true)
+	biome_player_positions[String(current_biome_id)] = [player.global_position.x, player.global_position.y]
+	if not exploration_state.visit_biome(biome_id):
+		return
+	current_biome_id = biome_id
+	world_seed = _seed_for_biome(current_biome_id)
+	_generate_world()
+	terrain.tile_set = _make_tile_set()
+	world_edits = biome_world_edits.get(String(current_biome_id), {}).duplicate(true)
+	var spawn_x := int(BiomeCatalog.get_biome(current_biome_id).spawn_x)
+	var saved_position: Array = biome_player_positions.get(String(current_biome_id), [])
+	if saved_position.size() == 2:
+		player.global_position = Vector2(float(saved_position[0]), float(saved_position[1]))
+	else:
+		player.global_position = Vector2(spawn_x * TILE_SIZE, _surface_y(spawn_x) * TILE_SIZE - 16)
+	_refresh_active_chunks(true)
+	for chest_id in chest_nodes:
+		(chest_nodes[chest_id] as Node2D).visible = current_biome_id == &"mushroom_meadow"
+	_refresh_discovery_markers()
+	map_panel.visible = false
+	_refresh_map_canvas()
+	_refresh_hud()
+	_show_notice("Arrived at %s" % String(BiomeCatalog.get_biome(current_biome_id).name))
+	save_world(false)
+
 
 func _create_crafting_panel(layer: CanvasLayer) -> void:
 	crafting_panel = PanelContainer.new()
@@ -629,7 +780,8 @@ func _panel_style() -> StyleBoxFlat:
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
-	hud_label.text = "MUSHMIND  •  MEADOW REGION\nInventory  |  local prototype"
+	var biome: Dictionary = BiomeCatalog.get_biome(current_biome_id)
+	hud_label.text = "MUSHMIND  •  %s\n%s  |  local exploration prototype" % [String(biome.name).to_upper(), String(biome.subtitle)]
 	hotbar_label.text = "Selected: %s (%d)   •   C Craft   •   E Chest   •   1–9 hotbar" % [String(selected_item).capitalize(), inventory.get_quantity(selected_item)]
 	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
 	var item_labels := ["Grass", "Dirt", "Stone", "Crystal", "Brick", "Lamp", "Wood", "Leaves", "Planks"]
@@ -737,6 +889,8 @@ func _update_chest_visual(chest_id: String) -> void:
 
 
 func _nearest_chest_id() -> String:
+	if current_biome_id != &"mushroom_meadow":
+		return ""
 	var nearest := ""
 	var best_distance := TILE_SIZE * 2.4
 	for data in CHEST_DATA:
@@ -786,6 +940,7 @@ func _answer_chest_question(answer_index: int) -> void:
 	inventory.add_item(StringName(data.reward), int(data.amount))
 	for chest_id in chest_nodes:
 		_update_chest_visual(String(chest_id))
+		(chest_nodes[chest_id] as Node2D).visible = current_biome_id == &"mushroom_meadow"
 	quiz_panel.visible = false
 	_show_notice("Tier %d chest unlocked: +%d %s" % [int(data.tier), int(data.amount), String(data.reward)])
 	active_chest_id = ""
@@ -815,10 +970,16 @@ func _in_reach(cell: Vector2i) -> bool:
 
 func save_world(show_notice: bool = true) -> bool:
 	var edits: Dictionary = world_edits.duplicate()
+	biome_world_edits[String(current_biome_id)] = edits.duplicate(true)
+	biome_player_positions[String(current_biome_id)] = [player.global_position.x, player.global_position.y] if player else [0.0, 0.0]
 	var data := {
-		"version": 1,
+		"version": 2,
 		"seed": world_seed,
+		"biome_id": String(current_biome_id),
 		"edits": edits,
+		"biome_edits": biome_world_edits,
+		"biome_player_positions": biome_player_positions,
+		"exploration": exploration_state.to_dict(),
 		"inventory": _stringify_inventory(inventory.get_snapshot()),
 		"opened_chests": opened_chests.keys(),
 		"selected_item": String(selected_item),
@@ -845,10 +1006,16 @@ func load_world() -> bool:
 		return false
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
-	if not parsed is Dictionary or int(parsed.get("version", 0)) != 1:
+	if not parsed is Dictionary or not int(parsed.get("version", 0)) in [1, 2]:
 		return false
+	if int(parsed.get("version", 0)) >= 2:
+		exploration_state.from_dict(parsed.get("exploration", {}))
+		current_biome_id = exploration_state.current_biome_id
+		biome_world_edits = parsed.get("biome_edits", {}).duplicate(true)
+		biome_player_positions = parsed.get("biome_player_positions", {}).duplicate(true)
 	world_seed = int(parsed.get("seed", world_seed))
 	_generate_world()
+	terrain.tile_set = _make_tile_set()
 	var edits: Dictionary = parsed.get("edits", {})
 	for key in edits:
 		var parts := String(key).split(",")
@@ -864,12 +1031,15 @@ func load_world() -> bool:
 		opened_chests[String(chest_id)] = true
 	for chest_id in chest_nodes:
 		_update_chest_visual(String(chest_id))
+		(chest_nodes[chest_id] as Node2D).visible = current_biome_id == &"mushroom_meadow"
 	var saved_selection := StringName(parsed.get("selected_item", "dirt"))
 	if BLOCKS.has(String(saved_selection)):
 		selected_item = saved_selection
 	if player:
 		player.global_position = Vector2(float(parsed.get("player_x", player.global_position.x)), float(parsed.get("player_y", player.global_position.y)))
 	_refresh_active_chunks(true)
+	_refresh_discovery_markers()
+	_refresh_map_canvas()
 	_refresh_hud()
 	return true
 
@@ -892,6 +1062,10 @@ func _stringify_inventory(snapshot: Dictionary) -> Dictionary:
 
 
 func _generated_block(cell: Vector2i) -> int:
+	if current_biome_id == &"sky_islands":
+		var island_x := cell.x < 112 or (cell.x >= 164 and cell.x <= 310) or cell.x >= 370
+		if not island_x:
+			return AIR
 	var tree_tile := _generated_tree_block(cell)
 	if tree_tile != AIR:
 		return tree_tile
@@ -903,10 +1077,14 @@ func _generated_block(cell: Vector2i) -> int:
 	if cell.y < surface + 6:
 		return DIRT
 	var hash_value := absi(cell.x * 92837111 ^ cell.y * 689287499 ^ world_seed)
-	return CRYSTAL if cell.y > surface + 7 and hash_value % 113 == 0 else STONE
+	var biome := BiomeCatalog.get_biome(current_biome_id)
+	var crystal_chance := int(biome.crystal_chance)
+	return CRYSTAL if cell.y > surface + 7 and hash_value % crystal_chance == 0 else STONE
 
 
 func _generated_tree_block(cell: Vector2i) -> int:
+	if current_biome_id != &"mushroom_meadow" and current_biome_id != &"whispering_woods":
+		return AIR
 	for base_x in range(maxi(10, cell.x - 2), mini(WORLD_WIDTH - 10, cell.x + 3)):
 		if not _is_tree_base(base_x):
 			continue
