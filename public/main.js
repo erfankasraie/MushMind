@@ -417,6 +417,17 @@ function setGameMessage(message) {
   document.getElementById("game-feedback").textContent = message || "";
 }
 
+function renderPathTrack() {
+  const track = document.getElementById("game-path-track");
+  if (!track) return;
+  [...track.children].forEach((node, index) => {
+    node.classList.toggle("is-complete", index < game.correctAnswers);
+    node.classList.toggle("is-current", index === game.correctAnswers && game.correctAnswers < 5);
+    node.setAttribute("aria-label", index < game.correctAnswers ? "پاسخ درست" : "در انتظار پاسخ");
+  });
+  track.setAttribute("aria-valuenow", String(game.correctAnswers));
+}
+
 function openGame() {
   gameBack.hidden = false;
   document.body.classList.add("game-open");
@@ -469,6 +480,7 @@ async function startGame(slug) {
     game.stageNumber = Number(session.stage_number || 1);
     game.livesRemaining = Number(session.lives_remaining ?? 3);
     game.correctAnswers = Number(session.correct_answers || 0);
+    renderPathTrack();
     game.finished = false;
     const categoryTitles = {
       database: "پایگاه داده",
@@ -558,6 +570,7 @@ async function submitPuzzleAnswer() {
     game.count += 1;
     game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
     game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
+    renderPathTrack();
     document.getElementById("game-progress").textContent = `درست ${game.correctAnswers}/۵ · ❤️ ${game.livesRemaining}`;
     const next = document.getElementById("game-next");
     if (result.failed) {
@@ -591,6 +604,7 @@ async function loadQuestion(preloadedResult = null) {
       game.loading = false;
       game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
       game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
+      renderPathTrack();
       return finishGame(Boolean(result.failed));
     }
     game.loading = false;
@@ -653,6 +667,7 @@ async function submitTimeout() {
     setGameMessage("زمان پاسخ‌گویی تمام شد؛ بریم سراغ پرسش بعدی.");
     game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
     game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
+    renderPathTrack();
     const next = document.getElementById("game-next");
     if (result.failed) {
       next.textContent = "تلاش دوباره برای همین مرحله";
