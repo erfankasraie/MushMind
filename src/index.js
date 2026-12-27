@@ -2,6 +2,7 @@ import { getLevelProgress, utcDateKey, XP_REWARDS } from "./progression.js";
 import { evaluateSequenceAnswer } from "./puzzles.js";
 import { getQuizConfig, shuffleOptionOrder, reorderOptions, getOriginalOptionIndex, getDisplayedOptionIndex } from "./quiz.js";
 import { PATH_RULES, evaluatePathProgress, getStageDetails, nextStageNumber } from "./path-progression.js";
+import { LEARNING_RULES, buildChapterStageStates, getChapterNumberForStage, isChapterUnlocked } from "./learning-path.js";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -317,44 +318,35 @@ async function handleTelegramWebhook(request, env) {
 
 
 async function assignFirstSessionQuestion(env, player, session) {
-  const difficulties = session.player_level <= 2
-    ? ["easy"]
-    : session.player_level <= 5
-      ? ["easy", "normal"]
-      : ["normal", "hard"];
-  const placeholders = difficulties.map(() => "?").join(",");
+  const chapterNumber = getChapterNumberForStage(session.stage_number);
   const columns = "q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json";
 
   let question = await env.DB.prepare(`
     SELECT ${columns}
-    FROM questions q
-    WHERE q.category_id = ? AND q.is_active = 1 AND q.difficulty IN (${placeholders})
+    FROM learning_stage_questions lss
+    JOIN questions q ON q.id = lss.question_id
+    WHERE lss.category_id = ? AND lss.chapter_number = ? AND lss.stage_number = ?
+      AND q.is_active = 1
       AND NOT EXISTS (
         SELECT 1 FROM session_questions recent
         JOIN game_sessions gs ON gs.id = recent.session_id
         WHERE gs.player_id = ? AND recent.question_id = q.id
           AND gs.started_at >= datetime('now', '-7 days')
       )
-    ORDER BY RANDOM() LIMIT 1
-  `).bind(session.category_id, ...difficulties, player.id).first();
+    ORDER BY lss.slot LIMIT 1
+  `).bind(session.category_id, chapterNumber, session.stage_number, player.id).first();
 
   if (!question) {
     question = await env.DB.prepare(`
       SELECT ${columns}
-      FROM questions q
-      WHERE q.category_id = ? AND q.is_active = 1 AND q.difficulty IN (${placeholders})
-      ORDER BY RANDOM() LIMIT 1
-    `).bind(session.category_id, ...difficulties).first();
+      FROM learning_stage_questions lss
+      JOIN questions q ON q.id = lss.question_id
+      WHERE lss.category_id = ? AND lss.chapter_number = ? AND lss.stage_number = ?
+        AND q.is_active = 1
+      ORDER BY lss.slot LIMIT 1
+    `).bind(session.category_id, chapterNumber, session.stage_number).first();
   }
-  if (!question) {
-    question = await env.DB.prepare(`
-      SELECT ${columns}
-      FROM questions q
-      WHERE q.category_id = ? AND q.is_active = 1
-      ORDER BY RANDOM() LIMIT 1
-    `).bind(session.category_id).first();
-  }
-  if (!question) return null;
+  if (!question) throw new Error("stage_questions_unavailable");
 
   let optionOrder = [0, 1, 2, 3];
   if ((question.challenge_type || "quiz") !== "sequence") {
@@ -490,6 +482,81 @@ async function handleApi(request, env, url) {
 
   const player = await requirePlayer(request, env);
   if (!player) return json({ error: "telegram_auth_required" }, 401);
+
+  const forestPathMatch = url.pathname.match(/^\\/api\\/forests\\/([a-z0-9-]+)\\/path$/i);
+  if (forestPathMatch && request.method === "GET") {
+    const slug = forestPathMatch[1];
+    const forest = await env.DB.prepare(`
+      SELECT c.id AS category_id, c.slug, c.title_fa AS category_title_fa,
+        f.biome_slug, f.title_fa AS forest_title_fa, f.description_fa,
+        f.accent_color, f.hero_icon
+      FROM quiz_categories c
+      JOIN category_forests f ON f.category_id = c.id AND f.is_active = 1
+      WHERE c.slug = ? AND c.is_active = 1
+    `).bind(slug).first();
+    if (!forest) return json({ error: "category_not_found" }, 404);
+
+    const [progress, chapterRows, readRows] = await Promise.all([
+      env.DB.prepare("SELECT highest_completed_stage FROM player_category_progress WHERE player_id = ? AND category_id = ?")
+        .bind(player.id, forest.category_id).first(),
+      env.DB.prepare(`
+        SELECT chapter_number, unlock_after_stage, title_fa, subtitle_fa, lesson_text, estimated_minutes
+        FROM learning_chapters WHERE category_id = ? AND is_published = 1 ORDER BY chapter_number
+      `).bind(forest.category_id).all(),
+      env.DB.prepare("SELECT chapter_number FROM player_category_chapter_reads WHERE player_id = ? AND category_id = ?")
+        .bind(player.id, forest.category_id).all(),
+    ]);
+    const highestCompletedStage = Number(progress?.highest_completed_stage || 0);
+    const readChapters = new Set((readRows.results || []).map((row) => Number(row.chapter_number)));
+    const chapters = (chapterRows.results || []).map((chapter) => {
+      const chapterNumber = Number(chapter.chapter_number);
+      const unlocked = isChapterUnlocked(chapterNumber, highestCompletedStage);
+      const read = readChapters.has(chapterNumber);
+      return {
+        ...chapter,
+        unlocked,
+        read,
+        lesson_text: unlocked ? chapter.lesson_text : null,
+        stages: buildChapterStageStates(chapterNumber, highestCompletedStage, read),
+      };
+    });
+    return json({
+      forest,
+      progress: {
+        highest_completed_stage: highestCompletedStage,
+        next_stage_number: nextStageNumber(highestCompletedStage),
+      },
+      chapters,
+    });
+  }
+
+  const chapterReadMatch = url.pathname.match(/^\\/api\\/forests\\/([a-z0-9-]+)\\/chapters\\/(\\d+)\\/read$/i);
+  if (chapterReadMatch && request.method === "POST") {
+    const [, slug, chapterValue] = chapterReadMatch;
+    const chapterNumber = Number(chapterValue);
+    if (!Number.isSafeInteger(chapterNumber) || chapterNumber < 1) return json({ error: "chapter_not_found" }, 404);
+    const forest = await env.DB.prepare(`
+      SELECT c.id AS category_id FROM quiz_categories c
+      JOIN category_forests f ON f.category_id = c.id AND f.is_active = 1
+      WHERE c.slug = ? AND c.is_active = 1
+    `).bind(slug).first();
+    if (!forest) return json({ error: "category_not_found" }, 404);
+    const chapter = await env.DB.prepare(`
+      SELECT chapter_number, unlock_after_stage FROM learning_chapters
+      WHERE category_id = ? AND chapter_number = ? AND is_published = 1
+    `).bind(forest.category_id, chapterNumber).first();
+    if (!chapter) return json({ error: "chapter_not_found" }, 404);
+    const progress = await env.DB.prepare(
+      "SELECT highest_completed_stage FROM player_category_progress WHERE player_id = ? AND category_id = ?"
+    ).bind(player.id, forest.category_id).first();
+    const highestCompletedStage = Number(progress?.highest_completed_stage || 0);
+    if (!isChapterUnlocked(chapterNumber, highestCompletedStage)) return json({ error: "chapter_locked" }, 403);
+    await env.DB.prepare(`
+      INSERT OR IGNORE INTO player_category_chapter_reads (player_id, category_id, chapter_number, read_at)
+      VALUES (?, ?, ?, ?)
+    `).bind(player.id, forest.category_id, chapterNumber, new Date().toISOString()).run();
+    return json({ read: true, chapter_number: chapterNumber });
+  }
 
   const today = utcDateKey();
 
@@ -728,6 +795,17 @@ async function handleApi(request, env, url) {
       "SELECT highest_completed_stage FROM player_category_progress WHERE player_id = ? AND category_id = ?"
     ).bind(player.id, category.id).first();
     const stageNumber = nextStageNumber(progress?.highest_completed_stage);
+    const chapterNumber = getChapterNumberForStage(stageNumber);
+    const chapterRead = await env.DB.prepare(
+      "SELECT 1 AS read FROM player_category_chapter_reads WHERE player_id = ? AND category_id = ? AND chapter_number = ?"
+    ).bind(player.id, category.id, chapterNumber).first();
+    if (!chapterRead) return json({ error: "chapter_not_read", chapter_number: chapterNumber }, 409);
+    const stageQuestionCount = await env.DB.prepare(
+      "SELECT COUNT(*) AS count FROM learning_stage_questions WHERE category_id = ? AND chapter_number = ? AND stage_number = ?"
+    ).bind(category.id, chapterNumber, stageNumber).first();
+    if (Number(stageQuestionCount?.count || 0) < LEARNING_RULES.questionsPerStage) {
+      return json({ error: "stage_questions_unavailable", stage_number: stageNumber }, 409);
+    }
     let wallet = await env.DB.prepare("SELECT coins FROM players WHERE id = ?").bind(player.id).first();
     if (Number(wallet?.coins || 0) < PATH_RULES.stageEntryCoins) {
       const refill = await env.DB.prepare("SELECT last_refill_at FROM player_coin_refills WHERE player_id = ?").bind(player.id).first();
@@ -830,12 +908,13 @@ async function handleApi(request, env, url) {
         answered = await env.DB.prepare("SELECT COUNT(*) AS count FROM answers WHERE session_id = ?").bind(sessionId).first();
       }
       if (!assignment) {
-        const difficulties = session.player_level <= 2 ? ["easy"] : session.player_level <= 5 ? ["easy", "normal"] : ["normal", "hard"];
-        const placeholders = difficulties.map(() => "?").join(",");
+        const chapterNumber = getChapterNumberForStage(session.stage_number);
         let question = await env.DB.prepare(`
           SELECT q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json
-          FROM questions q
-          WHERE q.category_id = ? AND q.is_active = 1 AND q.difficulty IN (${placeholders})
+          FROM learning_stage_questions lss
+          JOIN questions q ON q.id = lss.question_id
+          WHERE lss.category_id = ? AND lss.chapter_number = ? AND lss.stage_number = ?
+            AND q.is_active = 1
             AND NOT EXISTS (SELECT 1 FROM session_questions sq WHERE sq.session_id = ? AND sq.question_id = q.id)
             AND NOT EXISTS (
               SELECT 1 FROM session_questions recent
@@ -843,27 +922,20 @@ async function handleApi(request, env, url) {
               WHERE gs.player_id = ? AND recent.question_id = q.id
                 AND gs.started_at >= datetime('now', '-7 days')
             )
-          ORDER BY RANDOM() LIMIT 1
-        `).bind(session.category_id, ...difficulties, sessionId, player.id).first();
+          ORDER BY lss.slot LIMIT 1
+        `).bind(session.category_id, chapterNumber, session.stage_number, sessionId, player.id).first();
         if (!question) {
           question = await env.DB.prepare(`
             SELECT q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json
-            FROM questions q
-            WHERE q.category_id = ? AND q.is_active = 1 AND q.difficulty IN (${placeholders})
+            FROM learning_stage_questions lss
+            JOIN questions q ON q.id = lss.question_id
+            WHERE lss.category_id = ? AND lss.chapter_number = ? AND lss.stage_number = ?
+              AND q.is_active = 1
               AND NOT EXISTS (SELECT 1 FROM session_questions sq WHERE sq.session_id = ? AND sq.question_id = q.id)
-            ORDER BY RANDOM() LIMIT 1
-          `).bind(session.category_id, ...difficulties, sessionId).first();
+            ORDER BY lss.slot LIMIT 1
+          `).bind(session.category_id, chapterNumber, session.stage_number, sessionId).first();
         }
-        if (!question) {
-          question = await env.DB.prepare(`
-            SELECT q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json
-            FROM questions q
-            WHERE q.category_id = ? AND q.is_active = 1
-              AND NOT EXISTS (SELECT 1 FROM session_questions sq WHERE sq.session_id = ? AND sq.question_id = q.id)
-            ORDER BY RANDOM() LIMIT 1
-          `).bind(session.category_id, sessionId).first();
-        }
-        if (!question) return json({ question: null, finished: true, question_limit: session.question_limit });
+        if (!question) return json({ error: "stage_questions_unavailable" }, 409);
         const questionNumber = Number(answered?.count || 0) + 1;
         const assignedAt = now.toISOString();
         const deadlineAt = new Date(now.getTime() + Number(session.time_limit_seconds || 20) * 1000).toISOString();
