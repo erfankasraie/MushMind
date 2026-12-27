@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Projection = preload("res://core/world/cube_sphere_projection.gd")
+const CubeProjection = preload("res://core/world/cube_sphere_projection.gd")
 const Topology = preload("res://core/world/cube_sphere_topology.gd")
 var failures: int = 0
 
@@ -52,16 +52,16 @@ func _test_remapped_coordinates_stay_in_face_bounds() -> void:
 
 func _test_crossing_is_continuous_for_both_projections() -> void:
 	var samples := [-0.75, -0.25, 0.0, 0.25, 0.75]
-	for mode in [Projection.ProjectionMode.NORMALIZED_CUBE, Projection.ProjectionMode.SPHERIFIED_CUBE]:
+	for mode in [CubeProjection.CubeProjectionMode.NORMALIZED_CUBE, CubeProjection.CubeProjectionMode.SPHERIFIED_CUBE]:
 		for face in range(6):
 			for t in samples:
 				var pairs := _crossing_pairs(t)
 				for pair in pairs:
 					var before_uv: Vector2 = pair[0]
 					var after_uv: Vector2 = pair[1]
-					var before: Vector3 = Projection.project(face, before_uv, mode)
+					var before: Vector3 = CubeProjection.project(face, before_uv, mode)
 					var remapped: Dictionary = Topology.remap(face, after_uv)
-					var after: Vector3 = Projection.project(remapped.face, remapped.uv, mode)
+					var after: Vector3 = CubeProjection.project(remapped.face, remapped.uv, mode)
 					_check(before.distance_to(after) < 0.02,
 						"Direction should vary continuously across a face edge (mode %d, face %d)." % [mode, face])
 
