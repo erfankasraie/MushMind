@@ -482,7 +482,7 @@ async function handleApi(request, env, url) {
 
   if (request.method === "GET" && url.pathname === "/api/categories") {
     const { results } = await env.DB.prepare(
-      "SELECT id, slug, title_fa, sort_order FROM quiz_categories WHERE is_active = 1 ORDER BY sort_order, title_fa"
+      "SELECT c.id, c.slug, c.title_fa, c.sort_order, f.biome_slug, f.title_fa AS forest_title_fa, f.description_fa AS forest_description_fa, f.accent_color, f.hero_icon FROM quiz_categories c LEFT JOIN category_forests f ON f.category_id = c.id AND f.is_active = 1 WHERE c.is_active = 1 ORDER BY c.sort_order, c.title_fa"
     ).all();
     return json({ categories: results || [] });
   }
@@ -699,12 +699,13 @@ async function handleApi(request, env, url) {
     // Resolve the category and its active question count in one D1 read, alongside idempotency lookup.
     const [category, existing] = await Promise.all([
       env.DB.prepare(`
-        SELECT id, (
-          SELECT COUNT(*) FROM questions q
-          WHERE q.category_id = quiz_categories.id AND q.is_active = 1
-        ) AS available_count
-        FROM quiz_categories
-        WHERE (id = ? OR slug = ?) AND is_active = 1
+        SELECT c.id, c.slug, c.title_fa,
+          f.biome_slug, f.title_fa AS forest_title_fa, f.description_fa AS forest_description_fa,
+          f.accent_color, f.hero_icon,
+          (SELECT COUNT(*) FROM questions q WHERE q.category_id = c.id AND q.is_active = 1) AS available_count
+        FROM quiz_categories c
+        LEFT JOIN category_forests f ON f.category_id = c.id AND f.is_active = 1
+        WHERE (c.id = ? OR c.slug = ?) AND c.is_active = 1
       `).bind(categoryId || null, categorySlug || null).first(),
       env.DB.prepare(
         "SELECT id, category_id, status, question_limit, time_limit_seconds, player_level, stage_number, lives_remaining, correct_answers, wrong_answers FROM game_sessions WHERE id = ? AND player_id = ?"
@@ -764,7 +765,7 @@ async function handleApi(request, env, url) {
       if (!raced || raced.category_id !== category.id) throw error;
       return json({ session: { ...raced } });
     }
-    const session = { id: requestedSessionId, category_id: category.id, status: "active", ...stageConfig, player_level: level, stage_number: stageNumber, lives_remaining: 3, correct_answers: 0, wrong_answers: 0, coins_charged: 50 };
+    const session = { id: requestedSessionId, category_id: category.id, status: "active", ...stageConfig, player_level: level, stage_number: stageNumber, lives_remaining: 3, correct_answers: 0, wrong_answers: 0, coins_charged: 50, biome_slug: category.biome_slug, forest_title_fa: category.forest_title_fa, forest_description_fa: category.forest_description_fa, accent_color: category.accent_color, hero_icon: category.hero_icon };
     const firstQuestion = await assignFirstSessionQuestion(env, player, session);
     return json({ session, ...(firstQuestion || {}) }, 201);
   }
