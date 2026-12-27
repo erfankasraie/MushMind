@@ -52,7 +52,7 @@ The local sandbox now has three automatically selected-by-player tools, cycled w
 
 Each tool has an original 24×24 pixel sprite generated from discrete pixel rectangles and is drawn in the adventurer's hand. Holding the mine button triggers a short swing animation at a steady cadence. Correct tools reduce the block's mining duration; mismatched tools remain usable but are slower. The selected tool is stored in the local save.
 
-Mining progress also reveals three branches of pixel-crack lines over the targeted tile. The cracks appear in stages as the mining progress bar fills and disappear immediately when mining stops or the block breaks.
+Mining progress also reveals three branches of pixel-crack lines over the targeted tile. The cracks appear in stages as the mining progress bar fills and disappear immediately when mining stops or the block breaks. Break effects now use material-shaped fragments: faceted diamonds for crystals, narrow splinters for wood, leaf-shaped chips for foliage and irregular stone/soil fragments. Soil and stone-family materials also emit a short dust puff. Effects are grouped under a temporary burst node and clean themselves up after their animation.
 
 ## In-game controls
 
