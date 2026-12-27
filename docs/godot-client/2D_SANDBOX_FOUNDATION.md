@@ -28,7 +28,7 @@ The local gameplay region is a flat side-view 2D Pixel Art sandbox. No spherical
 - F9: reload
 
 ## Explicit boundaries
-This is a local playable foundation. It does not yet include chunk streaming beyond the starter region, multiplayer, Cloudflare/Worker/D1 sync, authoritative inventory/economy, NPCs, dynamic biome transitions, chunk streaming, or cloud sync. Those are subsequent milestones; the current branch does not alter production services or database state.
+This is a local playable foundation. It does not yet include chunk streaming beyond the starter region, multiplayer, Cloudflare/Worker/D1 sync, authoritative inventory/economy, NPCs, and dynamic biome transitions. Those are subsequent milestones; the current branch does not alter production services or database state.
 
 ## Validation
 Run the full import check and end-to-end test from the repository root:
