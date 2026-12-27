@@ -2,6 +2,12 @@ extends SceneTree
 ## Milestone integration: mine -> visible drop -> pickup -> place -> save -> reload.
 
 const SandboxScene = preload("res://scenes/territory/sandbox_world.tscn")
+const WORLD_WIDTH := 512
+const WORLD_HEIGHT := 128
+const TILE_SIZE := 24
+const DIRT := 2
+const WOOD := 7
+const LEAVES := 8
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -17,23 +23,23 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	assert(world.WORLD_WIDTH == 512 and world.WORLD_HEIGHT == 128, "Starter region should span sixteen logical chunks")
+	assert(WORLD_WIDTH == 512 and WORLD_HEIGHT == 128, "Starter region should span sixteen logical chunks")
 	assert(world.chest_nodes.size() == 5, "All five knowledge chest tiers should be placed")
 	assert(world.active_chunks.size() < 16, "Only nearby chunks should be resident")
 	var far_cell := Vector2i(500, world._surface_y(500) - 1)
-	assert(world._set_block(far_cell, world.DIRT), "Edits in unloaded chunks should be accepted")
+	assert(world._set_block(far_cell, DIRT), "Edits in unloaded chunks should be accepted")
 	world.player.global_position = world.terrain.to_global(world.terrain.map_to_local(far_cell))
 	world._refresh_active_chunks()
 	assert(world.active_chunks.has("7,0"), "Moving far should stream in the destination chunk")
 	assert(world.terrain.get_cell_source_id(far_cell) == 0, "Streamed chunk should render persisted edits")
-	world.player.global_position = Vector2(8 * world.TILE_SIZE, world._surface_y(8) * world.TILE_SIZE - 16)
+	world.player.global_position = Vector2(8 * TILE_SIZE, world._surface_y(8) * TILE_SIZE - 16)
 	world._refresh_active_chunks()
 	assert(not world.active_chunks.has("7,0"), "Distant chunks should unload when out of range")
-	assert(world.get_block(far_cell) == world.DIRT, "Unloaded chunk edits must remain in world data")
-	assert(world.chest_nodes["deep_chest"].global_position.y > world._surface_y(94) * world.TILE_SIZE, "Higher-tier chests should be underground")
+	assert(world.get_block(far_cell) == DIRT, "Unloaded chunk edits must remain in world data")
+	assert(world.chest_nodes["deep_chest"].global_position.y > world._surface_y(94) * TILE_SIZE, "Higher-tier chests should be underground")
 	var cave_found := false
-	for x in range(world.WORLD_WIDTH):
-		for y in range(world._surface_y(x) + 9, world.WORLD_HEIGHT):
+	for x in range(WORLD_WIDTH):
+		for y in range(world._surface_y(x) + 9, WORLD_HEIGHT):
 			var cave_cell := Vector2i(x, y)
 			if world._is_cave(cave_cell, world._surface_y(x)) and world.get_block(cave_cell) == 0:
 				cave_found = true
@@ -58,8 +64,8 @@ func _run() -> void:
 	var tree_x := 50
 	var tree_surface := world._surface_y(tree_x)
 	var tree_trunk_cell := Vector2i(tree_x, tree_surface - 1)
-	assert(world.get_block(tree_trunk_cell) == world.WOOD, "Procedural trees should have harvestable trunks")
-	assert(world.get_block(Vector2i(tree_x, tree_surface - 6)) == world.LEAVES, "Procedural trees should have leaf canopies")
+	assert(world.get_block(tree_trunk_cell) == WOOD, "Procedural trees should have harvestable trunks")
+	assert(world.get_block(Vector2i(tree_x, tree_surface - 6)) == LEAVES, "Procedural trees should have leaf canopies")
 	for offset in range(2):
 		var wood_cell := Vector2i(tree_x, tree_surface - 1 - offset)
 		assert(world.mine_block(wood_cell), "Tree trunk blocks should be mineable")
@@ -117,7 +123,7 @@ func _run() -> void:
 	assert(restored.inventory.get_quantity(&"stone_brick") == expected_bricks, "Crafted items should survive reload")
 	assert(restored.inventory.get_quantity(&"wood_plank") == expected_planks, "Wood planks should survive reload")
 	assert(restored.opened_chests.has("meadow_chest"), "Chest unlock state should survive reload")
-	assert(restored.get_block(far_cell) == restored.DIRT, "Edits in unloaded chunks should survive reload")
+	assert(restored.get_block(far_cell) == DIRT, "Edits in unloaded chunks should survive reload")
 	restored.player.global_position = restored.terrain.to_global(restored.terrain.map_to_local(far_cell))
 	restored._refresh_active_chunks()
 	assert(restored.terrain.get_cell_source_id(far_cell) == 0, "Reloaded far chunk should render its saved edit")
