@@ -20,21 +20,37 @@ If your executable is named `godot4`, use that command instead.
 
 Press **F6** to run the current scene or **F5** to run the project.
 
+## Current playable 2D sandbox
+
+The default game scene is a flat side-view Pixel Art sandbox. The local region is 512×96 tiles across eight logical 64×64 chunks. Spherical geography is reserved for the global map and region discovery, never rendered as curved local terrain.
+
+Mining creates visible floating drops, pickup updates the hotbar, and building places a visible tile with a placement effect. Underground caves contain crystal deposits. The crafting panel provides stone-brick and crystal-lamp recipes. Five knowledge chests use tiered questions and grant materials when answered correctly.
+
 ## Controls
 
 - Move: A / D or Left / Right arrows
 - Jump: Space, W, Up arrow, or Enter
-- Mine targeted block: left mouse button or F
-- Place selected block: right mouse button or G
-- Select block: 1 Grass, 2 Dirt, 3 Stone
+- Mine: hold left mouse button
+- Place selected block: right mouse button
+- Select material: 1–6 or click a hotbar slot
+- Crafting: C
+- Interact with nearby knowledge chest: E
+- Save: F5
+- Reload: F9
 
-The territory generates a finite 24px TileMapLayer at runtime. Blocks use a small original procedural pixel atlas and TileSet collision polygons. The target cell is highlighted when it is within interaction range.
+Run the milestone integration check:
 
-## Current playable 2D sandbox\n\nThe default game scene is now a flat side-view Pixel Art sandbox. The local world is addressed in square 64×64 logical chunks; spherical geography is reserved for the global map and region discovery, never rendered as curved local terrain.\n\nRun the default game with `godot --path apps/game-godot`. Controls: A/D or arrows to move, Space/W/Up to jump, hold left mouse to mine, right mouse to place, 1–6 to select materials, C to craft, E to answer a nearby knowledge chest, F5 to save and F9 to reload. Underground cave networks, two crafting recipes and three tiered knowledge chests are included; chest unlocks and crafted inventory persist locally. Mining creates visible floating drops, pickup updates the hotbar inventory, and building places a visible tile with a placement effect.\n\nRun the milestone end-to-end check: `godot --headless --path apps/game-godot --script res://tests/test_2d_sandbox_integration.gd`. See [2D Sandbox Foundation](../../docs/godot-client/2D_SANDBOX_FOUNDATION.md).\n\n## Current prototype boundaries
+```bash
+godot --headless --path apps/game-godot --script res://tests/test_2d_sandbox_integration.gd
+```
+
+See [2D Sandbox Foundation](../../docs/godot-client/2D_SANDBOX_FOUNDATION.md).
+
+## Current prototype boundaries
 
 - This is a local-only 2D personal-territory prototype.
 - The player, terrain, mining, placement and inventory are client-side.
-- The local test inventory starts with sample materials and resets when the game restarts.
+- The local test inventory and terrain edits persist in a local JSON save.
 - No account login, cloud sync, D1 writes, inventory persistence, XP, Coins, Spores, ownership or production rewards are connected.
 - This is not yet a chunk-streamed world and is not the final art pipeline.
 
