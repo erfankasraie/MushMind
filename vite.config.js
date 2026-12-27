@@ -1,4 +1,4 @@
-import { copyFileSync, cpSync, mkdirSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
@@ -18,6 +18,12 @@ export default defineConfig({
       }
       for (const file of ["Turning_pages_left.png", "Turning_pages_right.png"]) {
         copyFileSync(resolve(bookAssetSource, "Animation_packed_version", file), resolve(bookAssetOutput, "Animation_packed_version", file));
+      }
+      for (const file of ["Open_book.png", "Close_book.png", "Animation_packed_version/Turning_pages_left.png", "Animation_packed_version/Turning_pages_right.png"]) {
+        const output = resolve(bookAssetOutput, file);
+        if (!existsSync(output) || statSync(output).size === 0) {
+          throw new Error("Missing required published book sprite: " + output);
+        }
       }
     }
   }],
