@@ -268,6 +268,8 @@ async function handleApi(request, env, url) {
 
   if (request.method === "POST" && url.pathname === "/api/auth/telegram-widget") {
     if (!env.BOT_USERNAME) return json({ error: "telegram_widget_unavailable" }, 503);
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 16_384) return json({ error: "telegram_widget_auth_invalid" }, 400);
     const supplied = await request.json().catch(() => null);
     const user = await verifyTelegramWidgetAuth(supplied, env.BOT_TOKEN);
     if (!user) return json({ error: "telegram_widget_auth_invalid" }, 401);
