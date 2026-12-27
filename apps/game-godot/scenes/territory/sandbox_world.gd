@@ -594,11 +594,25 @@ func _create_chests() -> void:
 		_update_chest_visual(chest_id)
 
 
+func _chest_prerequisite_met(chest_id: String) -> bool:
+	var data := _chest_data(chest_id)
+	var tier := int(data.get("tier", 1))
+	if tier <= 1:
+		return true
+	var prerequisite_id := String(CHEST_DATA[tier - 2].id)
+	return opened_chests.has(prerequisite_id)
+
+
 func _update_chest_visual(chest_id: String) -> void:
 	if not chest_nodes.has(chest_id):
 		return
 	var chest: Node2D = chest_nodes[chest_id]
-	chest.modulate = Color(0.55, 0.75, 0.58, 0.72) if opened_chests.has(chest_id) else Color.WHITE
+	if opened_chests.has(chest_id):
+		chest.modulate = Color(0.55, 0.75, 0.58, 0.72)
+	elif _chest_prerequisite_met(chest_id):
+		chest.modulate = Color.WHITE
+	else:
+		chest.modulate = Color(0.48, 0.50, 0.56, 0.72)
 
 
 func _nearest_chest_id() -> String:
@@ -606,7 +620,7 @@ func _nearest_chest_id() -> String:
 	var best_distance := TILE_SIZE * 2.4
 	for data in CHEST_DATA:
 		var chest_id := String(data.id)
-		if opened_chests.has(chest_id) or not chest_nodes.has(chest_id):
+		if opened_chests.has(chest_id) or not chest_nodes.has(chest_id) or not _chest_prerequisite_met(chest_id):
 			continue
 		var chest: Node2D = chest_nodes[chest_id]
 		var distance := player.global_position.distance_to(chest.global_position)
@@ -649,7 +663,8 @@ func _answer_chest_question(answer_index: int) -> void:
 		return
 	opened_chests[active_chest_id] = true
 	inventory.add_item(StringName(data.reward), int(data.amount))
-	_update_chest_visual(active_chest_id)
+	for chest_id in chest_nodes:
+		_update_chest_visual(String(chest_id))
 	quiz_panel.visible = false
 	_show_notice("Tier %d chest unlocked: +%d %s" % [int(data.tier), int(data.amount), String(data.reward)])
 	active_chest_id = ""
