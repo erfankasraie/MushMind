@@ -345,6 +345,7 @@ function openGame() {
 
 function closeGame() {
   stopQuestionTimer();
+  game.pendingSessionId = null;
   gameBack.hidden = true;
   document.body.classList.remove("game-open");
 }
