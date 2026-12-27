@@ -166,14 +166,18 @@ func _process(delta: float) -> void:
 		var phase := float(mote.get_meta("phase", 0.0))
 		var drift := float(mote.get_meta("drift", 8.0))
 		mote.position = origin + Vector2(sin(visual_elapsed * 0.55 + phase) * drift, sin(visual_elapsed * 1.2 + phase) * 12.0)
-		mote.modulate.a = 0.24 + (sin(visual_elapsed * 1.8 + phase) + 1.0) * 0.28
+		var mote_tint := mote.color
+		mote_tint.a = 0.24 + (sin(visual_elapsed * 1.8 + phase) + 1.0) * 0.28
+		mote.color = mote_tint
 	for glow in crystal_glows:
 		if not is_instance_valid(glow):
 			continue
 		var phase := float(glow.get_meta("phase", 0.0))
 		var pulse := 0.88 + (sin(visual_elapsed * 2.2 + phase) + 1.0) * 0.16
 		glow.scale = Vector2.ONE * pulse
-		glow.modulate.a = 0.34 + (sin(visual_elapsed * 2.2 + phase) + 1.0) * 0.18
+		var glow_tint := glow.modulate
+		glow_tint.a = 0.34 + (sin(visual_elapsed * 2.2 + phase) + 1.0) * 0.18
+		glow.modulate = glow_tint
 	for drop in drops:
 		if is_instance_valid(drop):
 			var origin_y := float(drop.get_meta("bob_origin_y", drop.position.y))
