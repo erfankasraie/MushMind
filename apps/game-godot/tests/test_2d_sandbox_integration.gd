@@ -26,6 +26,11 @@ func _run() -> void:
 	assert(WORLD_WIDTH == 512 and WORLD_HEIGHT == 128, "Starter region should span sixteen logical chunks")
 	assert(world.chest_nodes.size() == 5, "All five knowledge chest tiers should be placed")
 	assert(world.tool_label.text.contains("Pickaxe"), "The starter tool should be visible in the HUD")
+	world._cycle_tool()
+	assert(world.tool_label.text.contains("Axe"), "Cycling tools should refresh the HUD label")
+	world._cycle_tool()
+	world._cycle_tool()
+	assert(world.tool_label.text.contains("Pickaxe"), "Tool cycling should wrap around to the pickaxe")
 	var pickaxe_stone_time: float = world.get_mining_duration(3)
 	var pickaxe_wood_time: float = world.get_mining_duration(WOOD)
 	world.selected_tool_index = 1
