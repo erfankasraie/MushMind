@@ -32,7 +32,9 @@ The player is drawn as separate visual layers: backpack, face/skin, hair, headwe
 - Skin tone: 4 options.
 - Hair color: 5 options.
 - Coat color: 5 options.
-- Mushroom cap/headwear color: 4 options.\n- Hair shape: 3 options.\n- Headwear shape: 2 options.
+- Mushroom cap/headwear color: 4 options.
+- Hair shape: 3 options.
+- Headwear shape: 2 options.
 
 The character controller drives idle, run, jump and fall visual states. Running uses a two-frame pixel-step animation. The appearance dictionary is stored in the existing local world save; older saves without this field retain the default appearance.
 
