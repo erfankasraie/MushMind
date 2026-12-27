@@ -124,6 +124,7 @@ func _run() -> void:
 	assert(restored.get_block(target) == 0, "Mined terrain edit should survive reload")
 	assert(restored.get_block(placement) != 0, "Placed block should survive reload")
 	assert(restored.inventory.get_quantity(item_id) == expected_item_count, "Inventory should survive reload")
+	assert(restored.selected_item == item_id, "Selected hotbar item should survive reload")
 	assert(restored.inventory.get_quantity(&"stone_brick") == expected_bricks, "Crafted items should survive reload")
 	assert(restored.inventory.get_quantity(&"wood_plank") == expected_planks, "Wood planks should survive reload")
 	assert(restored.opened_chests.has("meadow_chest"), "Chest unlock state should survive reload")
