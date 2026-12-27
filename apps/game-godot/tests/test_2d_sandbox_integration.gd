@@ -17,6 +17,18 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
+	assert(world.WORLD_WIDTH == 512 and world.WORLD_HEIGHT == 96, "Starter region should span eight logical chunks")
+	assert(world.chest_nodes.size() == 5, "All five knowledge chest tiers should be placed")
+	var cave_found := false
+	for x in range(world.WORLD_WIDTH):
+		for y in range(world._surface_y(x) + 9, world.WORLD_HEIGHT):
+			if world.get_block(Vector2i(x, y)) == 0:
+				cave_found = true
+				break
+		if cave_found:
+			break
+	assert(cave_found, "Procedural underground caves should exist")
+
 	var target := Vector2i(8, world._surface_y(8) + 1)
 	var original := world.get_block(target)
 	assert(original != 0, "Expected generated dirt below the surface")
