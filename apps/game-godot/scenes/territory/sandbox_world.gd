@@ -1377,6 +1377,8 @@ func load_world() -> bool:
 		biome_player_positions = parsed.get("biome_player_positions", {}).duplicate(true)
 	world_seed = int(parsed.get("seed", world_seed))
 	_generate_world()
+	_create_biome_props()
+	_create_ambient_particles()
 	terrain.tile_set = _make_tile_set()
 	var edits: Dictionary = parsed.get("edits", {})
 	for key in edits:
