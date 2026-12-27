@@ -25,6 +25,28 @@ func _run() -> void:
 
 	assert(WORLD_WIDTH == 512 and WORLD_HEIGHT == 128, "Starter region should span sixteen logical chunks")
 	assert(world.chest_nodes.size() == 5, "All five knowledge chest tiers should be placed")
+	assert(world.tool_label.text.contains("Pickaxe"), "The starter tool should be visible in the HUD")
+	var pickaxe_stone_time: float = world.get_mining_duration(3)
+	var pickaxe_wood_time: float = world.get_mining_duration(WOOD)
+	world.selected_tool_index = 1
+	var axe_wood_time: float = world.get_mining_duration(WOOD)
+	var axe_stone_time: float = world.get_mining_duration(3)
+	assert(axe_wood_time < pickaxe_wood_time, "The axe should mine wood faster than the pickaxe")
+	assert(axe_stone_time > pickaxe_stone_time, "The axe should be inefficient against stone")
+	world.selected_tool_index = 2
+	assert(world.get_mining_duration(DIRT) < world.get_mining_duration(3), "The shovel should specialize in soil")
+	world.selected_tool_index = 0
+	world._refresh_hud()
+	var character_visual: Node = world.player.get_node("Visual")
+	character_visual.call("start_tool_swing", "pickaxe")
+	var held_tool := character_visual.get_node("ToolPivot/HeldTool") as Sprite2D
+	assert(held_tool.texture != null, "The player should render a pixel-art held tool")
+	world.mining_cell = Vector2i(8, world._surface_y(8) + 1)
+	world._update_mining_cracks(0.9)
+	assert(world.mining_crack_overlay.visible, "Mining progress should show a crack overlay")
+	assert(world.mining_crack_lines.all(func(crack: Line2D) -> bool: return crack.visible), "Late mining stages should reveal all crack branches")
+	world._update_mining_cracks(0.0)
+	assert(not world.mining_crack_overlay.visible, "Cracks should disappear when mining stops")
 	assert(world.active_chunks.size() < 16, "Only nearby chunks should be resident")
 	var far_cell := Vector2i(500, world._surface_y(500) - 1)
 	assert(world._set_block(far_cell, DIRT), "Edits in unloaded chunks should be accepted")
@@ -109,6 +131,8 @@ func _run() -> void:
 	world._refresh_active_chunks()
 	assert(world.active_chunks.has("7,0"), "Player should be in the far chunk before saving")
 
+	world.selected_tool_index = 1
+	world._refresh_hud()
 	assert(world.save_world(), "Save should succeed")
 	var expected_item_count: int = world.inventory.get_quantity(item_id)
 	var expected_bricks: int = world.inventory.get_quantity(&"stone_brick")
@@ -125,6 +149,7 @@ func _run() -> void:
 	assert(restored.get_block(placement) != 0, "Placed block should survive reload")
 	assert(restored.inventory.get_quantity(item_id) == expected_item_count, "Inventory should survive reload")
 	assert(restored.selected_item == item_id, "Selected hotbar item should survive reload")
+	assert(restored.selected_tool_index == 1, "Selected tool should survive reload")
 	assert(restored.inventory.get_quantity(&"stone_brick") == expected_bricks, "Crafted items should survive reload")
 	assert(restored.inventory.get_quantity(&"wood_plank") == expected_planks, "Wood planks should survive reload")
 	assert(restored.opened_chests.has("meadow_chest"), "Chest unlock state should survive reload")
