@@ -9,7 +9,7 @@
 
 ## Original runtime material atlas
 
-`systems/art/pixel_art_library.gd` creates a 9-cell-wide RGBA atlas at runtime. Each cell is exactly 24×24:
+`assets/pixel-art/mushroom_meadow_atlas.svg` is the hand-authored source atlas (216×96). It contains nine materials across four 24×24 variants. `systems/art/pixel_art_library.gd` rasterizes it and substitutes the active biome palette before creating the TileSet:
 
 | Tile ID | Material | Visual treatment |
 |---:|---|---|
