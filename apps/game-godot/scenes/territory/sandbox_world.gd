@@ -262,7 +262,7 @@ func _draw_distant_landscape() -> void:
 	match current_biome_id:
 		&"whispering_woods":
 			for x in range(120, WORLD_WIDTH * TILE_SIZE, 336):
-				var trunk_y := 420 - posmod(x / 24, 4) * 12
+				var trunk_y := 420 - posmod(int(x / 24), 4) * 12
 				draw_rect(Rect2(x + 60, trunk_y - 168, 24, 168), Color("#4a493c"))
 				draw_rect(Rect2(x + 12, trunk_y - 192, 120, 48), Color("#315d48"))
 				draw_rect(Rect2(x + 36, trunk_y - 216, 72, 24), Color("#477a53"))
