@@ -26,5 +26,8 @@
       "database_id": "db48786b-64fa-4ffa-a82a-38f5d4601b35",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  "vars": {
+    "BOT_USERNAME": "Mushmindbot"
+  }
 }
