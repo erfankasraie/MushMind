@@ -210,32 +210,33 @@ async function verifyTelegramInitData(initData, botToken) {
 }
 
 async function requirePlayer(request, env) {
-  const browserToken = getCookie(request, BROWSER_SESSION_COOKIE);
-  if (browserToken) {
-    if (!["GET", "HEAD", "OPTIONS"].includes(request.method) && !isSameOriginRequest(request)) return null;
+  const authorization = request.headers.get("authorization") || "";
+  const miniAppMatch = authorization.match(/^tma\\s+(.+)$/i);
+  const widgetMatch = authorization.match(/^tg-widget\\s+([A-Za-z0-9_-]+)$/i);
+  const oidcMatch = authorization.match(/^tg-oidc\\s+([A-Za-z0-9_.-]+)$/i);
+  let user = null;
+
+  if (authorization) {
+    user = miniAppMatch
+      ? await verifyTelegramInitData(miniAppMatch[1], env.BOT_TOKEN)
+      : oidcMatch
+        ? await verifyTelegramOidcToken(oidcMatch[1], env)
+        : widgetMatch
+          ? await verifyTelegramWidgetAuth(decodeWidgetToken(widgetMatch[1]), env.BOT_TOKEN)
+          : null;
+    if (!user) return null;
+  } else {
+    const browserToken = getCookie(request, BROWSER_SESSION_COOKIE);
+    if (!browserToken || (!["GET", "HEAD", "OPTIONS"].includes(request.method) && !isSameOriginRequest(request))) return null;
     const tokenHash = await hashBrowserSessionToken(browserToken);
     const now = Math.floor(Date.now() / 1000);
-    const browserPlayer = await env.DB.prepare(`
+    return await env.DB.prepare(`
       SELECT p.id, p.telegram_id, p.username, p.first_name, p.last_name, p.points, p.coins, p.xp, p.created_at
       FROM browser_sessions s
       JOIN players p ON p.id = s.player_id
       WHERE s.token_hash = ? AND s.expires_at > ?
-    `).bind(tokenHash, now).first();
-    return browserPlayer || null;
+    `).bind(tokenHash, now).first() || null;
   }
-
-  const authorization = request.headers.get("authorization") || "";
-  const miniAppMatch = authorization.match(/^tma\s+(.+)$/i);
-  const widgetMatch = authorization.match(/^tg-widget\s+([A-Za-z0-9_-]+)$/i);
-  const oidcMatch = authorization.match(/^tg-oidc\s+([A-Za-z0-9_.-]+)$/i);
-  const user = miniAppMatch
-    ? await verifyTelegramInitData(miniAppMatch[1], env.BOT_TOKEN)
-    : oidcMatch
-      ? await verifyTelegramOidcToken(oidcMatch[1], env)
-      : widgetMatch
-        ? await verifyTelegramWidgetAuth(decodeWidgetToken(widgetMatch[1]), env.BOT_TOKEN)
-        : null;
-  if (!user) return null;
 
   const telegramId = String(user.id);
   const columns = "id, telegram_id, username, first_name, last_name, points, coins, xp, created_at";
