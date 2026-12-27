@@ -2,7 +2,7 @@
 
 ## Art direction
 
-- World grid: 24×24 source pixels per terrain tile.
+- World grid: 24×24 source pixels per terrain tile; character frames use 24×48 cells.
 - Local gameplay remains flat, side-view 2D. Global spherical geography is still shown only through the exploration map.
 - Pixel edges use nearest-neighbour texture filtering. The project enables 2D transform pixel snapping to reduce subpixel shimmer.
 - Character art uses 24×48 sprite frames assembled from a hand-authored multi-row SVG sheet. Nearest-neighbour filtering and pixel snapping preserve crisp edges.
