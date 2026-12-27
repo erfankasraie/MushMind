@@ -10,6 +10,41 @@ const json = (data, status = 200) =>
 
 const encoder = new TextEncoder();
 const DAY_SECONDS = 24 * 60 * 60;
+const BROWSER_SESSION_COOKIE = "__Host-mushmind_session";
+const BROWSER_SESSION_TTL_SECONDS = 30 * DAY_SECONDS;
+
+function getCookie(request, name) {
+  const cookieHeader = request.headers.get("cookie") || "";
+  for (const part of cookieHeader.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 0) continue;
+    if (part.slice(0, separator).trim() === name) return part.slice(separator + 1).trim();
+  }
+  return null;
+}
+
+function isSameOriginRequest(request) {
+  const origin = request.headers.get("origin");
+  return Boolean(origin && origin === new URL(request.url).origin);
+}
+
+function newBrowserSessionToken() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return base64UrlEncode(bytes);
+}
+
+async function hashBrowserSessionToken(token) {
+  return hex(await crypto.subtle.digest("SHA-256", encoder.encode(token)));
+}
+
+function browserSessionCookie(token, maxAge = BROWSER_SESSION_TTL_SECONDS) {
+  return `${BROWSER_SESSION_COOKIE}=${token}; Max-Age=${maxAge}; Path=/; Secure; HttpOnly; SameSite=Lax`;
+}
+
+function clearBrowserSessionCookie() {
+  return `${BROWSER_SESSION_COOKIE}=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Lax`;
+}
 
 function constantTimeEqual(a = "", b = "") {
   if (a.length !== b.length) return false;
@@ -175,6 +210,20 @@ async function verifyTelegramInitData(initData, botToken) {
 }
 
 async function requirePlayer(request, env) {
+  const browserToken = getCookie(request, BROWSER_SESSION_COOKIE);
+  if (browserToken) {
+    if (!["GET", "HEAD", "OPTIONS"].includes(request.method) && !isSameOriginRequest(request)) return null;
+    const tokenHash = await hashBrowserSessionToken(browserToken);
+    const now = Math.floor(Date.now() / 1000);
+    const browserPlayer = await env.DB.prepare(`
+      SELECT p.id, p.telegram_id, p.username, p.first_name, p.last_name, p.points, p.coins, p.xp, p.created_at
+      FROM browser_sessions s
+      JOIN players p ON p.id = s.player_id
+      WHERE s.token_hash = ? AND s.expires_at > ?
+    `).bind(tokenHash, now).first();
+    return browserPlayer || null;
+  }
+
   const authorization = request.headers.get("authorization") || "";
   const miniAppMatch = authorization.match(/^tma\s+(.+)$/i);
   const widgetMatch = authorization.match(/^tg-widget\s+([A-Za-z0-9_-]+)$/i);
@@ -368,6 +417,23 @@ async function handleApi(request, env, url) {
     return json({ nonce: await createTelegramLoginNonce(env.BOT_TOKEN) });
   }
 
+  if (request.method === "GET" && url.pathname === "/api/auth/session") {
+    const player = await requirePlayer(request, env);
+    return json({ authenticated: Boolean(player), player: player || null });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/auth/logout") {
+    if (!isSameOriginRequest(request)) return json({ error: "same_origin_required" }, 403);
+    const token = getCookie(request, BROWSER_SESSION_COOKIE);
+    if (token) {
+      const tokenHash = await hashBrowserSessionToken(token);
+      await env.DB.prepare("DELETE FROM browser_sessions WHERE token_hash = ?").bind(tokenHash).run();
+    }
+    const response = json({ ok: true });
+    response.headers.append("set-cookie", clearBrowserSessionCookie());
+    return response;
+  }
+
   if (request.method === "POST" && url.pathname === "/api/auth/telegram-oidc") {
     if (!env.TELEGRAM_LOGIN_CLIENT_ID || !env.BOT_TOKEN) return json({ error: "telegram_oidc_unavailable" }, 503);
     const contentLength = Number(request.headers.get("content-length") || 0);
@@ -388,7 +454,18 @@ async function handleApi(request, env, url) {
       "language_code = excluded.language_code, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
     ).bind("tg_" + telegramId, telegramId, user.username, user.first_name, user.last_name, user.language_code).run();
     const player = await env.DB.prepare("SELECT " + columns + " FROM players WHERE telegram_id = ?").bind(telegramId).first();
-    return json({ auth_token: supplied.id_token, player });
+    const sessionToken = newBrowserSessionToken();
+    const tokenHash = await hashBrowserSessionToken(sessionToken);
+    const now = Math.floor(Date.now() / 1000);
+    const expiresAt = now + BROWSER_SESSION_TTL_SECONDS;
+    await env.DB.prepare("DELETE FROM browser_sessions WHERE expires_at <= ?").bind(now).run();
+    await env.DB.prepare(`
+      INSERT INTO browser_sessions (token_hash, player_id, created_at, last_seen_at, expires_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).bind(tokenHash, player.id, now, now, expiresAt).run();
+    const response = json({ player, session: { expires_at: expiresAt } });
+    response.headers.append("set-cookie", browserSessionCookie(sessionToken));
+    return response;
   }
 
   if (request.method === "GET" && url.pathname === "/api/health") {
