@@ -607,7 +607,9 @@ async function renderForestPath(payload) {
             art.style.backgroundPosition = "0% 0%";
             art.style.opacity = "1";
             stage.classList.add("is-opening");
-            coverHitbox.disabled = true;\n            coverHitbox.hidden = true;\n            await playSprite(art, openSprite, 4, 3, 12, 60);
+            coverHitbox.disabled = true;
+            coverHitbox.hidden = true;
+            await playSprite(art, openSprite, 4, 3, 12, 60);
             opened = true;
             stage.classList.remove("is-closed", "is-opening");
             stage.classList.add("is-open");
@@ -656,7 +658,8 @@ async function renderForestPath(payload) {
           spread.classList.add("is-turning");
           const src = direction === "next" ? rightTurnSprite : leftTurnSprite;
           await preloadSprite(src);
-          await preloadSprite(src);\n          await playSprite(turnLayer, src, 4, 4, 15, 60);
+          await preloadSprite(src);
+          await playSprite(turnLayer, src, 4, 4, 15, 60);
           currentPage = target;
           renderSpread();
           turnLayer.style.opacity = "0";
