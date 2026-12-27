@@ -55,13 +55,13 @@ func _ready() -> void:
 	chunk = ChunkScript.new(41721)
 	_load_game()
 	_create_environment()
+	_reset_spawn()
 	_create_planet()
 	_create_chunk_surface()
 	_create_chest_marker()
 	_create_avatar()
 	_create_camera()
 	_create_hud()
-	_reset_spawn()
 
 
 func _process(delta: float) -> void:
