@@ -57,3 +57,16 @@
 - Touch and keyboard controls both work.
 - Prototype clearly states edits are temporary and no account data or rewards are saved.
 - No production D1 migration or reward write occurs.
+
+
+## Backend slice (implemented in branch; migration not applied remotely)
+- Additive migration `0010_territory_persistence.sql` introduces player-owned territories, revisioned chunk deltas, inventory, chest definitions/instances and server-validated chest attempts.
+- Authenticated API:
+  - `GET /api/territory`: initializes/returns the player's starter territory, persisted chunks, inventory and chest instances.
+  - `PUT /api/territory/chunks/:chunkX/:chunkY`: accepts up to 64 bounded tile edits with optimistic revision checking. Chunk coordinates are bounded to -16..16 and tiles to 32×32.
+  - `POST /api/territory/chests/:chestId/open`: issues a server-selected question matching the chest tier; correct answers are never sent to the client.
+  - `POST /api/territory/chests/:chestId/answer`: validates the selected option against the stored question and grants the chest reward once.
+- Chest rewards update inventory and player XP/coins in a D1 batch, with a unique reward idempotency key and a one-time chest state transition.
+- The initial starter territory contains three tiered knowledge chests and starter material quantities. Chest question availability depends on active questions existing for the matching difficulty.
+- This is the first persistence slice, not yet a full Terraria simulation: player movement/position authority, mining tool rules, inventory-cost validation for placed blocks, chunk generation and multiplayer permissions remain follow-up work.
+- CI validates the migration locally; production D1 migration and Worker deployment are separate release steps and have not been performed by this branch.
