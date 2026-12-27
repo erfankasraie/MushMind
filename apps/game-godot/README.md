@@ -34,4 +34,4 @@ The starter platforms and ground use collision shapes. The character and environ
 - No account login, cloud sync, D1 writes, inventory persistence, XP, coins or rewards are connected yet.
 - Progress is temporary and resets when the game restarts.
 
-See [the client technical design](../../docs/godot-client/TECHNICAL_DESIGN.md) for the planned web/Godot/backend split.
+See [the client technical design](../../docs/godot-client/TECHNICAL_DESIGN.md) for the planned web/Godot/backend split and [the spherical shared-world architecture proposal](../../docs/godot-client/SPHERICAL_WORLD_ARCHITECTURE.md) for the deterministic planet, region streaming and multiplayer design.
