@@ -261,7 +261,6 @@ func _draw_distant_landscape() -> void:
 			far_color = Color("#6995b8")
 			middle_color = Color("#8ab6d0")
 			near_color = Color("#b3d5e4")
-	var viewport_width := 30000
 	for index in range(-2, 46):
 		var x := index * 288
 		var peak := 300 - posmod(index * 37 + 12, 6) * 24
