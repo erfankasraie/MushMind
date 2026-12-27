@@ -8,7 +8,7 @@ const tg = window.Telegram?.WebApp;
 let browserSessionAuthenticated = false;
 let widgetConfig = null;
 let telegramLoginScriptPromise = null;
-const game = { sessionId: null, pendingSessionId: null, question: null, answered: false, finished: false, count: 0, questionLimit: 0, deadlineAt: 0, timerId: null, loading: false, orderedItems: [], retry: null };
+const game = { sessionId: null, pendingSessionId: null, categorySlug: null, stageNumber: 1, stageDetails: null, livesRemaining: 3, correctAnswers: 0, question: null, answered: false, finished: false, count: 0, questionLimit: 8, deadlineAt: 0, timerId: null, loading: false, orderedItems: [], retry: null };
 let playerSnapshot = null;
 let worldSnapshot = null;
 
@@ -98,7 +98,9 @@ async function api(path, options = {}, timeoutMs = 15000) {
       if (!response.ok) {
         if (response.status === 401 && !tg?.initData) browserSessionAuthenticated = false;
         const messages = {
-          category_has_no_questions: "برای این مرحله هنوز سؤالی ثبت نشده است.",
+          category_has_no_questions: "برای این جنگل هنوز پنج پرسش فعال وجود ندارد.",
+          insufficient_coins: "برای ورود به مرحله ۵۰ سکه لازم داری.",
+          coin_refill_cooldown: "سکه‌هات تموم شده؛ پس از پایان زمان انتظار روزانه دوباره می‌تونی بازی کنی.",
           category_not_found: "این مرحله در حال حاضر فعال نیست.",
           question_already_answered: "این سؤال قبلاً پاسخ داده شده است.",
           session_not_active: "این دور بازی دیگر فعال نیست؛ یک دور تازه شروع کن.",
@@ -415,6 +417,32 @@ function setGameMessage(message) {
   document.getElementById("game-feedback").textContent = message || "";
 }
 
+function renderBossIntro() {
+  const panel = document.getElementById("game-boss-intro");
+  if (!panel) return;
+  const boss = game.stageDetails?.is_boss ? game.stageDetails.boss : null;
+  panel.hidden = !boss;
+  if (!boss) return;
+  const image = panel.querySelector(".game-boss-image");
+  image.src = boss.image_url || "/art/logo.webp";
+  image.alt = boss.name;
+  panel.querySelector(".game-boss-name").textContent = boss.name;
+  panel.querySelector(".game-boss-title").textContent = boss.title;
+  panel.querySelector(".game-boss-appearance").textContent = boss.appearance;
+  panel.querySelector(".game-boss-story").textContent = boss.story;
+}
+
+function renderPathTrack() {
+  const track = document.getElementById("game-path-track");
+  if (!track) return;
+  [...track.children].forEach((node, index) => {
+    node.classList.toggle("is-complete", index < game.correctAnswers);
+    node.classList.toggle("is-current", index === game.correctAnswers && game.correctAnswers < 5);
+    node.setAttribute("aria-label", index < game.correctAnswers ? "پاسخ درست" : "در انتظار پاسخ");
+  });
+  track.setAttribute("aria-valuenow", String(game.correctAnswers));
+}
+
 function openGame() {
   gameBack.hidden = false;
   document.body.classList.add("game-open");
@@ -434,6 +462,12 @@ async function startGame(slug) {
   game.finished = false;
   game.answered = false;
   game.sessionId = null;
+  game.categorySlug = slug;
+  game.stageNumber = 1;
+  game.stageDetails = null;
+  renderBossIntro();
+  game.livesRemaining = 3;
+  game.correctAnswers = 0;
   game.retry = null;
   openGame();
   document.getElementById("game-title").textContent = "آماده‌سازی آزمون";
@@ -460,13 +494,20 @@ async function startGame(slug) {
     game.pendingSessionId = null;
     game.count = 0;
     game.questionLimit = session.question_limit;
+    game.stageNumber = Number(session.stage_number || 1);
+    game.stageDetails = session.stage_details || null;
+    renderBossIntro();
+    game.livesRemaining = Number(session.lives_remaining ?? 3);
+    game.correctAnswers = Number(session.correct_answers || 0);
+    renderPathTrack();
     game.finished = false;
     const categoryTitles = {
       database: "پایگاه داده",
       it: "فناوری اطلاعات",
       computer: "کامپیوتر",
     };
-    document.getElementById("game-title").textContent = categoryTitles[slug] || "آزمون MushMind";
+    document.getElementById("game-title").textContent = game.stageDetails?.is_boss ? `👹 ${game.stageDetails.boss.name}` : (session.forest_title_fa || categoryTitles[slug] || "آزمون MushMind");
+    document.getElementById("game-progress").textContent = `مرحله ${game.stageNumber.toLocaleString("fa-IR")}${game.stageDetails?.is_boss ? ` · 👹 باس: ${game.stageDetails.boss.name}` : ""} · ❤️ ۳ جان · ورود ۵۰ سکه`;
     await loadQuestion(started.question ? started : null);
   } catch (error) {
     game.loading = false;
@@ -546,8 +587,17 @@ async function submitPuzzleAnswer() {
         ? `عالی بود! ترتیب را درست پیدا کردی و ${result.xp_awarded} XP گرفتی. ${result.explanation || ""}`
         : `ترتیب درست: ${solution || "—"}. ${result.explanation || ""}`);
     game.count += 1;
-    document.getElementById("game-next").textContent = "چالش بعدی";
-    document.getElementById("game-next").hidden = false;
+    game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
+    game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
+    renderPathTrack();
+    document.getElementById("game-progress").textContent = `درست ${game.correctAnswers}/۵ · ❤️ ${game.livesRemaining}`;
+    const next = document.getElementById("game-next");
+    if (result.failed) {
+      next.textContent = "تلاش دوباره برای همین مرحله";
+      game.retry = () => startGame(game.categorySlug);
+      setGameMessage("سه جانت تمام شد؛ برای تلاش دوباره ۵۰ سکه لازم است.");
+    } else next.textContent = "چالش بعدی";
+    next.hidden = false;
     void refreshPlayer({ retries: 0 });
   } catch (error) {
     game.answered = false;
@@ -571,7 +621,10 @@ async function loadQuestion(preloadedResult = null) {
     const result = preloadedResult || await api(`/api/sessions/${game.sessionId}/questions`);
     if (result.finished || !result.question) {
       game.loading = false;
-      return finishGame();
+      game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
+      game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
+      renderPathTrack();
+      return finishGame(Boolean(result.failed));
     }
     game.loading = false;
     game.retry = null;
@@ -581,8 +634,10 @@ async function loadQuestion(preloadedResult = null) {
     game.question = result.question;
     game.count = Number(result.question_number || game.count + 1) - 1;
     game.questionLimit = Number(result.question_limit || game.questionLimit);
+    game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
+    game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
     document.getElementById("game-progress").textContent =
-      `${(game.question.challenge_type === "sequence" ? "معمای" : "پرسش")} ${(game.count + 1).toLocaleString("fa-IR")} از ${game.questionLimit.toLocaleString("fa-IR")}`;
+      `مرحله ${game.stageNumber.toLocaleString("fa-IR")}${game.stageDetails?.is_boss ? ` · 👹 ${game.stageDetails.boss.name}` : ""} · درست ${game.correctAnswers.toLocaleString("fa-IR")}/۵ · ❤️ ${game.livesRemaining.toLocaleString("fa-IR")} · سؤال ${(game.count + 1).toLocaleString("fa-IR")}`;
     document.getElementById("game-question").textContent = game.question.prompt;
     startQuestionTimer(result.deadline_at);
     if (game.question.challenge_type === "sequence") {
@@ -622,15 +677,22 @@ async function submitTimeout() {
   stopQuestionTimer();
   document.querySelectorAll(".game-option, .puzzle-controls button, .puzzle-submit").forEach((button) => { button.disabled = true; });
   try {
-    await api(`/api/sessions/${game.sessionId}/answers`, {
+    const result = await api(`/api/sessions/${game.sessionId}/answers`, {
       method: "POST",
       body: JSON.stringify({ question_id: game.question.id, timed_out: true }),
     });
     game.count += 1;
     telegramHaptic("light");
     setGameMessage("زمان پاسخ‌گویی تمام شد؛ بریم سراغ پرسش بعدی.");
+    game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
+    game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
+    renderPathTrack();
     const next = document.getElementById("game-next");
-    next.textContent = "پرسش بعدی";
+    if (result.failed) {
+      next.textContent = "تلاش دوباره برای همین مرحله";
+      game.retry = () => startGame(game.categorySlug);
+      setGameMessage("سه جانت تمام شد؛ برای تلاش دوباره ۵۰ سکه لازم است.");
+    } else next.textContent = "پرسش بعدی";
     next.hidden = false;
     void refreshPlayer({ retries: 0 });
   } catch (error) {
@@ -656,11 +718,22 @@ async function submitAnswer(selected, selectedButton) {
     setGameMessage(result.timed_out
       ? "زمان پاسخ‌گویی تمام شد؛ این سؤال امتیازی نداشت."
       : result.correct
-        ? `آفرین! ۱۰ امتیاز و ۵ سکه گرفتی. ${result.explanation || ""}`
+        ? `آفرین! ۱۰ امتیاز گرفتی. ${result.explanation || ""}`
         : `این بار درست نبود. ${result.explanation || ""}`);
     game.count += 1;
-    document.getElementById("game-next").textContent = "سؤال بعدی";
-    document.getElementById("game-next").hidden = false;
+    game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
+    game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
+    renderPathTrack();
+    document.getElementById("game-progress").textContent = `درست ${game.correctAnswers}/۵ · ❤️ ${game.livesRemaining}`;
+    const next = document.getElementById("game-next");
+    if (result.failed) {
+      next.textContent = "تلاش دوباره برای همین مرحله";
+      game.retry = () => startGame(game.categorySlug);
+      setGameMessage("سه جانت تمام شد؛ پیشرفت مرحله‌های قبلی حفظ شده. برای تلاش دوباره ۵۰ سکه لازم است.");
+    } else {
+      next.textContent = "سؤال بعدی";
+    }
+    next.hidden = false;
     void refreshPlayer({ retries: 0 });
   } catch (error) {
     game.answered = false;
@@ -669,19 +742,28 @@ async function submitAnswer(selected, selectedButton) {
   }
 }
 
-async function finishGame() {
+async function finishGame(failed = false) {
   game.finished = true;
   try {
-    const { session } = await api(`/api/sessions/${game.sessionId}/complete`, { method: "POST" });
+    const { session, failed: serverFailed, coins_awarded: coinsAwarded, stage_details: stageDetails } = await api(`/api/sessions/${game.sessionId}/complete`, { method: "POST" });
+    game.stageDetails = stageDetails || game.stageDetails;
+    renderBossIntro();
+    const lost = failed || serverFailed || session?.status === "abandoned";
     stopQuestionTimer();
-    document.getElementById("game-timer").textContent = "تمام شد";
-    document.getElementById("game-progress").textContent = "پایان بازی";
-    document.getElementById("game-question").textContent =
-      `آزمون تمام شد! امتیاز این دور: ${Number(session.score).toLocaleString("fa-IR")}`;
+    document.getElementById("game-timer").textContent = lost ? "پایان تلاش" : "مرحله کامل شد";
+    document.getElementById("game-progress").textContent = lost ? "سه جان تمام شد" : "مرحله بعدی باز شد";
+    document.getElementById("game-question").textContent = lost
+      ? `این تلاش تمام شد؛ ${Number(session?.correct_answers || game.correctAnswers).toLocaleString("fa-IR")} پاسخ درست دادی.`
+      : `مرحله ${Number(session?.stage_number || game.stageNumber).toLocaleString("fa-IR")} را کامل کردی! امتیاز: ${Number(session.score).toLocaleString("fa-IR")}`;
     document.getElementById("game-options").replaceChildren();
-    setGameMessage("خسته نباشی! برای بازی دوباره یکی از دنیاها را انتخاب کن.");
+    setGameMessage(lost
+      ? "مرحله‌های قبلی جنگل حفظ شده‌اند. برای شروع دوباره همین مرحله ۵۰ سکه لازم است."
+      : game.stageDetails?.is_boss
+        ? `👑 ${game.stageDetails.boss.name} را شکست دادی! ${Number(coinsAwarded || 0).toLocaleString("fa-IR")} سکه جایزه گرفتی.`
+        : `آفرین! پنج پاسخ درست دادی و مسیرت یک مرحله جلو رفت؛ ${Number(coinsAwarded || 0).toLocaleString("fa-IR")} سکه جایزه گرفتی.`);
     const next = document.getElementById("game-next");
-    next.textContent = "بستن";
+    next.textContent = lost ? "تلاش دوباره برای همین مرحله" : "بستن";
+    if (lost) game.retry = () => startGame(game.categorySlug);
     next.hidden = false;
     void refreshPlayer({ retries: 0 });
   } catch (error) {

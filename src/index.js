@@ -1,6 +1,7 @@
 import { getLevelProgress, utcDateKey, XP_REWARDS } from "./progression.js";
 import { evaluateSequenceAnswer } from "./puzzles.js";
 import { getQuizConfig, shuffleOptionOrder, reorderOptions, getOriginalOptionIndex, getDisplayedOptionIndex } from "./quiz.js";
+import { PATH_RULES, evaluatePathProgress, getStageDetails, nextStageNumber } from "./path-progression.js";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -246,8 +247,8 @@ async function requirePlayer(request, env) {
   if (existing) return existing;
 
   const inserted = await env.DB.prepare(`
-    INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code, coins)
+    VALUES (?, ?, ?, ?, ?, ?, 100)
     ON CONFLICT(telegram_id) DO NOTHING
     RETURNING ${columns}
   `).bind(
@@ -286,8 +287,8 @@ async function handleTelegramWebhook(request, env) {
   const user = message.from;
   const telegramId = String(user.id);
   await env.DB.prepare(`
-    INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code, coins)
+    VALUES (?, ?, ?, ?, ?, ?, 100)
     ON CONFLICT(telegram_id) DO UPDATE SET
       username = excluded.username,
       first_name = excluded.first_name,
@@ -451,8 +452,8 @@ async function handleApi(request, env, url) {
     const telegramId = String(user.id);
     const columns = "id, telegram_id, username, first_name, last_name, points, coins, xp, created_at";
     await env.DB.prepare(
-      "INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code) " +
-      "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(telegram_id) DO UPDATE SET " +
+      "INSERT INTO players (id, telegram_id, username, first_name, last_name, language_code, coins) " +
+      "VALUES (?, ?, ?, ?, ?, ?, 100) ON CONFLICT(telegram_id) DO UPDATE SET " +
       "username = excluded.username, first_name = excluded.first_name, last_name = excluded.last_name, " +
       "language_code = excluded.language_code, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
     ).bind("tg_" + telegramId, telegramId, user.username, user.first_name, user.last_name, user.language_code).run();
@@ -482,7 +483,7 @@ async function handleApi(request, env, url) {
 
   if (request.method === "GET" && url.pathname === "/api/categories") {
     const { results } = await env.DB.prepare(
-      "SELECT id, slug, title_fa, sort_order FROM quiz_categories WHERE is_active = 1 ORDER BY sort_order, title_fa"
+      "SELECT c.id, c.slug, c.title_fa, c.sort_order, f.biome_slug, f.title_fa AS forest_title_fa, f.description_fa AS forest_description_fa, f.accent_color, f.hero_icon FROM quiz_categories c LEFT JOIN category_forests f ON f.category_id = c.id AND f.is_active = 1 WHERE c.is_active = 1 ORDER BY c.sort_order, c.title_fa"
     ).all();
     return json({ categories: results || [] });
   }
@@ -699,15 +700,16 @@ async function handleApi(request, env, url) {
     // Resolve the category and its active question count in one D1 read, alongside idempotency lookup.
     const [category, existing] = await Promise.all([
       env.DB.prepare(`
-        SELECT id, (
-          SELECT COUNT(*) FROM questions q
-          WHERE q.category_id = quiz_categories.id AND q.is_active = 1
-        ) AS available_count
-        FROM quiz_categories
-        WHERE (id = ? OR slug = ?) AND is_active = 1
+        SELECT c.id, c.slug, c.title_fa,
+          f.biome_slug, f.title_fa AS forest_title_fa, f.description_fa AS forest_description_fa,
+          f.accent_color, f.hero_icon,
+          (SELECT COUNT(*) FROM questions q WHERE q.category_id = c.id AND q.is_active = 1) AS available_count
+        FROM quiz_categories c
+        LEFT JOIN category_forests f ON f.category_id = c.id AND f.is_active = 1
+        WHERE (c.id = ? OR c.slug = ?) AND c.is_active = 1
       `).bind(categoryId || null, categorySlug || null).first(),
       env.DB.prepare(
-        "SELECT id, category_id, status, question_limit, time_limit_seconds, player_level FROM game_sessions WHERE id = ? AND player_id = ?"
+        "SELECT id, category_id, status, question_limit, time_limit_seconds, player_level, stage_number, lives_remaining, correct_answers, wrong_answers FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(requestedSessionId, player.id).first(),
     ]);
     if (!category) return json({ error: "category_not_found" }, 404);
@@ -715,25 +717,75 @@ async function handleApi(request, env, url) {
     // A retry after a lost response must return the original session, not create another one.
     if (existing) {
       if (existing.category_id !== category.id) return json({ error: "session_conflict" }, 409);
-      return json({ session: { ...existing } });
+      return json({ session: { ...existing, category_slug: category.slug, stage_details: getStageDetails(category.slug, existing.stage_number) } });
     }
 
     const level = getLevelProgress(player.xp || 0).level;
-    if (!Number(category.available_count)) return json({ error: "category_has_no_questions" }, 409);
+    if (Number(category.available_count) < PATH_RULES.correctAnswersPerStage) return json({ error: "category_has_no_questions" }, 409);
+
+    // One stage costs 50 coins. A player with an empty wallet receives 50 coins once every 24 hours.
+    const progress = await env.DB.prepare(
+      "SELECT highest_completed_stage FROM player_category_progress WHERE player_id = ? AND category_id = ?"
+    ).bind(player.id, category.id).first();
+    const stageNumber = nextStageNumber(progress?.highest_completed_stage);
+    let wallet = await env.DB.prepare("SELECT coins FROM players WHERE id = ?").bind(player.id).first();
+    if (Number(wallet?.coins || 0) < PATH_RULES.stageEntryCoins) {
+      const refill = await env.DB.prepare("SELECT last_refill_at FROM player_coin_refills WHERE player_id = ?").bind(player.id).first();
+      const nowMs = Date.now();
+      const lastRefillMs = refill?.last_refill_at ? Date.parse(refill.last_refill_at) : 0;
+      if (!lastRefillMs) {
+        const cooldownStartedAt = new Date(nowMs).toISOString();
+        await env.DB.prepare("INSERT OR IGNORE INTO player_coin_refills (player_id, last_refill_at) VALUES (?, ?)").bind(player.id, cooldownStartedAt).run();
+        const availableAt = new Date(nowMs + PATH_RULES.dailyRefillSeconds * 1000).toISOString();
+        return json({ error: "coin_refill_cooldown", available_at: availableAt }, 429);
+      }
+      if (nowMs - lastRefillMs < DAY_SECONDS * 1000) {
+        const availableAt = new Date(lastRefillMs + PATH_RULES.dailyRefillSeconds * 1000).toISOString();
+        return json({ error: "coin_refill_cooldown", available_at: availableAt }, 429);
+      }
+      const refillAt = new Date(nowMs).toISOString();
+      const refillResults = await env.DB.batch([
+        env.DB.prepare("UPDATE player_coin_refills SET last_refill_at = ? WHERE player_id = ? AND last_refill_at <= ?")
+          .bind(refillAt, player.id, new Date(nowMs - PATH_RULES.dailyRefillSeconds * 1000).toISOString()),
+        env.DB.prepare("UPDATE players SET coins = coins + ?, updated_at = ? WHERE id = ? AND coins < ? AND changes() = 1")
+          .bind(PATH_RULES.dailyRefillCoins, refillAt, player.id, PATH_RULES.stageEntryCoins),
+      ]);
+      if (!refillResults[0]?.meta?.changes) {
+        const latest = await env.DB.prepare("SELECT last_refill_at FROM player_coin_refills WHERE player_id = ?").bind(player.id).first();
+        const latestMs = Date.parse(latest?.last_refill_at || refillAt);
+        return json({ error: "coin_refill_cooldown", available_at: new Date(latestMs + DAY_SECONDS * 1000).toISOString() }, 429);
+      }
+      wallet = await env.DB.prepare("SELECT coins FROM players WHERE id = ?").bind(player.id).first();
+    }
+    if (Number(wallet?.coins || 0) < PATH_RULES.stageEntryCoins) return json({ error: "insufficient_coins" }, 409);
+
     const config = getQuizConfig(level, Number(category.available_count));
+    const stageConfig = { ...config, question_limit: PATH_RULES.maxQuestionsPerStage };
     try {
-      await env.DB.prepare(
-        "INSERT INTO game_sessions (id, player_id, category_id, question_limit, time_limit_seconds, player_level) VALUES (?, ?, ?, ?, ?, ?)"
-      ).bind(requestedSessionId, player.id, category.id, config.question_limit, config.time_limit_seconds, level).run();
+      const chargedAndCreated = await env.DB.batch([
+        env.DB.prepare("UPDATE players SET coins = coins - ?, updated_at = ? WHERE id = ? AND coins >= ?")
+          .bind(PATH_RULES.stageEntryCoins, new Date().toISOString(), player.id, PATH_RULES.stageEntryCoins),
+        env.DB.prepare(
+          `INSERT INTO game_sessions (id, player_id, category_id, question_limit, time_limit_seconds, player_level, stage_number, lives_remaining, correct_answers, wrong_answers) SELECT ?, ?, ?, ${PATH_RULES.maxQuestionsPerStage}, ?, ?, ?, ${PATH_RULES.livesPerStage}, 0, 0 WHERE changes() = 1`
+        ).bind(requestedSessionId, player.id, category.id, config.time_limit_seconds, level, stageNumber),
+        env.DB.prepare(`
+          INSERT INTO player_coin_refills (player_id, last_refill_at)
+          SELECT ?, ? WHERE (SELECT coins FROM players WHERE id = ?) < 50
+          ON CONFLICT(player_id) DO UPDATE SET last_refill_at = excluded.last_refill_at
+        `).bind(player.id, new Date().toISOString(), player.id),
+      ]);
+      if (!chargedAndCreated[0]?.meta?.changes || !chargedAndCreated[1]?.meta?.changes) {
+        return json({ error: "insufficient_coins" }, 409);
+      }
     } catch (error) {
-      // Concurrent retries can race between lookup and insert. Recover only the matching session.
+      // D1 batch rolls back the charge if an idempotent session insert races or fails.
       const raced = await env.DB.prepare(
-        "SELECT id, category_id, status, question_limit, time_limit_seconds, player_level FROM game_sessions WHERE id = ? AND player_id = ?"
+        "SELECT id, category_id, status, question_limit, time_limit_seconds, player_level, stage_number, lives_remaining, correct_answers, wrong_answers FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(requestedSessionId, player.id).first();
       if (!raced || raced.category_id !== category.id) throw error;
-      return json({ session: { ...raced } });
+      return json({ session: { ...raced, category_slug: category.slug, stage_details: getStageDetails(category.slug, raced.stage_number) } });
     }
-    const session = { id: requestedSessionId, category_id: category.id, status: "active", ...config, player_level: level };
+    const session = { id: requestedSessionId, category_id: category.id, category_slug: category.slug, status: "active", ...stageConfig, player_level: level, stage_number: stageNumber, stage_details: getStageDetails(category.slug, stageNumber), lives_remaining: PATH_RULES.livesPerStage, correct_answers: 0, wrong_answers: 0, coins_charged: PATH_RULES.stageEntryCoins, biome_slug: category.biome_slug, forest_title_fa: category.forest_title_fa, forest_description_fa: category.forest_description_fa, accent_color: category.accent_color, hero_icon: category.hero_icon };
     const firstQuestion = await assignFirstSessionQuestion(env, player, session);
     return json({ session, ...(firstQuestion || {}) }, 201);
   }
@@ -742,18 +794,24 @@ async function handleApi(request, env, url) {
   if (sessionMatch) {
     const [, sessionId, action] = sessionMatch;
     const session = await env.DB.prepare(`
-      SELECT id, category_id, status, score, question_limit, time_limit_seconds, player_level,
-        (SELECT COUNT(*) FROM answers WHERE session_id = game_sessions.id) AS answered_count
-      FROM game_sessions WHERE id = ? AND player_id = ?
+      SELECT gs.id, gs.category_id, c.slug AS category_slug, gs.status, gs.score, gs.question_limit, gs.time_limit_seconds, gs.player_level,
+        gs.stage_number, gs.lives_remaining, gs.correct_answers, gs.wrong_answers,
+        (SELECT COUNT(*) FROM answers WHERE session_id = gs.id) AS answered_count
+      FROM game_sessions gs JOIN quiz_categories c ON c.id = gs.category_id WHERE gs.id = ? AND gs.player_id = ?
     `).bind(sessionId, player.id).first();
     if (!session) return json({ error: "session_not_found" }, 404);
 
     if (request.method === "GET" && action === "questions") {
+      const pathOutcome = evaluatePathProgress(session);
+      if (session.status === "abandoned" || pathOutcome === "failed") return json({ question: null, finished: true, failed: true, stage_number: session.stage_number, lives_remaining: 0, correct_answers: session.correct_answers, question_limit: session.question_limit });
+      if (session.status === "completed" || pathOutcome === "completed") return json({ question: null, finished: true, completed: true, stage_number: session.stage_number, lives_remaining: session.lives_remaining, correct_answers: session.correct_answers, question_limit: session.question_limit });
       if (session.status !== "active") return json({ error: "session_not_active" }, 409);
       const now = new Date();
       let answered = { count: Number(session.answered_count || 0) };
-      if (Number(answered?.count || 0) >= Number(session.question_limit || 5)) {
-        return json({ question: null, finished: true, question_limit: session.question_limit });
+      if (Number(session.wrong_answers) >= 3 || Number(answered?.count || 0) >= Number(session.question_limit || 8)) {
+        await env.DB.prepare("UPDATE game_sessions SET status = 'abandoned', completed_at = ? WHERE id = ? AND status = 'active' AND wrong_answers >= 3")
+          .bind(now.toISOString(), sessionId).run();
+        return json({ question: null, finished: true, failed: Number(session.wrong_answers) >= 3, stage_number: session.stage_number, lives_remaining: session.lives_remaining, correct_answers: session.correct_answers, question_limit: session.question_limit });
       }
       let assignment = await env.DB.prepare(`
         SELECT q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json,
@@ -896,7 +954,7 @@ async function handleApi(request, env, url) {
       }
       const answerId = crypto.randomUUID();
       const points = correct ? 10 : 0;
-      const coins = correct ? 5 : 0;
+      const coins = 0;
       const xp = timedOut ? 0 : XP_REWARDS.answer + (correct ? XP_REWARDS.correctAnswerBonus : 0);
       const today = utcDateKey();
       const results = await env.DB.batch([
@@ -911,10 +969,15 @@ async function handleApi(request, env, url) {
           )
         `).bind(answerId, sessionId, questionId, selected, answerPayload, correct ? 1 : 0, sessionId, player.id),
         env.DB.prepare(`
-          UPDATE game_sessions SET score = score + ?
+          UPDATE game_sessions SET score = score + ?,
+            correct_answers = correct_answers + ?,
+            wrong_answers = wrong_answers + ?,
+            lives_remaining = MAX(0, lives_remaining - ?),
+            status = CASE WHEN wrong_answers + ? >= 3 THEN 'abandoned' ELSE status END,
+            completed_at = CASE WHEN wrong_answers + ? >= 3 THEN strftime('%Y-%m-%dT%H:%M:%fZ', 'now') ELSE completed_at END
           WHERE id = ? AND status = 'active'
             AND EXISTS (SELECT 1 FROM answers WHERE id = ?)
-        `).bind(points, sessionId, answerId),
+        `).bind(points, correct ? 1 : 0, correct ? 0 : 1, correct ? 0 : 1, correct ? 0 : 1, correct ? 0 : 1, sessionId, answerId),
         env.DB.prepare(`
           UPDATE players SET points = points + ?, coins = coins + ?, xp = xp + ?,
             updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
@@ -943,21 +1006,43 @@ async function handleApi(request, env, url) {
       ]);
       if (!results[1]?.meta?.changes) return json({ error: "question_already_answered" }, 409);
       const updated = await env.DB.prepare(
-        "SELECT score FROM game_sessions WHERE id = ? AND player_id = ?"
+        "SELECT score, lives_remaining, correct_answers, wrong_answers, status, stage_number FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(sessionId, player.id).first();
-      return json({ correct, timed_out: timedOut, challenge_type: question.challenge_type || "quiz", correct_option: question.challenge_type === "sequence" ? null : displayedCorrectOption, correct_sequence: correctSequence, points_awarded: points, coins_awarded: coins, xp_awarded: xp, score: updated.score, explanation: question.explanation || null });
+      return json({ correct, timed_out: timedOut, failed: updated.status === "abandoned", lives_remaining: updated.lives_remaining, correct_answers: updated.correct_answers, wrong_answers: updated.wrong_answers, stage_number: updated.stage_number, challenge_type: question.challenge_type || "quiz", correct_option: question.challenge_type === "sequence" ? null : displayedCorrectOption, correct_sequence: correctSequence, points_awarded: points, coins_awarded: coins, xp_awarded: xp, score: updated.score, explanation: question.explanation || null });
     }
 
     if (request.method === "POST" && action === "complete") {
+      let coinsAwarded = 0;
       if (session.status === "active") {
         const answeredCount = await env.DB.prepare("SELECT COUNT(*) AS count FROM answers WHERE session_id = ?").bind(sessionId).first();
-        if (Number(answeredCount?.count || 0) < Number(session.question_limit || 5)) {
+        if (Number(session.correct_answers || 0) < 5) {
+          if (session.status === "abandoned") {
+            const failedSummary = await env.DB.prepare("SELECT id, score, status, started_at, completed_at, stage_number, lives_remaining, correct_answers FROM game_sessions WHERE id = ? AND player_id = ?").bind(sessionId, player.id).first();
+            return json({ session: failedSummary, failed: true });
+          }
           return json({ error: "session_incomplete" }, 409);
         }
         const completedAt = new Date().toISOString();
-        const completion = await env.DB.prepare(
-          "UPDATE game_sessions SET status = 'completed', completed_at = ? WHERE id = ? AND player_id = ? AND status = 'active'"
-        ).bind(completedAt, sessionId, player.id).run();
+        const completionResults = await env.DB.batch([
+          env.DB.prepare(
+            "UPDATE game_sessions SET status = 'completed', completed_at = ? WHERE id = ? AND player_id = ? AND status = 'active' AND correct_answers >= 5"
+          ).bind(completedAt, sessionId, player.id),
+          // D1 executes batch statements sequentially; changes() makes the reward conditional
+          // on this request being the one that transitioned the session to completed.
+          env.DB.prepare("UPDATE players SET coins = coins + ? WHERE id = ? AND changes() = 1")
+            .bind(getStageDetails(session.category_slug, session.stage_number).reward_coins, player.id),
+        ]);
+        const completion = completionResults[0];
+        coinsAwarded = completion.meta?.changes ? getStageDetails(session.category_slug, session.stage_number).reward_coins : 0;
+        if (completion.meta?.changes) {
+          await env.DB.prepare(`
+            INSERT INTO player_category_progress (player_id, category_id, highest_completed_stage, updated_at)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(player_id, category_id) DO UPDATE SET
+              highest_completed_stage = MAX(player_category_progress.highest_completed_stage, excluded.highest_completed_stage),
+              updated_at = excluded.updated_at
+          `).bind(player.id, session.category_id, session.stage_number, completedAt).run();
+        }
         if (completion.meta?.changes) {
           await env.DB.batch([
             env.DB.prepare(`UPDATE player_daily_quests SET progress = MIN(
@@ -974,9 +1059,9 @@ async function handleApi(request, env, url) {
         }
       }
       const summary = await env.DB.prepare(
-        "SELECT id, score, status, started_at, completed_at FROM game_sessions WHERE id = ? AND player_id = ?"
+        "SELECT id, score, status, started_at, completed_at, stage_number, lives_remaining, correct_answers FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(sessionId, player.id).first();
-      return json({ session: summary });
+      return json({ session: summary, failed: summary?.status === "abandoned", stage_completed: summary?.status === "completed", stage_details: getStageDetails(session.category_slug, summary?.stage_number || session.stage_number), coins_awarded: summary?.status === "completed" ? (coinsAwarded || 0) : 0 });
     }
   }
 
