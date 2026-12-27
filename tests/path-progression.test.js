@@ -36,6 +36,16 @@ test("every tenth stage is a themed boss stage with unique topic-specific identi
   assert.notEqual(itBoss.boss.name, computerBoss.boss.name);
   assert.ok(databaseBoss.boss.appearance);
   assert.ok(databaseBoss.boss.story);
+  for (const [slug, filename] of [
+    ["database", "boss_database_table_dragon.png"],
+    ["it", "boss_it_silent_network_ghost.png"],
+    ["computer", "boss_computer_broken_circuit_titan.png"],
+  ]) {
+    const boss = getStageDetails(slug, 10).boss;
+    assert.equal(boss.image_url, `/assets/bosses/${filename}`);
+    assert.match(boss.appearance, /قارچ|قارچی/);
+    assert.ok(boss.title);
+  }
   assert.notEqual(getStageDetails("database", 10).boss.name, getStageDetails("database", 20).boss.name);
 });
 
