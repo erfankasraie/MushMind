@@ -7,6 +7,7 @@ const PlayerScene = preload("res://scenes/player/player.tscn")
 const BiomeCatalogScript = preload("res://systems/world/biome_catalog.gd")
 const ExplorationStateScript = preload("res://systems/world/exploration_state.gd")
 const WorldMapCanvasScript = preload("res://scenes/territory/world_map_canvas.gd")
+const PixelArtLibraryScript = preload("res://systems/art/pixel_art_library.gd")
 
 const TILE_SIZE := 24
 const CHUNK_SIZE := 64
@@ -90,6 +91,8 @@ var save_notice_time := 0.0
 var autosave_elapsed := 0.0
 var visual_elapsed := 0.0
 var crafting_panel: PanelContainer
+var customization_panel: PanelContainer
+var customization_buttons: Dictionary = {}
 var craft_buttons: Dictionary = {}
 var quiz_panel: PanelContainer
 var quiz_question_label: Label
@@ -196,6 +199,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_8: select_item(&"leaves")
 			KEY_9: select_item(&"wood_plank")
 			KEY_C: _toggle_crafting()
+			KEY_V: _toggle_character_customization()
 			KEY_M: _toggle_world_map()
 			KEY_E: _interact_with_nearest_chest()
 			KEY_F5: save_world()
@@ -234,6 +238,7 @@ func _create_terrain() -> void:
 	terrain = TileMapLayer.new()
 	terrain.name = "ChunkedTerrain"
 	terrain.z_index = 1
+	terrain.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	terrain.tile_set = _make_tile_set()
 	add_child(terrain)
 
@@ -262,27 +267,8 @@ func _make_tile_set() -> TileSet:
 
 
 func _make_atlas() -> Image:
-	var image := Image.create(TILE_SIZE * 9, TILE_SIZE, false, Image.FORMAT_RGBA8)
-	image.fill(Color.TRANSPARENT)
 	var biome := BiomeCatalogScript.get_biome(current_biome_id)
-	var atlas_colors: Array = []
-	for hex_color in biome.palette:
-		atlas_colors.append(Color(String(hex_color)))
-	for x in range(9):
-		var base: Color = atlas_colors[x]
-		for y in range(TILE_SIZE):
-			for px in range(TILE_SIZE):
-				var color := base
-				if x == 0 and y < 5:
-					color = base.lightened(0.10)
-				elif (px * 7 + y * 11 + x * 3) % 17 == 0:
-					color = color.lightened(0.22)
-				elif (px * 5 + y * 3 + x) % 19 == 0:
-					color = color.darkened(0.20)
-				if px == 0 or y == 0:
-					color = color.darkened(0.17)
-				image.set_pixel(x * TILE_SIZE + px, y, color)
-	return image
+	return PixelArtLibraryScript.create_atlas(biome.palette, current_biome_id)
 
 
 func _generate_world() -> void:
@@ -589,6 +575,10 @@ func _create_hud() -> void:
 	hotbar_grid.add_theme_constant_override("h_separation", 4)
 	hotbar_grid.add_theme_constant_override("v_separation", 4)
 	column.add_child(hotbar_grid)
+	var customize_button := Button.new()
+	customize_button.text = "CHARACTER • V"
+	customize_button.pressed.connect(_toggle_character_customization)
+	column.add_child(customize_button)
 	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
 	for index in range(item_ids.size()):
 		var button := Button.new()
@@ -609,6 +599,65 @@ func _create_hud() -> void:
 	_create_crafting_panel(layer)
 	_create_quiz_panel(layer)
 	_create_world_map_panel(layer)
+	_create_character_customization_panel(layer)
+
+
+func _create_character_customization_panel(layer: CanvasLayer) -> void:
+	customization_panel = PanelContainer.new()
+	customization_panel.name = "CharacterCustomization"
+	customization_panel.position = Vector2(720, 12)
+	customization_panel.custom_minimum_size = Vector2(210, 190)
+	customization_panel.add_theme_stylebox_override("panel", _panel_style())
+	customization_panel.visible = false
+	layer.add_child(customization_panel)
+	var column := VBoxContainer.new()
+	customization_panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "TRAILBLAZER • APPEARANCE"
+	heading.add_theme_font_size_override("font_size", 13)
+	column.add_child(heading)
+	for part in ["skin", "hair", "coat", "hat"]:
+		var button := Button.new()
+		button.custom_minimum_size = Vector2(190, 30)
+		button.pressed.connect(_cycle_character_part.bind(part))
+		column.add_child(button)
+		customization_buttons[part] = button
+	var close_button := Button.new()
+	close_button.text = "Close"
+	close_button.pressed.connect(func(): customization_panel.visible = false)
+	column.add_child(close_button)
+	_refresh_customization_buttons()
+
+
+func _toggle_character_customization() -> void:
+	if not is_instance_valid(customization_panel):
+		return
+	customization_panel.visible = not customization_panel.visible
+	if customization_panel.visible:
+		if crafting_panel:
+			crafting_panel.visible = false
+		if quiz_panel:
+			quiz_panel.visible = false
+		if map_panel:
+			map_panel.visible = false
+		_refresh_customization_buttons()
+
+
+func _cycle_character_part(part: String) -> void:
+	if not is_instance_valid(player):
+		return
+	player.get_node("Visual").call("cycle_appearance", part)
+	_refresh_customization_buttons()
+	save_world(false)
+
+
+func _refresh_customization_buttons() -> void:
+	if not is_instance_valid(player):
+		return
+	var visual: Node = player.get_node("Visual")
+	for part in customization_buttons:
+		var button: Button = customization_buttons[part]
+		button.text = "%s: %s  ›" % [String(part).capitalize(), String(visual.call("appearance_label", String(part)))]
 
 
 func _create_world_map_panel(layer: CanvasLayer) -> void:
@@ -801,7 +850,7 @@ func _refresh_hud() -> void:
 		return
 	var biome: Dictionary = BiomeCatalogScript.get_biome(current_biome_id)
 	hud_label.text = "MUSHMIND  •  %s\n%s  |  local exploration prototype" % [String(biome.name).to_upper(), String(biome.subtitle)]
-	hotbar_label.text = "Selected: %s (%d)   •   C Craft   •   E Chest   •   1–9 hotbar" % [String(selected_item).capitalize(), inventory.get_quantity(selected_item)]
+	hotbar_label.text = "Selected: %s (%d)   •   C Craft   •   V Character   •   E Chest   •   1–9 hotbar" % [String(selected_item).capitalize(), inventory.get_quantity(selected_item)]
 	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp", &"wood", &"leaves", &"wood_plank"]
 	var item_labels := ["Grass", "Dirt", "Stone", "Crystal", "Brick", "Lamp", "Wood", "Leaves", "Planks"]
 	for index in range(mini(hotbar_buttons.size(), item_ids.size())):
@@ -1001,7 +1050,8 @@ func save_world(show_notice: bool = true) -> bool:
 		"opened_chests": opened_chests.keys(),
 		"selected_item": String(selected_item),
 		"player_x": player.global_position.x if player else 0.0,
-		"player_y": player.global_position.y if player else 0.0
+		"player_y": player.global_position.y if player else 0.0,
+		"character_appearance": player.get_node("Visual").call("get_appearance_data") if player else {}
 	}
 	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if file == null:
@@ -1054,6 +1104,8 @@ func load_world() -> bool:
 		selected_item = saved_selection
 	if player:
 		player.global_position = Vector2(float(parsed.get("player_x", player.global_position.x)), float(parsed.get("player_y", player.global_position.y)))
+		var appearance_data: Dictionary = parsed.get("character_appearance", {})
+		player.get_node("Visual").call("apply_appearance_data", appearance_data)
 	_refresh_active_chunks(true)
 	_refresh_discovery_markers()
 	_refresh_map_canvas()
