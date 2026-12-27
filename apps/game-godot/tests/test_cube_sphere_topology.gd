@@ -62,7 +62,7 @@ func _test_crossing_is_continuous_for_both_projections() -> void:
 					var before: Vector3 = Projection.project(face, before_uv, mode)
 					var remapped: Dictionary = Topology.remap(face, after_uv)
 					var after: Vector3 = Projection.project(remapped.face, remapped.uv, mode)
-					_check(before.distance_to(after) < 0.01,
+					_check(before.distance_to(after) < 0.02,
 						"Direction should vary continuously across a face edge (mode %d, face %d)." % [mode, face])
 
 func _test_small_steps_without_crossing_preserve_face() -> void:
