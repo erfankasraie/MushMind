@@ -1,7 +1,7 @@
 import { getLevelProgress, utcDateKey, XP_REWARDS } from "./progression.js";
 import { evaluateSequenceAnswer } from "./puzzles.js";
 import { getQuizConfig, shuffleOptionOrder, reorderOptions, getOriginalOptionIndex, getDisplayedOptionIndex } from "./quiz.js";
-import { PATH_RULES, evaluatePathProgress, nextStageNumber } from "./path-progression.js";
+import { PATH_RULES, evaluatePathProgress, getStageDetails, nextStageNumber } from "./path-progression.js";
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -785,7 +785,7 @@ async function handleApi(request, env, url) {
       if (!raced || raced.category_id !== category.id) throw error;
       return json({ session: { ...raced } });
     }
-    const session = { id: requestedSessionId, category_id: category.id, status: "active", ...stageConfig, player_level: level, stage_number: stageNumber, lives_remaining: PATH_RULES.livesPerStage, correct_answers: 0, wrong_answers: 0, coins_charged: PATH_RULES.stageEntryCoins, biome_slug: category.biome_slug, forest_title_fa: category.forest_title_fa, forest_description_fa: category.forest_description_fa, accent_color: category.accent_color, hero_icon: category.hero_icon };
+    const session = { id: requestedSessionId, category_id: category.id, category_slug: category.slug, status: "active", ...stageConfig, player_level: level, stage_number: stageNumber, stage_details: getStageDetails(category.slug, stageNumber), lives_remaining: PATH_RULES.livesPerStage, correct_answers: 0, wrong_answers: 0, coins_charged: PATH_RULES.stageEntryCoins, biome_slug: category.biome_slug, forest_title_fa: category.forest_title_fa, forest_description_fa: category.forest_description_fa, accent_color: category.accent_color, hero_icon: category.hero_icon };
     const firstQuestion = await assignFirstSessionQuestion(env, player, session);
     return json({ session, ...(firstQuestion || {}) }, 201);
   }
@@ -794,10 +794,10 @@ async function handleApi(request, env, url) {
   if (sessionMatch) {
     const [, sessionId, action] = sessionMatch;
     const session = await env.DB.prepare(`
-      SELECT id, category_id, status, score, question_limit, time_limit_seconds, player_level,
-        stage_number, lives_remaining, correct_answers, wrong_answers,
-        (SELECT COUNT(*) FROM answers WHERE session_id = game_sessions.id) AS answered_count
-      FROM game_sessions WHERE id = ? AND player_id = ?
+      SELECT gs.id, gs.category_id, c.slug AS category_slug, gs.status, gs.score, gs.question_limit, gs.time_limit_seconds, gs.player_level,
+        gs.stage_number, gs.lives_remaining, gs.correct_answers, gs.wrong_answers,
+        (SELECT COUNT(*) FROM answers WHERE session_id = gs.id) AS answered_count
+      FROM game_sessions gs JOIN quiz_categories c ON c.id = gs.category_id WHERE gs.id = ? AND gs.player_id = ?
     `).bind(sessionId, player.id).first();
     if (!session) return json({ error: "session_not_found" }, 404);
 
@@ -1030,10 +1030,10 @@ async function handleApi(request, env, url) {
           // D1 executes batch statements sequentially; changes() makes the reward conditional
           // on this request being the one that transitioned the session to completed.
           env.DB.prepare("UPDATE players SET coins = coins + ? WHERE id = ? AND changes() = 1")
-            .bind(PATH_RULES.stageCompletionCoins, player.id),
+            .bind(getStageDetails(session.category_slug, session.stage_number).reward_coins, player.id),
         ]);
         const completion = completionResults[0];
-        coinsAwarded = completion.meta?.changes ? PATH_RULES.stageCompletionCoins : 0;
+        coinsAwarded = completion.meta?.changes ? getStageDetails(session.category_slug, session.stage_number).reward_coins : 0;
         if (completion.meta?.changes) {
           await env.DB.prepare(`
             INSERT INTO player_category_progress (player_id, category_id, highest_completed_stage, updated_at)
@@ -1061,7 +1061,7 @@ async function handleApi(request, env, url) {
       const summary = await env.DB.prepare(
         "SELECT id, score, status, started_at, completed_at, stage_number, lives_remaining, correct_answers FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(sessionId, player.id).first();
-      return json({ session: summary, failed: summary?.status === "abandoned", stage_completed: summary?.status === "completed", coins_awarded: summary?.status === "completed" ? (coinsAwarded || 0) : 0 });
+      return json({ session: summary, failed: summary?.status === "abandoned", stage_completed: summary?.status === "completed", stage_details: getStageDetails(session.category_slug, summary?.stage_number || session.stage_number), coins_awarded: summary?.status === "completed" ? (coinsAwarded || 0) : 0 });
     }
   }
 
