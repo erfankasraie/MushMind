@@ -678,25 +678,38 @@ func _load_chunk(chunk: Vector2i) -> void:
 
 func _atlas_coords_for_cell(cell: Vector2i, tile_id: int) -> Vector2i:
 	var above := get_block(cell + Vector2i.UP)
+	var below := get_block(cell + Vector2i.DOWN)
 	var left := get_block(cell + Vector2i.LEFT)
 	var right := get_block(cell + Vector2i.RIGHT)
 	var hash_value := absi(cell.x * 92837111 ^ cell.y * 689287499 ^ world_seed)
 	var variant := hash_value % 4
+	var left_open := left == AIR
+	var right_open := right == AIR
 	if tile_id == GRASS:
+		# Keep a continuous grassy cap, but expose distinct cut edges at ledges.
 		if above == AIR:
-			if left == AIR and right != AIR:
+			if left_open and not right_open:
 				variant = 2
-			elif right == AIR and left != AIR:
+			elif right_open and not left_open:
 				variant = 3
-			else:
+			elif left_open and right_open:
 				variant = 1
-	elif tile_id == DIRT:
-		if left == AIR and right != AIR:
+			else:
+				variant = hash_value % 2
+		elif left_open and not right_open:
 			variant = 2
-		elif right == AIR and left != AIR:
+		elif right_open and not left_open:
+			variant = 3
+	elif tile_id == DIRT:
+		# Dirt uses the same side-edge language and a lighter cap under open air.
+		if left_open and not right_open:
+			variant = 2
+		elif right_open and not left_open:
 			variant = 3
 		elif above == AIR:
 			variant = 1
+		elif below == AIR:
+			variant = hash_value % 2
 	return Vector2i(tile_id - 1, variant)
 
 
