@@ -22,6 +22,10 @@ const SOURCE_HAT := Color("#d95f59")
 var appearance := {"skin": 0, "hair": 0, "coat": 0, "hat": 0, "hair_style": 0, "hat_style": 0}
 var motion_state := "idle"
 var _animated_sprite: AnimatedSprite2D
+var _tool_pivot: Node2D
+var _tool_sprite: Sprite2D
+var _tool_tween: Tween
+var _active_tool := "pickaxe"
 
 
 func _ready() -> void:
@@ -31,6 +35,12 @@ func _ready() -> void:
 	_animated_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_animated_sprite)
 	_refresh_sprite_sheet()
+	_create_tool_visual()
+
+
+func _process(_delta: float) -> void:
+	if is_instance_valid(_tool_pivot) and _tool_tween == null:
+		_tool_pivot.rotation = move_toward(_tool_pivot.rotation, -0.55, _delta * 3.0)
 
 
 func set_motion_state(state: String) -> void:
@@ -41,6 +51,62 @@ func set_motion_state(state: String) -> void:
 	motion_state = state
 	if is_instance_valid(_animated_sprite) and _animated_sprite.sprite_frames.has_animation(state):
 		_animated_sprite.play(state)
+
+
+func _create_tool_visual() -> void:
+	_tool_pivot = Node2D.new()
+	_tool_pivot.name = "ToolPivot"
+	_tool_pivot.position = Vector2(10, -16)
+	_tool_pivot.z_index = 3
+	add_child(_tool_pivot)
+	_tool_sprite = Sprite2D.new()
+	_tool_sprite.name = "HeldTool"
+	_tool_sprite.position = Vector2(8, 4)
+	_tool_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_tool_pivot.add_child(_tool_sprite)
+	_set_tool_texture(_active_tool)
+
+
+func _set_tool_texture(tool_id: String) -> void:
+	_active_tool = tool_id
+	var image := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+	image.fill(Color.TRANSPARENT)
+	var handle := Color("#805334")
+	var highlight := Color("#d6ad79")
+	var metal := Color("#b9c4cc")
+	var dark := Color("#58616a")
+	match tool_id:
+		"pickaxe":
+			image.fill_rect(Rect2i(10, 7, 4, 15), handle)
+			image.fill_rect(Rect2i(11, 7, 2, 13), highlight)
+			image.fill_rect(Rect2i(3, 4, 17, 4), metal)
+			image.fill_rect(Rect2i(2, 6, 5, 3), dark)
+			image.fill_rect(Rect2i(17, 6, 5, 3), dark)
+		"axe":
+			image.fill_rect(Rect2i(10, 7, 4, 15), handle)
+			image.fill_rect(Rect2i(11, 7, 2, 13), highlight)
+			image.fill_rect(Rect2i(7, 3, 11, 5), metal)
+			image.fill_rect(Rect2i(4, 2, 5, 8), dark)
+			image.fill_rect(Rect2i(3, 3, 3, 6), metal)
+		"shovel":
+			image.fill_rect(Rect2i(10, 2, 4, 17), handle)
+			image.fill_rect(Rect2i(11, 3, 2, 15), highlight)
+			image.fill_rect(Rect2i(6, 17, 12, 4), metal)
+			image.fill_rect(Rect2i(8, 20, 8, 3), dark)
+	_tool_sprite.texture = ImageTexture.create_from_image(image)
+
+
+func start_tool_swing(tool_id: String) -> void:
+	if not is_instance_valid(_tool_pivot):
+		return
+	if _tool_tween and _tool_tween.is_running():
+		_tool_tween.kill()
+	_set_tool_texture(tool_id)
+	_tool_pivot.rotation = -0.95
+	_tool_tween = create_tween()
+	_tool_tween.tween_property(_tool_pivot, "rotation", 0.85, 0.09).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_tool_tween.tween_property(_tool_pivot, "rotation", -0.45, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_tool_tween.tween_callback(func(): _tool_tween = null)
 
 
 func set_appearance(part: String, index: int) -> void:
