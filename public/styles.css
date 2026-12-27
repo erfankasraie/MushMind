@@ -573,3 +573,129 @@ button.fitem:hover { background: #38534512; }
 .telegram-oidc-login { width:100%; cursor:pointer; border:0; font:inherit; }
 .telegram-oidc-login:disabled { opacity:.6; cursor:wait; }
 .telegram-launch { display:block; margin:14px auto 0; color:var(--color-glade); font-size:13px; font-weight:800; text-decoration:underline; text-underline-offset:4px; }
+
+
+/* v0.4 multi-screen Telegram Mini App shell */
+html { scroll-snap-type: none; }
+body { min-height: 100dvh; background: #102e27; }
+.app-top {
+  height: calc(62px + var(--tg-content-safe-area-inset-top, 0px));
+  padding: var(--tg-content-safe-area-inset-top, 0px) 16px 0;
+  background: #102e27eF;
+  border-bottom: 1px solid #ffffff12;
+  backdrop-filter: blur(18px);
+}
+.top-actions { display:flex; align-items:center; gap:10px; }
+.top-world-label { color:#d5e5d7; font-size:11px; font-weight:800; padding:7px 11px; border:1px solid #ffffff22; border-radius:20px; }
+.app-top .account { width:38px; height:38px; min-height:38px; justify-content:center; padding:0; border-radius:13px; background:#ffffff16; }
+.app-main { min-height:100dvh; padding-top:calc(62px + var(--tg-content-safe-area-inset-top, 0px)); padding-bottom:calc(94px + env(safe-area-inset-bottom, 0px)); }
+.app-page[hidden] { display:none !important; }
+.content-wrap { width:min(920px,100%); margin-inline:auto; padding-inline:16px; }
+.home-hero { position:relative; min-height:clamp(380px, 60dvh, 590px); display:flex; align-items:flex-end; overflow:hidden; isolation:isolate; background:#214b38; }
+.home-hero-art { position:absolute; z-index:-2; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 42%; }
+.home-hero-shade { position:absolute; z-index:-1; inset:0; background:linear-gradient(0deg,#0b241df5 0%,#0b241d9c 36%,#102e2720 75%),linear-gradient(90deg,#102e2740,#102e2705); }
+.home-hero-copy { width:min(760px,100%); margin:0 auto; padding:38px 22px 54px; }
+.home-hero .eyebrow { display:inline-flex; margin-bottom:9px; color:#f5d58b; font-size:10px; font-weight:900; letter-spacing:2px; }
+.home-hero h1 { max-width:540px; margin:0 0 10px; color:#fff8e9; font-size:clamp(29px,7vw,46px); line-height:1.35; font-weight:950; text-shadow:0 3px 22px #071d16a8; }
+.home-hero p { max-width:440px; margin:0; color:#e0ebdc; font-size:13px; line-height:2; }
+.primary-action { display:inline-flex; align-items:center; gap:16px; margin-top:22px; min-height:48px; padding:0 19px; border-radius:15px; color:#203d2d; background:#f4d58c; font-weight:900; box-shadow:0 8px 24px #071d1650; }
+.primary-action span { font-size:20px; }
+.hero-scroll-cue { position:absolute; left:18px; top:20px; display:grid; place-items:center; width:40px; height:40px; border-radius:14px; background:#ffffff1a; backdrop-filter:blur(8px); }
+.home-welcome { padding-top:25px; }
+.home-section-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
+.home-section-heading h2 { margin:3px 0 0; font-size:21px; }
+.live-pill { display:flex; align-items:center; gap:7px; color:#a9d8b0; font-size:10px; border:1px solid #73d49b44; border-radius:30px; padding:6px 10px; }
+.live-pill i { width:7px; height:7px; border-radius:50%; background:#70d69b; box-shadow:0 0 10px #70d69b; }
+.home-shortcuts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:11px; }
+.shortcut-card { display:flex; align-items:center; gap:10px; min-width:0; padding:14px 12px; text-align:right; color:#fff8e9; border:1px solid #ffffff1b; border-radius:17px; background:linear-gradient(145deg,#ffffff15,#ffffff08); }
+.shortcut-icon { display:grid; place-items:center; flex:0 0 40px; height:40px; border-radius:13px; background:#f4d58c1c; font-size:21px; }
+.shortcut-card b,.shortcut-card small { display:block; }
+.shortcut-card b { font-size:12px; }
+.shortcut-card small { margin-top:4px; color:#c1d5c4; font-size:9px; line-height:1.6; }
+.shortcut-arrow { margin-right:auto; color:#f4d58c; font-size:18px; }
+.home-note { display:flex; align-items:center; gap:10px; margin:16px 0 4px; padding:13px 15px; border-radius:15px; background:#f4d58c10; border:1px solid #f4d58c22; }
+.home-note span { font-size:20px; }
+.home-note p { margin:0; color:#d6e2d5; font-size:11px; line-height:1.8; }
+.page-heading { padding-top:24px; padding-bottom:20px; }
+.page-heading h1 { margin:5px 0 7px; color:#fff8e9; font-size:26px; font-weight:950; }
+.page-heading p { margin:0; color:#c1d5c4; font-size:12px; line-height:1.9; }
+.world-page > .page-heading { padding-bottom:8px; }
+.world-page #worlds { padding-bottom:10px; }
+.world-page .level { min-height:0; padding:24px 18px 30px; margin:12px 14px; border:1px solid #ffffff1c; border-radius:24px; }
+.world-page .inner { max-width:900px; gap:20px; }
+.world-page .art { height:260px; min-height:0; }
+.world-page .mush { width:min(88%,330px); height:100%; transform:none; opacity:1; }
+.world-page .info { max-width:460px; opacity:1; transform:none; }
+.world-page .info h2 { font-size:clamp(26px,4vw,38px); }
+.world-page .info p { font-size:12px; }
+.world-page .pills { margin:14px 0; }
+.world-page .note { margin-top:13px; }
+.world-page .level:nth-child(even) .inner { direction:rtl; }
+.world-page .level:nth-child(even) .info { direction:rtl; }
+.quests-page,.collection-page,.profile-page { padding-top:10px; }
+.quest-page-card,.achievement-card,.profile-progress-card,.profile-card { border:1px solid #ffffff20; border-radius:21px; background:linear-gradient(145deg,#ffffff15,#ffffff08); box-shadow:0 14px 38px #071d1640; }
+.quest-page-card { padding:18px; }
+.quest-page-card .quest-list { grid-template-columns:1fr; }
+.quest-page-card .quest-item { display:grid; grid-template-columns:1fr auto; column-gap:12px; }
+.quest-page-card .quest-item p,.quest-page-card .quest-progress-row,.quest-page-card .quest-track,.quest-page-card .quest-reward { grid-column:1 / -1; }
+.quest-page-card .quest-item h3 { align-self:center; }
+.quest-page-card .quest-claim { width:auto; min-width:90px; margin:0; grid-column:2; grid-row:1; }
+.quest-encouragement { display:flex; gap:12px; align-items:flex-start; margin-top:15px; padding:15px; border:1px solid #f4d58c24; border-radius:17px; background:#f4d58c0c; }
+.quest-encouragement > span { font-size:23px; }
+.quest-encouragement b { color:#f4d58c; font-size:12px; }
+.quest-encouragement p { margin:5px 0 0; color:#c5d8c8; font-size:11px; line-height:1.8; }
+.collection-page .exploration-section { margin:0 -16px; padding:18px 16px 24px; background:transparent; }
+.collection-page .exploration-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.collection-page .exploration-node { background:linear-gradient(145deg,#ffffff15,#ffffff08); }
+.profile-card { display:flex; align-items:center; gap:13px; padding:15px; margin-bottom:13px; }
+.profile-avatar { display:grid; place-items:center; flex:0 0 54px; height:54px; border-radius:17px; background:#f4d58c20; font-size:28px; }
+.profile-card h2 { margin:3px 0; font-size:16px; }
+.profile-card p { margin:0; color:#c5d8c8; font-size:10px; }
+.profile-login { margin-right:auto; padding:8px 12px; border-radius:11px; color:#f4d58c; background:#f4d58c18; font-size:10px; font-weight:900; }
+.profile-progress-card { margin-bottom:13px; }
+.achievement-card { padding:18px; }
+.achievement-card .achievement-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.app-nav {
+  position:fixed; z-index:30; bottom:calc(8px + env(safe-area-inset-bottom,0px)); left:50%; transform:translateX(-50%);
+  width:min(560px,calc(100% - 18px)); min-height:66px; justify-content:space-around; gap:2px;
+  padding:7px 8px; border:1px solid #ffffff28; border-radius:22px;
+  background:#102e27ed; color:#fff8e9; box-shadow:0 12px 40px #061a14a8; backdrop-filter:blur(20px);
+}
+.app-nav .fitem { display:flex; flex:1; min-width:0; flex-direction:column; align-items:center; justify-content:center; gap:3px; padding:5px 2px; border-radius:15px; color:#a9c1ad; font-size:9px; font-weight:800; line-height:1.3; }
+.app-nav .nav-icon { font-size:19px; line-height:1.2; filter:grayscale(.4); }
+.app-nav .fitem.is-active { color:#f4d58c; background:#f4d58c16; }
+.app-nav .fitem.is-active .nav-icon { filter:none; transform:translateY(-1px); }
+.app-nav .fitem:active { transform:scale(.96); }
+.app-nav.hidden,.app-nav.footer.hidden { opacity:1 !important; pointer-events:auto !important; transform:translateX(-50%) !important; }
+@media (max-width:700px) {
+  .app-main { padding-bottom:calc(92px + env(safe-area-inset-bottom,0px)); }
+  .home-hero { min-height:clamp(360px,55dvh,500px); }
+  .home-hero-art { object-position:center; }
+  .home-hero-copy { padding:30px 19px 42px; }
+  .home-shortcuts { grid-template-columns:1fr; gap:9px; }
+  .shortcut-card { min-height:66px; padding:10px 12px; }
+  .shortcut-icon { flex-basis:42px; }
+  .shortcut-card b { font-size:12px; }
+  .shortcut-card small { font-size:10px; }
+  .world-page .level { margin:10px 10px; padding:16px 14px 22px; }
+  .world-page .inner,.world-page .level:nth-child(even) .inner { grid-template-columns:1fr; gap:0; direction:rtl; }
+  .world-page .art { height:220px; }
+  .world-page .mush,.world-page .level.active .mush { width:min(76%,280px); transform:none; }
+  .world-page .info { text-align:center; margin-top:0; }
+  .world-page .info h2 { font-size:29px; }
+  .world-page .info p { font-size:12px; }
+  .world-page .pills { justify-content:center; }
+  .world-page .note { font-size:10px; }
+  .collection-page .exploration-grid { grid-template-columns:1fr; }
+  .collection-page .exploration-node { display:grid; grid-template-columns:52px 1fr; column-gap:12px; align-items:center; }
+  .collection-page .exploration-node .exploration-icon { grid-row:span 3; }
+  .collection-page .exploration-node h3 { margin:0 0 4px; }
+  .collection-page .exploration-node p { min-height:0; }
+  .collection-page .exploration-node small,.collection-page .explore-action { grid-column:1 / -1; }
+  .achievement-card .achievement-list { grid-template-columns:1fr; }
+  .profile-card { gap:10px; }
+  .profile-login { padding:8px 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-nav .fitem.is-active .nav-icon { transform:none; }
+}
