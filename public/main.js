@@ -71,6 +71,7 @@ async function api(path, options = {}) {
       quest_not_completed: "این مأموریت هنوز کامل نشده است.",
       quest_already_claimed: "پاداش این مأموریت قبلاً دریافت شده است.",
       quest_not_found: "این مأموریت دیگر در دسترس نیست.",
+      exploration_node_not_found: "این نقطه در دسترس نیست یا هنوز قفل است.",
     };
     throw new Error(messages[payload.error] || "ارتباط با سرور ناموفق بود. دوباره تلاش کن.");
   }
@@ -204,6 +205,102 @@ async function refreshPlayer({ retries = 1 } = {}) {
   }
   return false;
 }
+function renderExploration(world) {
+  const nodesEl = document.getElementById("exploration-nodes");
+  const collectionEl = document.getElementById("collection-list");
+  const progressEl = document.getElementById("explore-progress");
+  const collectionCount = document.getElementById("collection-count");
+  nodesEl.replaceChildren();
+  collectionEl.replaceChildren();
+
+  const progress = world.progress || { discovered: 0, total: 0 };
+  progressEl.textContent = `${Number(progress.discovered).toLocaleString("fa-IR")} از ${Number(progress.total).toLocaleString("fa-IR")} کشف`;
+
+  (world.nodes || []).forEach((node) => {
+    const card = document.createElement("article");
+    card.className = `exploration-node${Number(node.discovered) === 1 ? " discovered" : ""}`;
+    const icon = document.createElement("div");
+    icon.className = "exploration-icon";
+    icon.textContent = Number(node.discovered) === 1 ? node.collectible_icon : node.icon;
+    const title = document.createElement("h3");
+    title.textContent = node.title_fa;
+    const description = document.createElement("p");
+    description.textContent = node.description_fa;
+    const reward = document.createElement("small");
+    reward.textContent = `پاداش: ${node.reward_xp} XP · ${node.reward_coins} سکه`;
+    const action = document.createElement("button");
+    action.type = "button";
+    action.className = "explore-action";
+    action.dataset.exploreNode = node.id;
+    action.disabled = Number(node.discovered) === 1;
+    action.textContent = action.disabled ? "کشف شده ✓" : "کشف این نقطه";
+    card.append(icon, title, description, reward, action);
+    nodesEl.append(card);
+  });
+
+  const items = world.collection || [];
+  collectionCount.textContent = `${items.length.toLocaleString("fa-IR")} گونه پیدا شده`;
+  if (!items.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-quests";
+    empty.textContent = "هنوز قارچی پیدا نکردی؛ اولین نقطه را کشف کن.";
+    collectionEl.append(empty);
+  } else {
+    items.forEach((item) => {
+      const entry = document.createElement("div");
+      entry.className = "collection-item";
+      const itemIcon = document.createElement("span");
+      itemIcon.className = "collection-icon";
+      itemIcon.textContent = item.icon;
+      const copy = document.createElement("div");
+      const name = document.createElement("strong");
+      name.textContent = item.title_fa;
+      const details = document.createElement("small");
+      details.textContent = `${item.quantity} عدد · ${item.rarity === "rare" ? "کمیاب" : item.rarity === "uncommon" ? "غیرمعمول" : "معمولی"}`;
+      copy.append(name, details);
+      entry.append(itemIcon, copy);
+      collectionEl.append(entry);
+    });
+  }
+}
+
+async function refreshExploration() {
+  if (!tg?.initData) return;
+  const nodesEl = document.getElementById("exploration-nodes");
+  try {
+    nodesEl.innerHTML = '<p class="empty-quests">در حال بررسی مسیرهای چمنزار…</p>';
+    const world = await api("/api/world");
+    renderExploration(world);
+  } catch (error) {
+    nodesEl.replaceChildren();
+    const message = document.createElement("p");
+    message.className = "empty-quests";
+    message.textContent = error.message;
+    nodesEl.append(message);
+  }
+}
+
+document.getElementById("exploration-nodes").addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-explore-node]");
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  button.textContent = "در حال کشف…";
+  try {
+    const result = await api(`/api/explore/${encodeURIComponent(button.dataset.exploreNode)}`, { method: "POST" });
+    if (result.discovered) {
+      showNotice(`کشف تازه! ${result.collectible.icon} ${result.collectible.title_fa}\n+${result.rewards.xp} XP · +${result.rewards.coins} سکه`);
+      await Promise.all([refreshExploration(), refreshPlayer({ retries: 0 })]);
+    } else {
+      showNotice("این نقطه قبلاً کشف شده است.");
+      await refreshExploration();
+    }
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "کشف این نقطه";
+    showNotice(error.message);
+  }
+});
+
 function setGameMessage(message) {
   document.getElementById("game-feedback").textContent = message || "";
 }
@@ -491,4 +588,5 @@ if (tg) {
     tg.setBackgroundColor("#193f32");
   }
   refreshPlayer();
+  refreshExploration();
 }

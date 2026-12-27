@@ -188,6 +188,119 @@ async function handleApi(request, env, url) {
     });
   }
 
+  if (request.method === "GET" && url.pathname === "/api/world") {
+    const [region, nodes, collection] = await Promise.all([
+      env.DB.prepare(`
+        SELECT id, slug, title_fa, description_fa, unlock_level
+        FROM world_regions WHERE is_active = 1 ORDER BY sort_order LIMIT 1
+      `).first(),
+      env.DB.prepare(`
+        SELECT n.id, n.title_fa, n.description_fa, n.icon, n.reward_xp, n.reward_coins,
+          c.id AS collectible_id, c.title_fa AS collectible_title, c.icon AS collectible_icon,
+          c.rarity AS collectible_rarity,
+          CASE WHEN d.node_id IS NULL THEN 0 ELSE 1 END AS discovered
+        FROM exploration_nodes n
+        JOIN world_regions r ON r.id = n.region_id
+        JOIN collectible_definitions c ON c.id = n.collectible_id
+        LEFT JOIN player_discoveries d ON d.node_id = n.id AND d.player_id = ?
+        WHERE r.is_active = 1 AND n.is_active = 1
+        ORDER BY r.sort_order, n.sort_order
+      `).bind(player.id).all(),
+      env.DB.prepare(`
+        SELECT c.id, c.title_fa, c.description_fa, c.icon, c.rarity, pc.quantity
+        FROM player_collectibles pc
+        JOIN collectible_definitions c ON c.id = pc.collectible_id
+        WHERE pc.player_id = ? ORDER BY c.rarity DESC, c.title_fa
+      `).bind(player.id).all(),
+    ]);
+    const discoveredCount = (nodes.results || []).filter((node) => Number(node.discovered) === 1).length;
+    return json({
+      region,
+      nodes: nodes.results || [],
+      collection: collection.results || [],
+      progress: { discovered: discoveredCount, total: (nodes.results || []).length },
+    });
+  }
+
+  const exploreMatch = request.method === "POST"
+    ? url.pathname.match(/^\\/api\\/explore\\/([a-z0-9-]+)$/i)
+    : null;
+  if (exploreMatch) {
+    const nodeId = exploreMatch[1];
+    const node = await env.DB.prepare(`
+      SELECT n.id, n.title_fa, n.collectible_id, n.reward_xp, n.reward_coins,
+        c.title_fa AS collectible_title, c.icon AS collectible_icon
+      FROM exploration_nodes n
+      JOIN world_regions r ON r.id = n.region_id
+      JOIN collectible_definitions c ON c.id = n.collectible_id
+      WHERE n.id = ? AND n.is_active = 1 AND r.is_active = 1
+        AND r.unlock_level <= ?
+    `).bind(nodeId, getLevelProgress(player.xp || 0).level).first();
+    if (!node) return json({ error: "exploration_node_not_found" }, 404);
+
+    const discoveredAt = new Date().toISOString();
+    const rewardId = crypto.randomUUID();
+    await env.DB.batch([
+      env.DB.prepare(`
+        INSERT OR IGNORE INTO player_discoveries (player_id, node_id, discovered_at)
+        VALUES (?, ?, ?)
+      `).bind(player.id, node.id, discoveredAt),
+      env.DB.prepare(`
+        INSERT OR IGNORE INTO player_collectibles
+          (player_id, collectible_id, quantity, first_obtained_at)
+        SELECT ?, ?, 1, ? WHERE EXISTS (
+          SELECT 1 FROM player_discoveries
+          WHERE player_id = ? AND node_id = ? AND discovered_at = ?
+        )
+      `).bind(player.id, node.collectible_id, discoveredAt, player.id, node.id, discoveredAt),
+      env.DB.prepare(`
+        INSERT OR IGNORE INTO reward_transactions
+          (id, player_id, idempotency_key, source_type, source_id, currency, amount, created_at)
+        SELECT ?, ?, ?, 'exploration', ?, 'xp', ?, ?
+        WHERE EXISTS (SELECT 1 FROM player_discoveries
+          WHERE player_id = ? AND node_id = ? AND discovered_at = ?)
+      `).bind(
+        `${rewardId}_xp`, player.id, `explore:${player.id}:${node.id}:xp`,
+        node.id, node.reward_xp, discoveredAt, player.id, node.id, discoveredAt
+      ),
+      env.DB.prepare(`
+        INSERT OR IGNORE INTO reward_transactions
+          (id, player_id, idempotency_key, source_type, source_id, currency, amount, created_at)
+        SELECT ?, ?, ?, 'exploration', ?, 'coins', ?, ?
+        WHERE EXISTS (SELECT 1 FROM player_discoveries
+          WHERE player_id = ? AND node_id = ? AND discovered_at = ?)
+      `).bind(
+        `${rewardId}_coins`, player.id, `explore:${player.id}:${node.id}:coins`,
+        node.id, node.reward_coins, discoveredAt, player.id, node.id, discoveredAt
+      ),
+      env.DB.prepare(`
+        UPDATE players SET xp = xp + ?, updated_at = ?
+        WHERE id = ? AND EXISTS (SELECT 1 FROM player_discoveries
+          WHERE player_id = ? AND node_id = ? AND discovered_at = ?)
+      `).bind(node.reward_xp, discoveredAt, player.id, player.id, node.id, discoveredAt),
+      env.DB.prepare(`
+        UPDATE players SET coins = coins + ?, updated_at = ?
+        WHERE id = ? AND EXISTS (SELECT 1 FROM player_discoveries
+          WHERE player_id = ? AND node_id = ? AND discovered_at = ?)
+      `).bind(node.reward_coins, discoveredAt, player.id, player.id, node.id, discoveredAt),
+    ]);
+    const discovery = await env.DB.prepare(
+      "SELECT discovered_at FROM player_discoveries WHERE player_id = ? AND node_id = ?"
+    ).bind(player.id, node.id).first();
+    const firstDiscovery = discovery?.discovered_at === discoveredAt;
+    const updatedPlayer = await env.DB.prepare(
+      "SELECT xp, coins FROM players WHERE id = ?"
+    ).bind(player.id).first();
+    return json({
+      discovered: firstDiscovery,
+      already_discovered: !firstDiscovery,
+      node: { id: node.id, title_fa: node.title_fa },
+      collectible: { id: node.collectible_id, title_fa: node.collectible_title, icon: node.collectible_icon },
+      rewards: firstDiscovery ? { xp: node.reward_xp, coins: node.reward_coins } : { xp: 0, coins: 0 },
+      player: updatedPlayer,
+    }, firstDiscovery ? 201 : 200);
+  }
+
   const claimPrefix = "/api/quests/";
   const claimMatch = request.method === "POST" && url.pathname.startsWith(claimPrefix) && url.pathname.endsWith("/claim")
     ? url.pathname.slice(claimPrefix.length, -"/claim".length)

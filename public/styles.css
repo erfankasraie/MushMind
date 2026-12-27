@@ -505,3 +505,50 @@ button.fitem:hover { background: #38534512; }
 .game-timer { display: inline-flex; align-items: center; padding: 6px 11px; border-radius: 20px; background: #ffffff18; color: var(--color-gold); font-weight: 900; font-variant-numeric: tabular-nums; }
 .game-timer.urgent { color: #fff; background: #b52e38; animation: timer-pulse .65s ease-in-out infinite alternate; }
 @keyframes timer-pulse { to { transform: scale(1.06); } }
+
+
+/* v0.3 Mushroom Meadow exploration and collection */
+.exploration-section {
+  position: relative;
+  z-index: 2;
+  padding: 38px 18px 58px;
+  background:
+    radial-gradient(ellipse at 50% 0%, #315f494d, transparent 55%),
+    linear-gradient(180deg, #173b30, #102e27);
+}
+.exploration-inner { width: min(1050px, 100%); margin: 0 auto; }
+.exploration-inner > .section-heading h2 { color: var(--color-cream); }
+.exploration-intro { margin: 12px 0 20px; color: #c5d8c8; font-size: 13px; line-height: 1.9; }
+.exploration-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.exploration-node {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #ffffff24;
+  border-radius: 19px;
+  background: linear-gradient(145deg, #ffffff16, #ffffff08);
+  box-shadow: 0 12px 32px #071d1640;
+}
+.exploration-node.discovered { border-color: #f4d58c66; background: linear-gradient(145deg, #f4d58c18, #ffffff08); }
+.exploration-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #ffffff17; font-size: 27px; }
+.exploration-node h3 { margin: 13px 0 6px; font-size: 16px; }
+.exploration-node p { min-height: 54px; margin: 0; color: #c5d8c8; font-size: 12px; line-height: 1.8; }
+.exploration-node small { display: block; margin-top: 12px; color: var(--color-gold); font-size: 10px; }
+.explore-action { width: 100%; min-height: 42px; margin-top: 14px; border-radius: 12px; background: var(--color-berry); color: white; font-size: 12px; font-weight: 900; }
+.explore-action:disabled { background: #ffffff1c; color: #d7e3d7; cursor: default; }
+.collection-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 30px 0 12px; padding-top: 20px; border-top: 1px solid #ffffff20; }
+.collection-heading h3 { margin: 0; font-size: 17px; }
+.collection-list { display: flex; flex-wrap: wrap; gap: 10px; }
+.collection-item { display: flex; align-items: center; gap: 10px; min-width: 180px; padding: 11px 14px; border: 1px solid #ffffff20; border-radius: 14px; background: #ffffff10; }
+.collection-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #ffffff16; font-size: 21px; }
+.collection-item strong, .collection-item small { display: block; }
+.collection-item strong { font-size: 12px; }
+.collection-item small { margin-top: 3px; color: #c5d8c8; font-size: 10px; }
+@media (max-width: 760px) {
+  .exploration-section { padding: 25px 14px 42px; }
+  .exploration-grid { grid-template-columns: 1fr; }
+  .exploration-node { display: grid; grid-template-columns: 52px 1fr; column-gap: 12px; align-items: center; padding: 14px; }
+  .exploration-icon { grid-row: span 3; }
+  .exploration-node h3 { margin: 0 0 4px; }
+  .exploration-node p { min-height: 0; }
+  .exploration-node small, .explore-action { grid-column: 1 / -1; }
+}
