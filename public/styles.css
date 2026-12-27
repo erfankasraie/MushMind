@@ -1262,3 +1262,161 @@ body { min-height: 100dvh; background: #102e27; }
   .learning-book-page p, .learning-book-page li { font-size: 15px; line-height: 2.12; }
   .book-page-button { min-width: 86px; min-height: 44px; }
 }
+
+
+/* Animated Magic Book — real CraftPix book shell and sprite-sheet page turns. */
+.magic-book-reader {
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.magic-book-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 5% 8px;
+  color: #f5e8c6;
+  text-shadow: 0 2px 3px #081b14;
+}
+.magic-book-header span { color: #d6bd82; font-size: 11px; }
+.magic-book-header strong { font-size: clamp(14px, 3.4vw, 19px); }
+.magic-book-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  isolation: isolate;
+  background: transparent;
+  outline: none;
+  touch-action: pan-y;
+}
+.magic-book-art {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url("/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Open_book.png");
+  background-repeat: no-repeat;
+  background-size: 400% 300%;
+  /* Last cell of the 4×3 opening sequence: fully opened book. */
+  background-position: 100% 100%;
+  image-rendering: pixelated;
+}
+.magic-book-spread {
+  position: absolute;
+  z-index: 1;
+  inset: 18.5% 13.5% 18% 13.5%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4.5%;
+  direction: ltr;
+  overflow: hidden;
+}
+.magic-book-leaf {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 7% 5.5%;
+  color: #433c31;
+  scrollbar-width: thin;
+  scrollbar-color: #9c895d transparent;
+  text-align: right;
+  direction: rtl;
+  overflow-wrap: anywhere;
+}
+.magic-book-leaf-left { padding-left: 7%; }
+.magic-book-leaf-right { padding-right: 7%; }
+.magic-book-leaf.is-empty { visibility: hidden; }
+.magic-book-leaf h1, .magic-book-leaf h2 {
+  margin: 0 0 .65em;
+  color: #493c2d;
+  font-size: clamp(12px, 2.8vw, 19px);
+  line-height: 1.65;
+}
+.magic-book-leaf h3 { margin: .7em 0 .4em; color: #655039; font-size: clamp(11px, 2.5vw, 16px); }
+.magic-book-leaf p, .magic-book-leaf li {
+  margin: .45em 0;
+  color: #4a4338;
+  font-size: clamp(9px, 2.15vw, 14px);
+  line-height: 1.9;
+}
+.magic-book-leaf ul, .magic-book-leaf ol { padding-right: 1.2em; }
+.magic-book-leaf strong { color: #3c3327; }
+.magic-book-leaf blockquote {
+  margin: .65em 0;
+  padding: .35em .65em;
+  border-right: 2px solid #ad8b4e;
+  background: #d8c79a35;
+  color: #594a34;
+}
+.magic-book-leaf code {
+  padding: .08em .25em;
+  border-radius: 3px;
+  background: #d8c9a7a8;
+  color: #473b2b;
+  font-size: .88em;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.magic-book-leaf pre {
+  max-width: 100%;
+  overflow: auto;
+  padding: .5em;
+  border-radius: 4px;
+  background: #342d28;
+  color: #f5e9d0;
+  font-size: 9px;
+  direction: ltr;
+  text-align: left;
+}
+.magic-book-turn {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  opacity: 0;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.magic-book-reader .learning-book-progress {
+  width: 82%;
+  height: 4px;
+  margin: 0 auto 10px;
+  background: #d7c18a55;
+}
+.magic-book-reader .learning-book-progress span {
+  background: linear-gradient(90deg, #c49a51, #f3d994);
+}
+.magic-book-reader .learning-book-controls {
+  justify-content: center;
+  gap: 16px;
+  margin: 8px 0 0;
+}
+.magic-book-reader .book-page-counter { color: #f0dfb6; }
+.magic-book-reader .book-page-button {
+  min-width: 82px;
+  min-height: 40px;
+  border: 1px solid #d6bd82;
+  border-radius: 8px;
+  background: linear-gradient(#405b8b, #263d67);
+  color: #fff1d2;
+  box-shadow: 0 3px 0 #172849;
+  font-size: 12px;
+}
+.magic-book-reader .book-page-button:disabled { opacity: .42; }
+.magic-book-reader .forest-read-button { display: block; margin: 12px auto 0; }
+@media (max-width: 520px) {
+  .magic-book-header { margin: 0 8% 2px; }
+  .magic-book-stage { aspect-ratio: 1 / 1.04; }
+  .magic-book-spread { inset: 19% 13.2% 18.5% 13.2%; gap: 4%; }
+  .magic-book-leaf { padding: 6% 4%; }
+  .magic-book-leaf p, .magic-book-leaf li { font-size: clamp(8px, 2.35vw, 11px); line-height: 1.78; }
+  .magic-book-leaf h1, .magic-book-leaf h2 { font-size: clamp(11px, 3vw, 14px); }
+  .magic-book-reader .learning-book-controls { gap: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .magic-book-turn { display: none; }
+}
