@@ -531,11 +531,14 @@ async function renderForestPath(payload) {
         const rightPage = document.createElement("section"); rightPage.className = "magic-book-leaf magic-book-leaf-right"; rightPage.dir = "rtl";
         spread.append(leftPage, rightPage);
         const turnLayer = document.createElement("div"); turnLayer.className = "magic-book-turn"; turnLayer.setAttribute("aria-hidden", "true");
-        stage.append(art, spread, turnLayer);
+        const coverHitbox = document.createElement("button"); coverHitbox.type = "button"; coverHitbox.className = "magic-book-cover-hitbox"; coverHitbox.setAttribute("aria-label", "برای بازکردن کتاب جادویی لمس کن");
+        stage.append(art, spread, turnLayer, coverHitbox);
         const openSprite = "/book-assets/Open_book.png";
         const closeSprite = "/book-assets/Close_book.png";
         const leftTurnSprite = "/book-assets/Animation_packed_version/Turning_pages_left.png";
         const rightTurnSprite = "/book-assets/Animation_packed_version/Turning_pages_right.png";
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const singlePageMode = () => window.matchMedia("(max-width: 639px)").matches;
         const preloadSprite = (src) => new Promise((resolve, reject) => {
           const image = new Image();
           image.onload = () => resolve();
@@ -551,7 +554,7 @@ async function renderForestPath(payload) {
         controls.append(previous, counter, next);
         const readButton = document.createElement("button"); readButton.type = "button"; readButton.className = "forest-read-button"; readButton.dataset.markChapterRead = String(chapter.chapter_number); readButton.textContent = "مطالعه کردم؛ مسیر را باز کن";
         const readNote = document.createElement("p"); readNote.className = "forest-read-note"; readNote.textContent = "مطالعه این فصل ثبت شده است؛ هر زمان خواستی می‌توانی کتاب را دوباره مرور کنی.";
-        const pageCount = () => Math.ceil(pages.length / 2);
+        const pageCount = () => singlePageMode() ? pages.length : Math.ceil(pages.length / 2);
         const setSpriteFrame = (element, frame, columns, rows) => {
           const x = frame % columns, y = Math.floor(frame / columns);
           element.style.backgroundPosition = (columns === 1 ? 0 : x * 100 / (columns - 1)) + "% " + (rows === 1 ? 0 : y * 100 / (rows - 1)) + "%";
@@ -560,6 +563,12 @@ async function renderForestPath(payload) {
           element.style.backgroundImage = 'url("' + src + '")';
           element.style.backgroundSize = columns * 100 + "% " + rows * 100 + "%";
           element.style.opacity = "1";
+          if (reducedMotion.matches) {
+            setSpriteFrame(element, frameCount - 1, columns, rows);
+            if (onFrame) onFrame(frameCount - 1, frameCount);
+            resolve();
+            return;
+          }
           let frame = 0;
           const tick = () => {
             setSpriteFrame(element, frame, columns, rows);
@@ -571,16 +580,20 @@ async function renderForestPath(payload) {
           tick();
         });
         const renderSpread = () => {
+          const single = singlePageMode();
+          stage.classList.toggle("is-single-page", single);
           rightPage.replaceChildren(renderLessonMarkdown(pages[currentPage] || ""));
-          leftPage.replaceChildren(renderLessonMarkdown(pages[currentPage + 1] || ""));
-          leftPage.classList.toggle("is-empty", !pages[currentPage + 1]);
+          leftPage.replaceChildren(renderLessonMarkdown(single ? "" : (pages[currentPage + 1] || "")));
+          leftPage.classList.toggle("is-empty", single || !pages[currentPage + 1]);
           visitedPages.add(currentPage);
-          if (currentPage + 1 < pages.length) visitedPages.add(currentPage + 1);
-          counter.textContent = "گسترهٔ " + Math.floor(currentPage / 2 + 1).toLocaleString("fa-IR") + " از " + pageCount().toLocaleString("fa-IR");
-          progressFill.style.width = (Math.min(pages.length, currentPage + 2) / pages.length * 100) + "%";
-          progressTrack.setAttribute("aria-valuenow", String(Math.min(pages.length, currentPage + 2)));
+          const visibleEnd = single ? currentPage + 1 : Math.min(pages.length, currentPage + 2);
+          if (!single && currentPage + 1 < pages.length) visitedPages.add(currentPage + 1);
+          const shownPage = single ? currentPage + 1 : Math.min(currentPage + 2, pages.length);
+          counter.textContent = (single ? "صفحهٔ " : "گسترهٔ ") + (single ? shownPage : Math.floor(currentPage / 2 + 1)).toLocaleString("fa-IR") + " از " + pageCount().toLocaleString("fa-IR");
+          progressFill.style.width = (visibleEnd / pages.length * 100) + "%";
+          progressTrack.setAttribute("aria-valuenow", String(visibleEnd));
           previous.disabled = currentPage === 0;
-          next.disabled = currentPage + 2 >= pages.length;
+          next.disabled = currentPage + (single ? 1 : 2) >= pages.length;
           readButton.disabled = !chapter.read && visitedPages.size < pages.length;
         };
         const openBook = async () => {
@@ -593,7 +606,7 @@ async function renderForestPath(payload) {
             art.style.backgroundPosition = "0% 0%";
             art.style.opacity = "1";
             stage.classList.add("is-opening");
-            await playSprite(art, openSprite, 4, 3, 12, 85);
+            coverHitbox.disabled = true;\n            coverHitbox.hidden = true;\n            await playSprite(art, openSprite, 4, 3, 12, 60);
             opened = true;
             stage.classList.remove("is-closed", "is-opening");
             stage.classList.add("is-open");
@@ -619,7 +632,7 @@ async function renderForestPath(payload) {
             await preloadSprite(closeSprite);
             stage.classList.remove("is-open");
             stage.classList.add("is-closing");
-            await playSprite(art, closeSprite, 4, 3, 12, 85);
+            await playSprite(art, closeSprite, 4, 3, 12, 60);
             opened = false;
             stage.classList.remove("is-closing");
             stage.classList.add("is-closed");
@@ -635,22 +648,25 @@ async function renderForestPath(payload) {
         readButton.openBook = openBook;
         const turnPage = async (direction) => {
           if (!opened || turnInProgress) return;
-          const target = currentPage + (direction === "next" ? 2 : -2);
+          const step = singlePageMode() ? 1 : 2;
+          const target = currentPage + (direction === "next" ? step : -step);
           if (target < 0 || target >= pages.length) return;
           turnInProgress = true; previous.disabled = true; next.disabled = true;
           spread.classList.add("is-turning");
           const src = direction === "next" ? leftTurnSprite : rightTurnSprite;
           await preloadSprite(src);
-          await playSprite(turnLayer, src, 4, 4, 15, 58);
+          await preloadSprite(src);\n          await playSprite(turnLayer, src, 4, 4, 15, 60);
           currentPage = target;
           renderSpread();
           turnLayer.style.opacity = "0";
           spread.classList.remove("is-turning");
           turnInProgress = false;
         };
-        reader.addEventListener("toggle", () => {
-          if (reader.open && !opened && !turnInProgress) void openBook();
+        coverHitbox.addEventListener("pointerenter", (event) => {
+          if (event.pointerType === "mouse" && !opened) void openBook();
         });
+        coverHitbox.addEventListener("click", () => void openBook());
+        window.addEventListener("resize", () => { if (opened) renderSpread(); });
         previous.addEventListener("click", () => void turnPage("previous"));
         next.addEventListener("click", () => void turnPage("next"));
         stage.addEventListener("keydown", (event) => {
@@ -670,7 +686,7 @@ async function renderForestPath(payload) {
         art.style.backgroundSize = "400% 300%";
         art.style.backgroundPosition = "0% 0%";
         art.style.opacity = "1";
-        if (reader.open) void openBook();
+        coverHitbox.hidden = false;
       } catch (error) { loading.textContent = error.message || "بارگذاری کتاب ناموفق بود."; loading.classList.add("learning-error"); }
     } else { const note = document.createElement("p"); note.className = "forest-read-note"; note.textContent = "پس از شکست باس مرحله " + Number(chapter.unlock_after_stage || 0).toLocaleString("fa-IR") + "، این فصل و مطالب تازه‌اش آزاد می‌شود."; card.append(note); }
     const stageGrid = document.createElement("div"); stageGrid.className = "forest-stage-grid";
