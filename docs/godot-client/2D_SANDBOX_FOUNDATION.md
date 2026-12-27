@@ -10,7 +10,9 @@ The local gameplay region is a flat side-view 2D Pixel Art sandbox. No spherical
 - Visible floating block drops, proximity pickup, pickup notification, and inventory update.
 - Break particles and placement flash.
 - Build placement with a visible target preview and range/occupancy checks.
-- Six-slot material hotbar and inventory HUD.\n- Crafting recipes for stone bricks and crystal lamps.\n- Three tiered knowledge chests; correct answers award materials and unlock states persist.
+- Six-slot material hotbar and inventory HUD.
+- Crafting recipes for stone bricks and crystal lamps.
+- Three tiered knowledge chests; correct answers award materials and unlock states persist.
 - Local JSON save/load for terrain edits, inventory, seed, and player position.
 - A single end-to-end integration test for mine → drop → pickup → place → save → reload.
 
@@ -19,7 +21,9 @@ The local gameplay region is a flat side-view 2D Pixel Art sandbox. No spherical
 - Space/W/Up: jump
 - Hold left mouse button: mine
 - Right mouse button: place selected block
-- 1–6: select grass/dirt/stone/crystal/brick/lamp\n- C: open/close crafting\n- E: answer a nearby knowledge chest
+- 1–6: select grass/dirt/stone/crystal/brick/lamp
+- C: open/close crafting
+- E: answer a nearby knowledge chest
 - F5: save
 - F9: reload
 
