@@ -49,20 +49,20 @@ func _run() -> void:
 	assert(cave_found, "Procedural underground caves should exist")
 
 	var target := Vector2i(8, world._surface_y(8) + 1)
-	var original := world.get_block(target)
+	var original: int = world.get_block(target)
 	assert(original != 0, "Expected generated dirt below the surface")
-	var initial_drops := world.drops.size()
+	var initial_drops: int = world.drops.size()
 	assert(world.mine_block(target), "Mining should remove a solid block")
 	assert(world.get_block(target) == 0, "Mined tile must become visibly empty")
 	assert(world.drops.size() == initial_drops + 1, "Mining must spawn a visible drop")
 	var drop: Area2D = world.drops.back()
 	var item_id := StringName(drop.name.trim_prefix("Drop_"))
-	var before_pickup := world.inventory.get_quantity(item_id)
+	var before_pickup: int = world.inventory.get_quantity(item_id)
 	assert(world.collect_drop(drop, item_id), "Drop pickup should succeed")
 	assert(world.inventory.get_quantity(item_id) == before_pickup + 1, "Pickup must update inventory")
 
 	var tree_x := 50
-	var tree_surface := world._surface_y(tree_x)
+	var tree_surface: int = world._surface_y(tree_x)
 	var tree_trunk_cell := Vector2i(tree_x, tree_surface - 1)
 	assert(world.get_block(tree_trunk_cell) == WOOD, "Procedural trees should have harvestable trunks")
 	assert(world.get_block(Vector2i(tree_x, tree_surface - 6)) == LEAVES, "Procedural trees should have leaf canopies")
@@ -89,7 +89,7 @@ func _run() -> void:
 	world.player.global_position = chest.global_position
 	world._interact_with_nearest_chest()
 	assert(world.active_chest_id == "meadow_chest", "Nearby knowledge chest should open its quiz")
-	var crystal_before_reward := world.inventory.get_quantity(&"crystal")
+	var crystal_before_reward: int = world.inventory.get_quantity(&"crystal")
 	world._answer_chest_question(2)
 	assert(not world.opened_chests.has("meadow_chest"), "Wrong answer must not unlock the chest")
 	world._answer_chest_question(0)
@@ -110,9 +110,9 @@ func _run() -> void:
 	assert(world.active_chunks.has("7,0"), "Player should be in the far chunk before saving")
 
 	assert(world.save_world(), "Save should succeed")
-	var expected_item_count := world.inventory.get_quantity(item_id)
-	var expected_bricks := world.inventory.get_quantity(&"stone_brick")
-	var expected_planks := world.inventory.get_quantity(&"wood_plank")
+	var expected_item_count: int = world.inventory.get_quantity(item_id)
+	var expected_bricks: int = world.inventory.get_quantity(&"stone_brick")
+	var expected_planks: int = world.inventory.get_quantity(&"wood_plank")
 	world.queue_free()
 	await process_frame
 
