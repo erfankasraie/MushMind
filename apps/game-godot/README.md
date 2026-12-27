@@ -77,3 +77,16 @@ godot --headless --path apps/game-godot --script res://tests/test_cube_sphere_ge
 - This is not yet a chunk-streamed world and is not the final art pipeline.
 
 See [the client technical design](../../docs/godot-client/TECHNICAL_DESIGN.md), [the sandbox systems engineering plan](../../docs/godot-client/TERRARIA_INSPIRED_SYSTEMS.md), [the open-source reuse audit](../../docs/godot-client/REUSE_AUDIT.md) and [the spherical world architecture](../../docs/godot-client/SPHERICAL_WORLD_ARCHITECTURE.md).
+
+## Spherical player + hybrid camera prototype
+
+Run the standalone spherical navigation prototype (does not replace the personal 2D territory scene):
+
+```bash
+godot --path apps/game-godot res://scenes/debug/spherical_player_controller.tscn
+```
+
+Controls: WASD moves the 2D pixel avatar over the spherical surface; Q/E rotates the camera around the local surface normal; 1/2 switches Normalized Cube / Spherified Cube; R resets the player. The camera follows smoothly, keeps the local surface normal as its up direction, and transports its tangent heading as the player crosses Cube-Sphere face boundaries.
+
+This is a navigation/camera prototype only. It does not yet include spherical terrain collision, chunk streaming, multiplayer, persistence, or server-authoritative gameplay. The existing 2D personal-territory sandbox remains separate.
+
