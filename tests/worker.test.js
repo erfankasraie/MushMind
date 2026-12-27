@@ -197,3 +197,40 @@ test("Telegram browser login nonce endpoint rejects cross-origin requests", asyn
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "same_origin_required" });
 });
+
+
+test("Telegram Mini App authorization takes precedence over a stale browser cookie", async () => {
+  const initData = await makeInitData();
+  const player = { id: "tg_987654321", telegram_id: "987654321", first_name: "Test", points: 0, coins: 250, xp: 0 };
+  const env = {
+    BOT_TOKEN: botToken,
+    DB: {
+      prepare(sql) {
+        assert.match(sql, /FROM players WHERE telegram_id/);
+        return { bind(telegramId) {
+          assert.equal(telegramId, "987654321");
+          return { first: async () => player };
+        } };
+      }
+    }
+  };
+  const response = await worker.fetch(new Request("https://mush.chetap.ir/api/auth/session", {
+    headers: {
+      authorization: `tma ${initData}`,
+      cookie: `${BROWSER_SESSION_COOKIE}=stale-cookie`
+    }
+  }), env);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).player.id, player.id);
+});
+
+test("cookie-authenticated state-changing requests reject cross-origin origins", async () => {
+  const response = await worker.fetch(new Request("https://mush.chetap.ir/api/me", {
+    method: "POST",
+    headers: {
+      origin: "https://attacker.example",
+      cookie: `${BROWSER_SESSION_COOKIE}=some-session`
+    }
+  }), { DB: {} });
+  assert.equal(response.status, 401);
+});
