@@ -33,6 +33,7 @@ Mining creates visible floating drops, pickup updates the hotbar, and building p
 - Mine: hold left mouse button
 - Place selected block: right mouse button
 - Select material: 1–9 or click a hotbar slot
+- Cycle mining tool: T or click **Change tool • T** (Pickaxe, Axe, Shovel)
 - Crafting: C
 - Interact with nearby knowledge chest: E
 - Save: F5
@@ -64,3 +65,16 @@ godot --headless --path apps/game-godot --script res://tests/test_local_inventor
 ```
 
 See [the client technical design](../../docs/godot-client/TECHNICAL_DESIGN.md), [the sandbox systems engineering plan](../../docs/godot-client/TERRARIA_INSPIRED_SYSTEMS.md) and [the open-source reuse audit](../../docs/godot-client/REUSE_AUDIT.md).
+
+
+## Biomes & exploration prototype
+
+Five separate flat 2D regions are available: Mushroom Meadow, Whispering Woods, Forgotten Library, Crystal Caverns and Sky Islands. Discover local landmarks to unlock routes, press **M** to open the stylized global globe map, and select an unlocked region to travel. Terrain edits and player positions are stored independently per biome. See [Biomes & Exploration](../../docs/godot-client/BIOMES_AND_EXPLORATION.md) for unlock rules, save format and limitations.
+
+## 24px Pixel Art pipeline
+
+Mining now has three tool specializations (pickaxe, axe and shovel), 24px held-tool sprites with swing animation, tool-dependent mining speeds, and staged crack overlays while a block is being mined. The selected tool persists in the local save. The visual pass now includes a hand-authored 216×96 terrain atlas (nine materials × four 24px variants), a six-prop biome atlas, and a 120×288 adventurer sprite sheet with five motion poses and six hairstyle/headwear combinations. Terrain selects exposed grass/dirt edges; biome palettes recolor the terrain and character. Biome props are placed deterministically, ambient motes and crystal glows animate, and distant scenery uses layered camera-relative parallax. A Godot 4.8 GitHub Actions workflow imports the project and runs the sandbox, biome and art integration tests. Press **V** to cycle skin, hair, coat and hat palettes; the appearance is saved with the local world. See [Pixel Art Pipeline](../../docs/godot-client/PIXEL_ART_PIPELINE.md). Run the art integration check with:
+
+```bash
+godot --headless --path apps/game-godot --script res://tests/test_pixel_art_system.gd
+```

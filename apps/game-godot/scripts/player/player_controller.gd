@@ -14,7 +14,6 @@ var _w_was_pressed: bool = false
 
 func _physics_process(delta: float) -> void:
 	var direction := Input.get_axis("ui_left", "ui_right")
-
 	if Input.is_physical_key_pressed(KEY_A):
 		direction -= 1.0
 	if Input.is_physical_key_pressed(KEY_D):
@@ -39,11 +38,15 @@ func _physics_process(delta: float) -> void:
 		or (w_pressed and not _w_was_pressed)
 	)
 	_w_was_pressed = w_pressed
-
 	if jump_pressed and is_on_floor():
 		velocity.y = jump_velocity
 
 	move_and_slide()
-
 	if absf(direction) > 0.01:
 		visual.scale.x = -1.0 if direction < 0.0 else 1.0
+	var motion := "idle"
+	if not is_on_floor():
+		motion = "jump" if velocity.y < 0.0 else "fall"
+	elif absf(velocity.x) > 12.0:
+		motion = "run"
+	visual.call("set_motion_state", motion)
