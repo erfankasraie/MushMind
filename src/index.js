@@ -732,14 +732,20 @@ async function handleApi(request, env, url) {
       const refill = await env.DB.prepare("SELECT last_refill_at FROM player_coin_refills WHERE player_id = ?").bind(player.id).first();
       const nowMs = Date.now();
       const lastRefillMs = refill?.last_refill_at ? Date.parse(refill.last_refill_at) : 0;
-      if (lastRefillMs && nowMs - lastRefillMs < DAY_SECONDS * 1000) {
+      if (!lastRefillMs) {
+        const cooldownStartedAt = new Date(nowMs).toISOString();
+        await env.DB.prepare("INSERT OR IGNORE INTO player_coin_refills (player_id, last_refill_at) VALUES (?, ?)").bind(player.id, cooldownStartedAt).run();
+        const availableAt = new Date(nowMs + DAY_SECONDS * 1000).toISOString();
+        return json({ error: "coin_refill_cooldown", available_at: availableAt }, 429);
+      }
+      if (nowMs - lastRefillMs < DAY_SECONDS * 1000) {
         const availableAt = new Date(lastRefillMs + DAY_SECONDS * 1000).toISOString();
         return json({ error: "coin_refill_cooldown", available_at: availableAt }, 429);
       }
       const refillAt = new Date(nowMs).toISOString();
       await env.DB.batch([
         env.DB.prepare("UPDATE players SET coins = coins + 50, updated_at = ? WHERE id = ? AND coins < 50").bind(refillAt, player.id),
-        env.DB.prepare("INSERT INTO player_coin_refills (player_id, last_refill_at) VALUES (?, ?) ON CONFLICT(player_id) DO UPDATE SET last_refill_at = excluded.last_refill_at").bind(player.id, refillAt),
+        env.DB.prepare("UPDATE player_coin_refills SET last_refill_at = ? WHERE player_id = ?").bind(refillAt, player.id),
       ]);
       wallet = await env.DB.prepare("SELECT coins FROM players WHERE id = ?").bind(player.id).first();
     }
@@ -748,17 +754,18 @@ async function handleApi(request, env, url) {
     const config = getQuizConfig(level, Number(category.available_count));
     const stageConfig = { ...config, question_limit: 8 };
     try {
-      const charged = await env.DB.prepare(
-        "UPDATE players SET coins = coins - 50, updated_at = ? WHERE id = ? AND coins >= 50"
-      ).bind(new Date().toISOString(), player.id).run();
-      if (!charged.meta?.changes) return json({ error: "insufficient_coins" }, 409);
-      await env.DB.prepare(
-        "INSERT INTO game_sessions (id, player_id, category_id, question_limit, time_limit_seconds, player_level, stage_number, lives_remaining, correct_answers, wrong_answers) VALUES (?, ?, ?, 8, ?, ?, ?, 3, 0, 0)"
-      ).bind(requestedSessionId, player.id, category.id, config.time_limit_seconds, level, stageNumber).run();
+      const chargedAndCreated = await env.DB.batch([
+        env.DB.prepare("UPDATE players SET coins = coins - 50, updated_at = ? WHERE id = ? AND coins >= 50")
+          .bind(new Date().toISOString(), player.id),
+        env.DB.prepare(
+          "INSERT INTO game_sessions (id, player_id, category_id, question_limit, time_limit_seconds, player_level, stage_number, lives_remaining, correct_answers, wrong_answers) SELECT ?, ?, ?, 8, ?, ?, ?, 3, 0, 0 WHERE changes() = 1"
+        ).bind(requestedSessionId, player.id, category.id, config.time_limit_seconds, level, stageNumber),
+      ]);
+      if (!chargedAndCreated[0]?.meta?.changes || !chargedAndCreated[1]?.meta?.changes) {
+        return json({ error: "insufficient_coins" }, 409);
+      }
     } catch (error) {
-      // Refund only when session creation failed after the stage entry was charged.
-      await env.DB.prepare("UPDATE players SET coins = coins + 50, updated_at = ? WHERE id = ? AND NOT EXISTS (SELECT 1 FROM game_sessions WHERE id = ?)")
-        .bind(new Date().toISOString(), player.id, requestedSessionId).run();
+      // D1 batch rolls back the charge if an idempotent session insert races or fails.
       const raced = await env.DB.prepare(
         "SELECT id, category_id, status, question_limit, time_limit_seconds, player_level, stage_number, lives_remaining, correct_answers, wrong_answers FROM game_sessions WHERE id = ? AND player_id = ?"
       ).bind(requestedSessionId, player.id).first();
