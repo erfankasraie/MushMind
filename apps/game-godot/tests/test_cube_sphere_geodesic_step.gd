@@ -36,14 +36,16 @@ func _advance(face: int, uv: Vector2, direction: Vector3, distance: float, mode:
 
 func _test_interior_step_advances_on_sphere() -> void:
 	for mode in [CubeProjection.ProjectionMode.NORMALIZED_CUBE, CubeProjection.ProjectionMode.SPHERIFIED_CUBE]:
-		var normal: Vector3 = CubeProjection.project(CubeProjection.Face.POSITIVE_Z, Vector2(0.1, -0.2), mode)
+		var uv := Vector2(0.1, -0.2)
+		var normal: Vector3 = CubeProjection.project(CubeProjection.Face.POSITIVE_Z, uv, mode)
 		var direction: Vector3 = normal.cross(Vector3.UP).normalized()
-		var result := _advance(CubeProjection.Face.POSITIVE_Z, Vector2(0.1, -0.2), direction, 0.03, mode)
+		var result := _advance(CubeProjection.Face.POSITIVE_Z, uv, direction, 0.03, mode)
 		_check(bool(result.valid), "A small interior geodesic step should succeed (mode %d)." % mode)
 		if bool(result.valid):
-			_check((result.normal as Vector3).distance_to(normal) > 0.0001,
+			var next_normal: Vector3 = result.normal
+			_check(next_normal.distance_to(normal) > 0.0001,
 				"Non-zero step must change the surface normal.")
-			_check(absf((result.normal as Vector3).length() - 1.0) < 0.00001,
+			_check(absf(next_normal.length() - 1.0) < 0.00001,
 				"Resulting surface normal must remain unit length.")
 
 
@@ -72,7 +74,8 @@ func _test_crosses_every_face_edge_in_both_modes() -> void:
 						_check(int(result.face) != face,
 							"Outward geodesic step should cross the face edge (mode %d, face %d, edge %s)." % [mode, face, edge_uv])
 						var reconstructed: Vector3 = CubeProjection.project(result.face, result.uv, mode)
-						_check(reconstructed.distance_to(result.normal) < 0.0001,
+						var resulting_normal: Vector3 = result.normal
+						_check(reconstructed.distance_to(resulting_normal) < 0.0001,
 							"Returned face/UV must reconstruct the resulting sphere normal.")
 
 
@@ -100,9 +103,11 @@ func _test_zero_distance_is_stable() -> void:
 	var result := _advance(CubeProjection.Face.NEGATIVE_Y, uv, direction, 0.0, mode)
 	_check(bool(result.valid), "Zero-distance step should be valid.")
 	if bool(result.valid):
-		_check((result.normal as Vector3).distance_to(normal) < 0.000001,
+		var next_normal: Vector3 = result.normal
+		var next_direction: Vector3 = result.direction
+		_check(next_normal.distance_to(normal) < 0.000001,
 			"Zero-distance step must preserve normal.")
-		_check((result.direction as Vector3).distance_to(direction) < 0.000001,
+		_check(next_direction.distance_to(direction) < 0.000001,
 			"Zero-distance step must preserve tangent direction.")
 
 
@@ -112,7 +117,7 @@ func _test_invalid_inputs_are_rejected() -> void:
 		"Invalid face must be rejected.")
 	_check(not bool(_advance(0, Vector2(1.1, 0.0), Vector3.UP, 0.1, mode).valid),
 		"Out-of-range UV must be rejected.")
-	_check(not bool(_advance(0, Vector2.ZERO, Vector3.ZERO, 0.1, mode).valid),
+	_check(not bool(_advance(0, Vector2.ZERO, Vector3.UP, 0.1, mode).valid),
 		"Zero tangent must be rejected.")
 	_check(not bool(_advance(0, Vector2.ZERO, Vector3.UP, -0.1, mode).valid),
 		"Negative angular distance must be rejected.")
