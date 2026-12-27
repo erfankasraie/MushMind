@@ -548,13 +548,14 @@ async function renderForestPath(payload) {
           const x = frame % columns, y = Math.floor(frame / columns);
           element.style.backgroundPosition = (columns === 1 ? 0 : x * 100 / (columns - 1)) + "% " + (rows === 1 ? 0 : y * 100 / (rows - 1)) + "%";
         };
-        const playSprite = (element, src, columns, rows, frameCount, delay) => new Promise((resolve) => {
+        const playSprite = (element, src, columns, rows, frameCount, delay, onFrame) => new Promise((resolve) => {
           element.style.backgroundImage = 'url("' + src + '")';
           element.style.backgroundSize = columns * 100 + "% " + rows * 100 + "%";
           element.style.opacity = "1";
           let frame = 0;
           const tick = () => {
             setSpriteFrame(element, frame, columns, rows);
+            if (onFrame) onFrame(frame, frameCount);
             frame += 1;
             if (frame < frameCount) window.setTimeout(tick, delay);
             else resolve();
@@ -579,7 +580,7 @@ async function renderForestPath(payload) {
           turnInProgress = true; openButton.disabled = true; openButton.textContent = "کتاب در حال گشوده‌شدن…";
           await playSprite(art,
             "/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Open_book.png",
-            4, 3, 12, 85);
+            4, 3, 12, 85, (frame, total) => { const progress = frame / (total - 1); art.style.transform = "translateX(" + (-22 * (1 - progress)) + "%) scale(" + (1.1 - .1 * progress) + ")"; });
           art.style.backgroundPosition = "100% 100%";
           opened = true; stage.classList.remove("is-closed"); stage.classList.add("is-open");
           stage.setAttribute("aria-label", "کتاب جادویی باز");
