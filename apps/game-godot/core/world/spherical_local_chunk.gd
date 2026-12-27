@@ -35,7 +35,7 @@ func get_tile(cell: Vector2i) -> int:
 		return int(edits[key])
 	var wave := sin(float(cell.x + seed % 31) * 0.19) * 2.0
 	var ridge := cos(float(cell.y - seed % 17) * 0.13) * 1.5
-	var height_line := 34.0 + wave + ridge
+	var height_line := 30.0 + wave + ridge
 	if float(cell.y) < height_line:
 		return TILE_AIR
 	var depth := float(cell.y) - height_line
