@@ -18,14 +18,30 @@ const GRASS := 1
 const DIRT := 2
 const STONE := 3
 const CRYSTAL := 4
+const STONE_BRICK := 5
+const CRYSTAL_LAMP := 6
 
 const BLOCKS := {
 	"grass": {"tile": GRASS, "color": Color("#75ad62"), "hardness": 0.35},
 	"dirt": {"tile": DIRT, "color": Color("#a87955"), "hardness": 0.45},
 	"stone": {"tile": STONE, "color": Color("#78828b"), "hardness": 1.1},
-	"crystal": {"tile": CRYSTAL, "color": Color("#64d2df"), "hardness": 1.5}
+	"crystal": {"tile": CRYSTAL, "color": Color("#64d2df"), "hardness": 1.5},
+	"stone_brick": {"tile": STONE_BRICK, "color": Color("#9aa2a8"), "hardness": 1.25},
+	"crystal_lamp": {"tile": CRYSTAL_LAMP, "color": Color("#b5f7f1"), "hardness": 0.8}
 }
-const TILE_TO_ITEM := {GRASS: &"grass", DIRT: &"dirt", STONE: &"stone", CRYSTAL: &"crystal"}
+const TILE_TO_ITEM := {
+	GRASS: &"grass", DIRT: &"dirt", STONE: &"stone", CRYSTAL: &"crystal",
+	STONE_BRICK: &"stone_brick", CRYSTAL_LAMP: &"crystal_lamp"
+}
+const RECIPES := {
+	"stone_brick": {"cost": {&"stone": 2}, "output": &"stone_brick", "amount": 1, "label": "Stone brick"},
+	"crystal_lamp": {"cost": {&"crystal": 3, &"stone": 1}, "output": &"crystal_lamp", "amount": 1, "label": "Crystal lamp"}
+}
+const CHEST_DATA := [
+	{"id": "meadow_chest", "x": 28, "tier": 1, "question": "Which process converts atmospheric nitrogen into forms plants can use?", "options": ["Nitrogen fixation", "Photosynthesis", "Transpiration"], "answer": 0, "reward": &"crystal", "amount": 2},
+	{"id": "deep_chest", "x": 94, "tier": 2, "question": "A radioactive isotope has a half-life of 10 years. What fraction remains after 20 years?", "options": ["One half", "One quarter", "One eighth"], "answer": 1, "reward": &"stone", "amount": 18},
+	{"id": "crystal_chest", "x": 164, "tier": 3, "question": "What balances a star's inward gravitational pull during stable main-sequence fusion?", "options": ["Magnetic levitation", "Radiation and gas pressure gradients", "Centrifugal force alone"], "answer": 1, "reward": &"crystal", "amount": 8}
+]
 
 var save_path := SAVE_PATH
 var world_seed := 41721
@@ -46,18 +62,30 @@ var mining_elapsed := 0.0
 var mining_progress: ProgressBar
 var save_notice := ""
 var save_notice_time := 0.0
+var crafting_panel: PanelContainer
+var craft_buttons: Dictionary = {}
+var quiz_panel: PanelContainer
+var quiz_question_label: Label
+var quiz_feedback_label: Label
+var active_chest_id := ""
+var opened_chests: Dictionary = {}
+var chest_nodes: Dictionary = {}
 
 
 func _ready() -> void:
 	inventory = InventoryScript.new()
 	inventory.changed.connect(_refresh_hud)
+	inventory.add_item(&"grass", 12)
+	inventory.add_item(&"dirt", 30)
+	inventory.add_item(&"stone", 16)
 	_create_terrain()
 	_generate_world()
-	_load_world()
 	_create_boundaries()
 	player = PlayerScene.instantiate() as CharacterBody2D
 	add_child(player)
 	player.global_position = Vector2(8 * TILE_SIZE, _surface_y(8) * TILE_SIZE - 16)
+	_create_chests()
+	_load_world()
 	_create_target_preview()
 	_create_hud()
 	_refresh_hud()
@@ -108,6 +136,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_2: select_item(&"dirt")
 			KEY_3: select_item(&"stone")
 			KEY_4: select_item(&"crystal")
+			KEY_5: select_item(&"stone_brick")
+			KEY_6: select_item(&"crystal_lamp")
+			KEY_C: _toggle_crafting()
+			KEY_E: _interact_with_nearest_chest()
 			KEY_F5: save_world()
 			KEY_F9: load_world()
 
@@ -143,7 +175,7 @@ func _make_tile_set() -> TileSet:
 	var atlas := TileSetAtlasSource.new()
 	atlas.texture = ImageTexture.create_from_image(_make_atlas())
 	atlas.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
-	for x in range(4):
+	for x in range(6):
 		var coords := Vector2i(x, 0)
 		atlas.create_tile(coords)
 		var data := atlas.get_tile_data(coords, 0)
@@ -157,10 +189,14 @@ func _make_tile_set() -> TileSet:
 
 
 func _make_atlas() -> Image:
-	var image := Image.create(TILE_SIZE * 4, TILE_SIZE, false, Image.FORMAT_RGBA8)
+	var image := Image.create(TILE_SIZE * 6, TILE_SIZE, false, Image.FORMAT_RGBA8)
 	image.fill(Color.TRANSPARENT)
-	for x in range(4):
-		var atlas_colors := [Color("#75ad62"), Color("#a87955"), Color("#78828b"), Color("#64d2df")]\n\t\tvar base: Color = atlas_colors[x]
+	var atlas_colors := [
+		Color("#75ad62"), Color("#a87955"), Color("#78828b"),
+		Color("#64d2df"), Color("#9aa2a8"), Color("#b5f7f1")
+	]
+	for x in range(6):
+		var base: Color = atlas_colors[x]
 		for y in range(TILE_SIZE):
 			for px in range(TILE_SIZE):
 				var color := base
@@ -189,12 +225,24 @@ func _generate_world() -> void:
 			var hash_value := absi(x * 92837111 ^ y * 689287499 ^ world_seed)
 			if y > surface + 7 and hash_value % 113 == 0:
 				block_id = CRYSTAL
-			_set_block(Vector2i(x, y), block_id)
+			var cell := Vector2i(x, y)
+			if not _is_cave(cell, surface):
+				_set_block(cell, block_id)
 
 
 func _surface_y(x: int) -> int:
 	var wave := sin(float(x) * 0.07) * 2.2 + sin(float(x) * 0.021) * 3.0
 	return clampi(22 + roundi(wave), 16, 28)
+
+
+func _is_cave(cell: Vector2i, surface: int) -> bool:
+	if cell.y < surface + 9:
+		return false
+	var x := float(cell.x)
+	var y := float(cell.y)
+	var tunnel := sin(x * 0.105 + sin(y * 0.12) * 1.8) + cos(y * 0.17 + sin(x * 0.045) * 2.0)
+	var chamber := sin(x * 0.041 + 1.2) * cos(y * 0.075 - 0.4)
+	return tunnel > 1.18 or (chamber > 0.72 and cell.y > surface + 13)
 
 
 func _set_block(cell: Vector2i, tile_id: int) -> bool:
