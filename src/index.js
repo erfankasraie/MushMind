@@ -138,6 +138,95 @@ async function handleTelegramWebhook(request, env) {
   return json({ ok: true });
 }
 
+
+async function assignFirstSessionQuestion(env, player, session) {
+  const difficulties = session.player_level <= 2
+    ? ["easy"]
+    : session.player_level <= 5
+      ? ["easy", "normal"]
+      : ["normal", "hard"];
+  const placeholders = difficulties.map(() => "?").join(",");
+  const columns = "q.id, q.prompt, q.options_json, q.difficulty, q.challenge_type, q.puzzle_items_json";
+
+  let question = await env.DB.prepare(`
+    SELECT ${columns}
+    FROM questions q
+    WHERE q.category_id = ? AND q.is_active = 1 AND q.difficulty IN (${placeholders})
+      AND NOT EXISTS (
+        SELECT 1 FROM session_questions recent
+        JOIN game_sessions gs ON gs.id = recent.session_id
+        WHERE gs.player_id = ? AND recent.question_id = q.id
+          AND gs.started_at >= datetime('now', '-7 days')
+      )
+    ORDER BY RANDOM() LIMIT 1
+  `).bind(session.category_id, ...difficulties, player.id).first();
+
+  if (!question) {
+    question = await env.DB.prepare(`
+      SELECT ${columns}
+      FROM questions q
+      WHERE q.category_id = ? AND q.is_active = 1 AND q.difficulty IN (${placeholders})
+      ORDER BY RANDOM() LIMIT 1
+    `).bind(session.category_id, ...difficulties).first();
+  }
+  if (!question) {
+    question = await env.DB.prepare(`
+      SELECT ${columns}
+      FROM questions q
+      WHERE q.category_id = ? AND q.is_active = 1
+      ORDER BY RANDOM() LIMIT 1
+    `).bind(session.category_id).first();
+  }
+  if (!question) return null;
+
+  let optionOrder = [0, 1, 2, 3];
+  if ((question.challenge_type || "quiz") !== "sequence") {
+    let originalOptions;
+    try { originalOptions = JSON.parse(question.options_json); }
+    catch { throw new Error("invalid_question_data"); }
+    if (!Array.isArray(originalOptions) || originalOptions.length !== 4) {
+      throw new Error("invalid_question_data");
+    }
+    optionOrder = shuffleOptionOrder(originalOptions.length);
+  }
+
+  const now = new Date();
+  const deadlineAt = new Date(now.getTime() + Number(session.time_limit_seconds || 20) * 1000).toISOString();
+  const optionOrderJson = JSON.stringify(optionOrder);
+  await env.DB.prepare(`
+    INSERT INTO session_questions (session_id, question_id, question_number, assigned_at, deadline_at, options_order_json)
+    VALUES (?, ?, 1, ?, ?, ?)
+  `).bind(session.id, question.id, now.toISOString(), deadlineAt, optionOrderJson).run();
+
+  if ((question.challenge_type || "quiz") === "sequence") {
+    let puzzleItems;
+    try { puzzleItems = JSON.parse(question.puzzle_items_json || "null"); }
+    catch { throw new Error("invalid_question_data"); }
+    if (!Array.isArray(puzzleItems) || puzzleItems.length < 2 || puzzleItems.length > 6 ||
+        !puzzleItems.every((item) => typeof item === "string") || new Set(puzzleItems).size !== puzzleItems.length) {
+      throw new Error("invalid_question_data");
+    }
+    return {
+      question: { id: question.id, prompt: question.prompt, challenge_type: "sequence", puzzle_items: puzzleItems, difficulty: question.difficulty },
+      question_number: 1,
+      question_limit: session.question_limit,
+      deadline_at: deadlineAt
+    };
+  }
+
+  let options;
+  try { options = JSON.parse(question.options_json); }
+  catch { throw new Error("invalid_question_data"); }
+  const shuffledOptions = reorderOptions(options, optionOrder);
+  if (!shuffledOptions) throw new Error("invalid_question_data");
+  return {
+    question: { id: question.id, prompt: question.prompt, challenge_type: "quiz", options: shuffledOptions, difficulty: question.difficulty },
+    question_number: 1,
+    question_limit: session.question_limit,
+    deadline_at: deadlineAt
+  };
+}
+
 async function handleApi(request, env, url) {
   if (request.method === "GET" && url.pathname === "/api/health") {
     try {
@@ -401,7 +490,9 @@ async function handleApi(request, env, url) {
       if (!raced || raced.category_id !== category.id) throw error;
       return json({ session: { ...raced } });
     }
-    return json({ session: { id: requestedSessionId, category_id: category.id, status: "active", ...config } }, 201);
+    const session = { id: requestedSessionId, category_id: category.id, status: "active", ...config, player_level: level };
+    const firstQuestion = await assignFirstSessionQuestion(env, player, session);
+    return json({ session, ...(firstQuestion || {}) }, 201);
   }
 
   const sessionMatch = url.pathname.match(/^\/api\/sessions\/([a-f0-9-]+)(?:\/(questions|answers|complete))?$/i);
