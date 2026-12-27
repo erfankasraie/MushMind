@@ -796,3 +796,75 @@ if (tg) {
 
 void loadTelegramAuthConfig();
 if (getAuthHeader()) void refreshPlayer({ retries: 0 });
+
+
+// v0.4: real in-app navigation instead of a scrolling landing page.
+let activePage = "home";
+const appPages = [...document.querySelectorAll("[data-page]")];
+const pageNavButtons = [...document.querySelectorAll("[data-page-target]")];
+const pageRefreshState = new Set();
+
+function syncMiniAppBackButton() {
+  if (!tg?.BackButton) return;
+  const modalOpen = !gameBack.hidden || !authBack.hidden;
+  if (modalOpen || activePage !== "home") tg.BackButton.show();
+  else tg.BackButton.hide();
+}
+
+function showPage(page, { focus = false } = {}) {
+  if (!appPages.some((element) => element.dataset.page === page)) return;
+  activePage = page;
+  appPages.forEach((element) => { element.hidden = element.dataset.page !== page; });
+  pageNavButtons.forEach((button) => {
+    const active = button.dataset.pageTarget === page;
+    button.classList.toggle("is-active", active);
+    if (active) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  document.querySelectorAll("[data-go-page]").forEach((button) => {
+    button.setAttribute("aria-current", button.dataset.goPage === page ? "page" : "false");
+  });
+  window.scrollTo({ top: 0, behavior: "instant" });
+  syncMiniAppBackButton();
+
+  // Load each section on first visit, then let existing game actions refresh it.
+  if (getAuthHeader() && !pageRefreshState.has(page)) {
+    if (page === "profile" || page === "quests") {
+      pageRefreshState.add(page);
+      void refreshPlayer({ retries: 0 });
+    }
+    if (page === "collection") {
+      pageRefreshState.add(page);
+      void refreshExploration();
+    }
+  }
+  if (focus) document.getElementById(`page-${page}`)?.focus?.();
+}
+
+document.addEventListener("click", (event) => {
+  const pageButton = event.target.closest("[data-page-target], [data-go-page]");
+  if (!pageButton) return;
+  const page = pageButton.dataset.pageTarget || pageButton.dataset.goPage;
+  if (!page) return;
+  telegramHaptic("light");
+  showPage(page);
+});
+
+document.getElementById("profile-login-button")?.addEventListener("click", openAuth);
+
+// Telegram's native Back button follows the in-app navigation stack.
+if (tg?.BackButton) {
+  tg.BackButton.onClick(() => {
+    if (!gameBack.hidden) { closeGame(); return; }
+    if (!authBack.hidden) { closeAuth(); return; }
+    if (activePage !== "home") showPage("home");
+  });
+  const modalObserver = new MutationObserver(syncMiniAppBackButton);
+  modalObserver.observe(gameBack, { attributes: true, attributeFilter: ["hidden"] });
+  modalObserver.observe(authBack, { attributes: true, attributeFilter: ["hidden"] });
+}
+showPage("home");
+if (getAuthHeader()) {
+  void refreshPlayer({ retries: 0 });
+  void refreshExploration();
+}
