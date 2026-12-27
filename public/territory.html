@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#193f32">
+  <title>MushMind · قلمرو من</title>
+  <link rel="stylesheet" href="/territory.css">
+</head>
+<body>
+  <header class="hud">
+    <a class="back" href="/" aria-label="بازگشت به MushMind">←</a>
+    <div class="world-title"><strong>قلمرو من</strong><small>چمنزار قارچی · نمونه اولیه</small></div>
+    <div class="inventory" aria-live="polite"><span>🪵 <b id="wood-count">0</b></span><span>🪨 <b id="stone-count">0</b></span></div>
+  </header>
+  <main class="game-shell">
+    <div class="canvas-wrap">
+      <canvas id="world" aria-label="دنیای دوبعدی قابل بازی"></canvas>
+      <div class="world-hint" id="world-hint">حرکت کن، بپر و بلوک‌ها را استخراج کن</div>
+    </div>
+    <section class="game-tools" aria-label="کنترل‌های بازی">
+      <div class="movement">
+        <button data-control="left" aria-label="حرکت به چپ">◀</button>
+        <button data-control="right" aria-label="حرکت به راست">▶</button>
+      </div>
+      <div class="actions">
+        <button data-control="mine" class="tool-button">⛏️<small>استخراج</small></button>
+        <button data-control="place" class="tool-button">🧱<small>ساخت</small></button>
+        <button data-control="jump" class="jump-button">⬆<small>پرش</small></button>
+      </div>
+    </section>
+    <p class="prototype-note">نمونه اولیه فنی: تغییرات فعلاً فقط در همین نشست هستند و ذخیره یا پاداش واقعی ندارند.</p>
+  </main>
+  <script type="module" src="/territory.js"></script>
+</body>
+</html>
