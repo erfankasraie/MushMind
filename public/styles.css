@@ -1298,7 +1298,7 @@ body { min-height: 100dvh; background: #102e27; }
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-image: url("/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Open_book.png");
+  background-image: url("/book-assets/Open_book.png");
   background-repeat: no-repeat;
   background-size: 400% 300%;
   /* Last cell of the 4×3 opening sequence: fully opened book. */
@@ -1439,7 +1439,7 @@ body { min-height: 100dvh; background: #102e27; }
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-image: url("/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Open_book.png");
+  background-image: url("/book-assets/Open_book.png");
   background-repeat: no-repeat;
   background-size: 400% 300%;
   background-position: 0% 0%;
