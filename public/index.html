@@ -157,6 +157,36 @@
       </section>
     </section>
 
+    <section class="app-page curriculum-page content-wrap" id="page-curriculum" data-page="curriculum" hidden>
+      <div class="page-heading">
+        <span class="muted-label">دانشکدهٔ قارچی</span>
+        <h1>دانشکده مهندسی کامپیوتر</h1>
+        <p>نقشهٔ کامل دروس کارشناسی، از ریاضی و مبانی تا هوش مصنوعی، شبکه، امنیت و پروژه.</p>
+      </div>
+      <section class="curriculum-summary" aria-label="خلاصه برنامه کارشناسی">
+        <div><strong>۱۴۰</strong><span>واحد اصلی</span></div>
+        <div><strong>۸</strong><span>نیمسال</span></div>
+        <div><strong id="curriculum-course-count">—</strong><span>عنوان درسی</span></div>
+      </section>
+      <div class="curriculum-controls">
+        <label for="curriculum-filter">نمایش دروس</label>
+        <select id="curriculum-filter">
+          <option value="all">همهٔ گروه‌ها</option>
+          <option value="base">دروس پایه</option>
+          <option value="core">تخصصی الزامی</option>
+          <option value="selected">تخصصی انتخابی</option>
+          <option value="elective">تخصصی اختیاری</option>
+          <option value="general">عمومی</option>
+          <option value="skill">مهارتی</option>
+          <option value="project">پروژه</option>
+          <option value="extra">مازاد و تکمیلی</option>
+        </select>
+      </div>
+      <div id="curriculum-credit-summary" class="curriculum-credit-summary"></div>
+      <div id="curriculum-course-list" class="curriculum-course-list"><p class="empty-quests">در حال بارگذاری چارت دانشگاهی…</p></div>
+      <p class="curriculum-footnote">این چارت، نسخهٔ مرجع ورودی ۱۴۰۳ به بعد است. درس‌های انتخابی و اختیاری، فهرست پیشنهادها هستند و همهٔ آن‌ها با هم اخذ نمی‌شوند. درس‌نامه و آزمون هر درس به‌تدریج تکمیل می‌شود.</p>
+    </section>
+
     <section class="app-page profile-page content-wrap" id="page-profile" data-page="profile" hidden>
       <div class="page-heading"><span class="muted-label">هویت کاوشگر تو</span><h1>پروفایل من</h1><p>مسیر رشد و دستاوردهایی که در ماشرومیا به دست آوردی.</p></div>
       <section class="profile-card">
@@ -180,6 +210,7 @@
   <nav class="footer app-nav" id="footer" aria-label="ناوبری اصلی">
     <button class="fitem is-active" type="button" data-page-target="home" aria-current="page"><span class="nav-icon">🏡</span><span>خانه</span></button>
     <button class="fitem" type="button" data-page-target="world"><span class="nav-icon">🗺️</span><span>جهان</span></button>
+    <button class="fitem" type="button" data-page-target="curriculum"><span class="nav-icon">🎓</span><span>دانشکده</span></button>
     <button class="fitem" type="button" data-page-target="quests"><span class="nav-icon">🧭</span><span>مأموریت</span></button>
     <button class="fitem" type="button" data-page-target="collection"><span class="nav-icon">🍄</span><span>کلکسیون</span></button>
     <button class="fitem" type="button" data-page-target="profile"><span class="nav-icon">👤</span><span>پروفایل</span></button>

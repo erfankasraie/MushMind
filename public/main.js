@@ -1161,6 +1161,102 @@ function syncMiniAppBackButton() {
   else tg.BackButton.hide();
 }
 
+const curriculumGroupLabels = {
+  base: "پایه", core: "تخصصی الزامی", selected: "تخصصی انتخابی",
+  elective: "تخصصی اختیاری", general: "عمومی", skill: "مهارتی",
+  project: "پروژه", extra: "مازاد و تکمیلی"
+};
+let curriculumCatalog = [];
+
+async function loadCurriculumCatalog() {
+  const list = document.getElementById("curriculum-course-list");
+  const summary = document.getElementById("curriculum-credit-summary");
+  if (!list || !summary) return;
+  list.replaceChildren();
+  const loading = document.createElement("p");
+  loading.className = "empty-quests";
+  loading.textContent = "در حال دریافت چارت کارشناسی…";
+  list.append(loading);
+  try {
+    const response = await fetch("/api/curriculum", { cache: "no-store" });
+    const payload = await response.json();
+    if (!response.ok) throw new Error("چارت درسی در دسترس نیست.");
+    curriculumCatalog = payload.courses || [];
+    document.getElementById("curriculum-course-count").textContent = String(curriculumCatalog.length);
+    summary.replaceChildren();
+    for (const [group, units] of Object.entries(payload.credit_targets || {})) {
+      const item = document.createElement("span");
+      item.className = "curriculum-credit-pill";
+      item.textContent = (curriculumGroupLabels[group] || group) + " · " + Number(units).toLocaleString("fa-IR") + " واحد";
+      summary.append(item);
+    }
+    renderCurriculumCourses();
+  } catch (error) {
+    list.replaceChildren();
+    const message = document.createElement("p");
+    message.className = "empty-quests";
+    message.textContent = error.message || "بارگذاری چارت با مشکل روبه‌رو شد.";
+    list.append(message);
+  }
+}
+
+function renderCurriculumCourses() {
+  const list = document.getElementById("curriculum-course-list");
+  if (!list) return;
+  const filter = document.getElementById("curriculum-filter")?.value || "all";
+  const courses = curriculumCatalog.filter((course) => filter === "all" || course.course_group === filter);
+  list.replaceChildren();
+  if (!courses.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-quests";
+    empty.textContent = "در این گروه هنوز درسی ثبت نشده است.";
+    list.append(empty);
+    return;
+  }
+  const semesters = new Map();
+  for (const course of courses) {
+    const key = Number(course.semester || 0);
+    if (!semesters.has(key)) semesters.set(key, []);
+    semesters.get(key).push(course);
+  }
+  for (const [semester, rows] of [...semesters.entries()].sort((a,b) => (a[0] || 99) - (b[0] || 99))) {
+    const section = document.createElement("section");
+    section.className = "curriculum-semester";
+    const heading = document.createElement("h2");
+    heading.textContent = semester ? "نیمسال " + semester.toLocaleString("fa-IR") : "تابستان و سبد انتخابی";
+    section.append(heading);
+    const grid = document.createElement("div");
+    grid.className = "curriculum-course-grid";
+    for (const course of rows) {
+      const card = document.createElement("article");
+      card.className = "curriculum-course-card";
+      const top = document.createElement("div");
+      top.className = "curriculum-course-top";
+      const code = document.createElement("small");
+      code.textContent = course.course_code;
+      const units = document.createElement("b");
+      units.textContent = Number(course.units).toLocaleString("fa-IR") + " واحد";
+      top.append(code, units);
+      const title = document.createElement("h3");
+      title.textContent = course.title_fa;
+      const meta = document.createElement("p");
+      meta.textContent = curriculumGroupLabels[course.course_group] || course.course_group;
+      const prerequisites = document.createElement("small");
+      const labels = (course.prerequisites || []).map((code) => {
+        const match = curriculumCatalog.find((item) => item.course_code === code);
+        return match?.title_fa || (code === "MIN100" ? "گذراندن حداقل ۱۰۰ واحد" : code);
+      });
+      prerequisites.textContent = labels.length ? "پیش‌نیاز: " + labels.join("، ") : "بدون پیش‌نیاز ثبت‌شده";
+      card.append(top, title, meta, prerequisites);
+      grid.append(card);
+    }
+    section.append(grid);
+    list.append(section);
+  }
+}
+
+document.getElementById("curriculum-filter")?.addEventListener("change", renderCurriculumCourses);
+
 function showPage(page, { focus = false } = {}) {
   if (!appPages.some((element) => element.dataset.page === page)) return;
   activePage = page;
@@ -1188,6 +1284,7 @@ function showPage(page, { focus = false } = {}) {
       void refreshExploration();
     }
   }
+  if (page === "curriculum" && !pageRefreshState.has(page)) { pageRefreshState.add(page); void loadCurriculumCatalog(); }
   if (focus) document.getElementById(`page-${page}`)?.focus?.();
 }
 
