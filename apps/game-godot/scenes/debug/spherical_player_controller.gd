@@ -9,9 +9,9 @@ const PixelCharacter = preload("res://scripts/player/pixel_character.gd")
 
 const PLANET_RADIUS: float = 4.0
 const AVATAR_OFFSET: float = 0.045
-const CAMERA_DISTANCE: float = 8.0
-const CAMERA_HEIGHT: float = 3.2
-const CAMERA_SMOOTHING: float = 7.0
+const CAMERA_DISTANCE: float = 5.6
+const CAMERA_HEIGHT: float = 1.9
+const CAMERA_SMOOTHING: float = 6.0
 const MOVE_SPEED: float = 1.15 # radians per second on the unit sphere
 const CAMERA_TURN_SPEED: float = 1.7
 const GRID_STEPS: int = 28
@@ -156,7 +156,7 @@ func _create_avatar() -> void:
 	avatar = Sprite3D.new()
 	avatar.name = "Player2D"
 	avatar.texture = avatar_viewport.get_texture()
-	avatar.pixel_size = 0.012
+	avatar.pixel_size = 0.021
 	avatar.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	avatar.no_depth_test = false
 	add_child(avatar)
@@ -165,7 +165,7 @@ func _create_avatar() -> void:
 func _create_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "HybridFollowCamera"
-	camera.fov = 48.0
+	camera.fov = 56.0
 	camera.current = true
 	add_child(camera)
 
@@ -244,7 +244,7 @@ func _move_player(delta: float) -> void:
 	elapsed_distance += angle * PLANET_RADIUS
 
 	trail_points.append(surface_normal * (PLANET_RADIUS + 0.018))
-	if trail_points.size() > 1400:
+	if trail_points.size() > 220:
 		trail_points.remove_at(0)
 	_rebuild_trail()
 
@@ -296,4 +296,4 @@ func _update_hud() -> void:
 		projection_name, current_face, current_uv.x, current_uv.y
 	]
 	hud.text += "WASD: move over sphere   Q/E: rotate camera   1/2: projection   R: reset\n"
-	hud.text += "Travel: %.2f m   Camera: smooth follow + surface-up alignment" % elapsed_distance
+	hud.text += "Travel: %.2f m   Camera: local third-person + smooth surface-up follow" % elapsed_distance
