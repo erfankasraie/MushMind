@@ -282,7 +282,7 @@ func _draw_distant_landscape() -> void:
 				draw_rect(Rect2(x + 24, 288, 24, 24), Color("#8bdce2"))
 		&"sky_islands":
 			for x in range(72, WORLD_WIDTH * TILE_SIZE, 384):
-				var cloud_y := 216 + posmod(x / 24, 4) * 24
+				var cloud_y := 216 + posmod(int(x / 24), 4) * 24
 				draw_rect(Rect2(x, cloud_y, 144, 24), Color(0.91, 0.97, 1.0, 0.68))
 				draw_rect(Rect2(x + 24, cloud_y - 24, 96, 24), Color(0.95, 0.99, 1.0, 0.76))
 				draw_rect(Rect2(x + 48, cloud_y + 24, 72, 24), Color(0.86, 0.94, 1.0, 0.58))
