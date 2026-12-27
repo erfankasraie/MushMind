@@ -216,6 +216,7 @@ func _draw() -> void:
 	draw_rect(Rect2(-10000, -2000, 30000, 5000), sky_color)
 	var sun_color := Color("#ffe4a0") if current_biome_id != &"crystal_caverns" else Color("#70d8e6")
 	draw_circle(Vector2(900, 110), 38.0, sun_color)
+	_draw_distant_landscape()
 	if current_biome_id == &"mushroom_meadow":
 		for x in range(90, WORLD_WIDTH * TILE_SIZE, 520):
 			draw_rect(Rect2(x, 105 + (x % 3) * 22, 72, 18), Color("#eff2d8"))
@@ -232,6 +233,59 @@ func _draw() -> void:
 	elif current_biome_id == &"sky_islands":
 		for x in range(80, WORLD_WIDTH * TILE_SIZE, 430):
 			draw_circle(Vector2(x, 100 + (x % 3) * 35), 26.0, Color(0.93,0.97,1.0,0.62))
+
+
+func _draw_distant_landscape() -> void:
+	var far_color := Color("#6f9f91")
+	var near_color := Color("#82b4a0")
+	match current_biome_id:
+		&"whispering_woods":
+			far_color = Color("#365d50")
+			near_color = Color("#47735c")
+		&"forgotten_library":
+			far_color = Color("#82745f")
+			near_color = Color("#a18b6b")
+		&"crystal_caverns":
+			far_color = Color("#1b2d49")
+			near_color = Color("#30445f")
+		&"sky_islands":
+			far_color = Color("#79a8c9")
+			near_color = Color("#a4cbe0")
+	for index in range(-2, 46):
+		var x := index * 288
+		var rise := 24 + posmod(index * 37 + 12, 4) * 24
+		var ridge_y := 390 - rise
+		draw_rect(Rect2(x, ridge_y, 288, 240), far_color)
+		draw_rect(Rect2(x + 24, ridge_y - 24, 240, 24), far_color)
+		draw_rect(Rect2(x + 72, ridge_y - 48, 144, 24), far_color)
+		draw_rect(Rect2(x + 24, ridge_y + 72, 240, 24), near_color)
+	match current_biome_id:
+		&"whispering_woods":
+			for x in range(120, WORLD_WIDTH * TILE_SIZE, 336):
+				var trunk_y := 420 - posmod(x / 24, 4) * 12
+				draw_rect(Rect2(x + 60, trunk_y - 168, 24, 168), Color("#4a493c"))
+				draw_rect(Rect2(x + 12, trunk_y - 192, 120, 48), Color("#315d48"))
+				draw_rect(Rect2(x + 36, trunk_y - 216, 72, 24), Color("#477a53"))
+				draw_rect(Rect2(x + 36, trunk_y - 144, 72, 24), Color("#3b6b4b"))
+		&"forgotten_library":
+			for x in range(180, WORLD_WIDTH * TILE_SIZE, 480):
+				draw_rect(Rect2(x, 276, 24, 168), Color("#75624f"))
+				draw_rect(Rect2(x + 24, 252, 24, 24), Color("#9b8264"))
+				draw_rect(Rect2(x + 48, 276, 24, 168), Color("#8d765d"))
+				draw_rect(Rect2(x - 12, 252, 96, 24), Color("#b29a75"))
+				draw_rect(Rect2(x + 24, 300, 24, 24), Color("#4d4a4b"))
+		&"crystal_caverns":
+			for x in range(120, WORLD_WIDTH * TILE_SIZE, 264):
+				draw_rect(Rect2(x, 288, 24, 96), Color("#3b6c80"))
+				draw_rect(Rect2(x + 24, 312, 24, 72), Color("#5a9eae"))
+				draw_rect(Rect2(x + 48, 336, 24, 48), Color("#3b6c80"))
+				draw_rect(Rect2(x + 24, 288, 24, 24), Color("#8bdce2"))
+		&"sky_islands":
+			for x in range(72, WORLD_WIDTH * TILE_SIZE, 384):
+				var cloud_y := 216 + posmod(x / 24, 4) * 24
+				draw_rect(Rect2(x, cloud_y, 144, 24), Color(0.91, 0.97, 1.0, 0.68))
+				draw_rect(Rect2(x + 24, cloud_y - 24, 96, 24), Color(0.95, 0.99, 1.0, 0.76))
+				draw_rect(Rect2(x + 48, cloud_y + 24, 72, 24), Color(0.86, 0.94, 1.0, 0.58))
 
 
 func _create_terrain() -> void:
@@ -268,7 +322,7 @@ func _make_tile_set() -> TileSet:
 
 func _make_atlas() -> Image:
 	var biome := BiomeCatalogScript.get_biome(current_biome_id)
-	return PixelArtLibraryScript.create_atlas(biome.palette, current_biome_id)
+	return PixelArtLibraryScript.create_atlas(biome.palette)
 
 
 func _generate_world() -> void:
