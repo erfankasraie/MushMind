@@ -5,6 +5,7 @@ The local gameplay region is a flat side-view 2D Pixel Art sandbox. No spherical
 
 ## Included in this milestone
 - 512×128 local region, addressed as a grid of 8×2 (16) logical 64×64 chunks.
+- Real nearby-chunk streaming: only a moving window around the player is rendered/collidable; distant chunks unload while sparse edits remain in world data.
 - Deterministic grass, dirt, stone, and crystal terrain with collision, plus carved underground cave networks.
 - Hold-to-mine with material-specific hardness and progress feedback.
 - Visible floating block drops, proximity pickup, pickup notification, and inventory update.
@@ -13,7 +14,7 @@ The local gameplay region is a flat side-view 2D Pixel Art sandbox. No spherical
 - Six-slot clickable material hotbar and inventory HUD.
 - Crafting recipes for stone bricks and crystal lamps.
 - Five tiered knowledge chests, from basic science through advanced mathematics and thermodynamics; correct answers award materials and unlock states persist.
-- Local JSON save/load for terrain edits, inventory, opened chests, seed, and player position, with periodic autosave and save-on-close.
+- Sparse local JSON save/load for terrain edits, inventory, opened chests, seed, and player position, with periodic autosave and save-on-close.
 - A single end-to-end integration test for mine → drop → pickup → place → save → reload.
 
 ## Controls
