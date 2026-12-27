@@ -16,7 +16,6 @@ export default defineConfig({
     emptyOutDir: true,
     assetsDir: "assets",
     cssCodeSplit: false,
-    minify: "esbuild",
     sourcemap: false,
     modulePreload: { polyfill: false },
     rollupOptions: {
