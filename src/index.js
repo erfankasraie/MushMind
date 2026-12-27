@@ -413,6 +413,7 @@ async function handleApi(request, env, url) {
   }
 
   if (request.method === "POST" && url.pathname === "/api/auth/telegram-oidc/nonce") {
+    if (!isSameOriginRequest(request)) return json({ error: "same_origin_required" }, 403);
     if (!env.TELEGRAM_LOGIN_CLIENT_ID || !env.BOT_TOKEN) return json({ error: "telegram_oidc_unavailable" }, 503);
     return json({ nonce: await createTelegramLoginNonce(env.BOT_TOKEN) });
   }
@@ -435,6 +436,7 @@ async function handleApi(request, env, url) {
   }
 
   if (request.method === "POST" && url.pathname === "/api/auth/telegram-oidc") {
+    if (!isSameOriginRequest(request)) return json({ error: "same_origin_required" }, 403);
     if (!env.TELEGRAM_LOGIN_CLIENT_ID || !env.BOT_TOKEN) return json({ error: "telegram_oidc_unavailable" }, 503);
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (contentLength > 20_000) return json({ error: "telegram_oidc_auth_invalid" }, 400);
