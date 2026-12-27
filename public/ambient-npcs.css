@@ -33,31 +33,34 @@
   outline-offset: 3px;
   border-radius: 5px;
 }
-.ambient-npc[data-state="idle"] {
-  background-size: 400% 400%;
-  animation: ambient-npc-frames .82s steps(4, end) infinite;
+.ambient-npc {
+  --npc-frame-count: 4;
+  --npc-frame-duration: .82s;
+  animation: ambient-npc-frames var(--npc-frame-duration) steps(var(--npc-frame-count), end) infinite;
 }
+.ambient-npc[data-state="idle"] { background-size: 400% 400%; }
 .ambient-npc[data-state="walk"] {
+  --npc-frame-count: 6;
+  --npc-frame-duration: .72s;
   background-size: 600% 400%;
-  animation: ambient-npc-frames .72s steps(6, end) infinite;
 }
 .ambient-npc[data-state="run"] {
+  --npc-frame-count: 8;
+  --npc-frame-duration: .58s;
   background-size: 800% 400%;
-  animation: ambient-npc-frames .58s steps(8, end) infinite;
 }
 .ambient-npc[data-state="hurt"] {
+  --npc-frame-count: 6;
+  --npc-frame-duration: .68s;
   background-size: 600% 400%;
-  animation: ambient-npc-frames .68s steps(6, end) 1;
+  animation-iteration-count: 1;
   filter: drop-shadow(0 0 7px #ff5a4d) drop-shadow(0 3px 2px #071b1766);
 }
 .ambient-npc.is-angry { filter: drop-shadow(0 0 8px #ff5a4d); }
-.ambient-npc.is-jumping { animation-name: ambient-npc-hop; animation-duration: .5s; animation-timing-function: ease-out; }
-.ambient-npc[data-state="walk"].is-jumping,
-.ambient-npc[data-state="run"].is-jumping,
-.ambient-npc[data-state="idle"].is-jumping {
+.ambient-npc.is-jumping {
   animation-name: ambient-npc-hop, ambient-npc-frames;
-  animation-duration: .5s, .72s;
-  animation-timing-function: ease-out, steps(6, end);
+  animation-duration: .5s, var(--npc-frame-duration);
+  animation-timing-function: ease-out, steps(var(--npc-frame-count), end);
   animation-iteration-count: 1, infinite;
 }
 .ambient-npc-bubble {
