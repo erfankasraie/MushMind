@@ -1012,6 +1012,7 @@ async function handleApi(request, env, url) {
     }
 
     if (request.method === "POST" && action === "complete") {
+      let coinsAwarded = 0;
       if (session.status === "active") {
         const answeredCount = await env.DB.prepare("SELECT COUNT(*) AS count FROM answers WHERE session_id = ?").bind(sessionId).first();
         if (Number(session.correct_answers || 0) < 5) {
@@ -1032,7 +1033,7 @@ async function handleApi(request, env, url) {
             .bind(PATH_RULES.stageCompletionCoins, player.id),
         ]);
         const completion = completionResults[0];
-        const coinsAwarded = completion.meta?.changes ? PATH_RULES.stageCompletionCoins : 0;
+        coinsAwarded = completion.meta?.changes ? PATH_RULES.stageCompletionCoins : 0;
         if (completion.meta?.changes) {
           await env.DB.prepare(`
             INSERT INTO player_category_progress (player_id, category_id, highest_completed_stage, updated_at)
