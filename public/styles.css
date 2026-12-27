@@ -1760,3 +1760,5 @@ body { min-height: 100dvh; background: #102e27; }
   72% { transform: translate(-50%,-50%) translateY(1px) scale(.98,1.03); }
 }
 @media (prefers-reduced-motion: reduce) { .page-npc { animation: none !important; } }
+
+.game-panel { position: relative; }
