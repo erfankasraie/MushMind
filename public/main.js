@@ -379,7 +379,12 @@ async function startGame(slug) {
     game.count = 0;
     game.questionLimit = session.question_limit;
     game.finished = false;
-    document.getElementById("game-title").textContent = category.title_fa;
+    const categoryTitles = {
+      database: "پایگاه داده",
+      it: "فناوری اطلاعات",
+      computer: "کامپیوتر",
+    };
+    document.getElementById("game-title").textContent = categoryTitles[slug] || "آزمون MushMind";
     await loadQuestion();
   } catch (error) {
     game.loading = false;
