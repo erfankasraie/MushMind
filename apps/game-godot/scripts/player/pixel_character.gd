@@ -1,6 +1,7 @@
 extends Node2D
-## Layered 24px-grid pixel character with runtime appearance customization.
+## Hand-authored 24x48 adventurer sprite sheet with palette-remapped customization.
 
+const CHARACTER_ATLAS = preload("res://assets/pixel-art/adventurer_sprite_sheet.svg")
 const SKIN_TONES := [Color("#edbd86"), Color("#f5d5b5"), Color("#b97850"), Color("#70452f")]
 const HAIR_COLORS := [Color("#49352f"), Color("#d8a34e"), Color("#a94f43"), Color("#343b50"), Color("#d7d0b8")]
 const COAT_COLORS := [Color("#628f68"), Color("#527fa5"), Color("#b85f63"), Color("#8b6aab"), Color("#d19a4c")]
@@ -13,31 +14,33 @@ const PART_LABELS := {
 	"hair_style": ["Short", "Side swept", "Long"],
 	"hat_style": ["Mushroom cap", "Trail hat"]
 }
+const SOURCE_SKIN := Color("#edbd86")
+const SOURCE_HAIR := Color("#49352f")
+const SOURCE_COAT := Color("#628f68")
+const SOURCE_HAT := Color("#d95f59")
 
 var appearance := {"skin": 0, "hair": 0, "coat": 0, "hat": 0, "hair_style": 0, "hat_style": 0}
 var motion_state := "idle"
-var _animation_time := 0.0
-var _walk_frame := 0
+var _animated_sprite: AnimatedSprite2D
 
 
-func _process(delta: float) -> void:
-	if motion_state == "run":
-		_animation_time += delta
-		var next_frame := int(floor(_animation_time / 0.14)) % 2
-		if next_frame != _walk_frame:
-			_walk_frame = next_frame
-			queue_redraw()
-	else:
-		_animation_time = 0.0
-		if _walk_frame != 0:
-			_walk_frame = 0
-			queue_redraw()
+func _ready() -> void:
+	_animated_sprite = AnimatedSprite2D.new()
+	_animated_sprite.name = "AdventurerSprite"
+	_animated_sprite.position = Vector2(0, -6)
+	_animated_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(_animated_sprite)
+	_refresh_sprite_sheet()
 
 
 func set_motion_state(state: String) -> void:
-	if motion_state != state:
-		motion_state = state
-		queue_redraw()
+	if not ["idle", "run", "jump", "fall"].has(state):
+		state = "idle"
+	if motion_state == state:
+		return
+	motion_state = state
+	if is_instance_valid(_animated_sprite) and _animated_sprite.sprite_frames.has_animation(state):
+		_animated_sprite.play(state)
 
 
 func set_appearance(part: String, index: int) -> void:
@@ -45,7 +48,8 @@ func set_appearance(part: String, index: int) -> void:
 		return
 	var choices: Array = PART_LABELS[part]
 	appearance[part] = posmod(index, choices.size())
-	queue_redraw()
+	if is_instance_valid(_animated_sprite):
+		_refresh_sprite_sheet()
 
 
 func cycle_appearance(part: String) -> void:
@@ -68,69 +72,53 @@ func get_appearance_data() -> Dictionary:
 func apply_appearance_data(data: Dictionary) -> void:
 	for part in PART_LABELS:
 		if data.has(part):
-			set_appearance(part, int(data[part]))
+			appearance[part] = posmod(int(data[part]), PART_LABELS[part].size())
+	if is_instance_valid(_animated_sprite):
+		_refresh_sprite_sheet()
 
 
-func _draw() -> void:
-	var outline := Color("#283447")
-	var skin: Color = SKIN_TONES[int(appearance.skin)]
-	var hair: Color = HAIR_COLORS[int(appearance.hair)]
-	var coat: Color = COAT_COLORS[int(appearance.coat)]
-	var hat: Color = HAT_COLORS[int(appearance.hat)]
-	var boot := Color("#4c4052")
-	var step := -1 if _walk_frame == 0 else 1
-	var left_leg := step * 2 if motion_state == "run" else 0
-	var right_leg := -step * 2 if motion_state == "run" else 0
-	if motion_state == "jump":
-		left_leg = -2
-		right_leg = 2
-	elif motion_state == "fall":
-		left_leg = 2
-		right_leg = 2
+func _refresh_sprite_sheet() -> void:
+	var image := CHARACTER_ATLAS.get_image().duplicate()
+	if image.is_empty():
+		push_error("Could not load the hand-authored adventurer sprite sheet.")
+		return
+	var replacements := [
+		{"source": SOURCE_SKIN, "target": SKIN_TONES[int(appearance.skin)]},
+		{"source": SOURCE_HAIR, "target": HAIR_COLORS[int(appearance.hair)]},
+		{"source": SOURCE_COAT, "target": COAT_COLORS[int(appearance.coat)]},
+		{"source": SOURCE_HAT, "target": HAT_COLORS[int(appearance.hat)]}
+	]
+	for y in range(image.get_height()):
+		for x in range(image.get_width()):
+			var pixel := image.get_pixel(x, y)
+			for replacement in replacements:
+				if pixel.is_equal_approx(replacement.source):
+					image.set_pixel(x, y, replacement.target)
+					break
+	var sheet_texture := ImageTexture.create_from_image(image)
+	var frames := SpriteFrames.new()
+	frames.remove_animation("default")
+	for animation in ["idle", "run", "jump", "fall"]:
+		frames.add_animation(animation)
+	frames.set_animation_speed("idle", 1.0)
+	frames.set_animation_speed("run", 9.0)
+	frames.set_animation_speed("jump", 1.0)
+	frames.set_animation_speed("fall", 1.0)
+	frames.set_animation_loop("idle", true)
+	frames.set_animation_loop("run", true)
+	frames.set_animation_loop("jump", false)
+	frames.set_animation_loop("fall", true)
+	_add_frame(frames, "idle", sheet_texture, 0)
+	_add_frame(frames, "run", sheet_texture, 1)
+	_add_frame(frames, "run", sheet_texture, 2)
+	_add_frame(frames, "jump", sheet_texture, 3)
+	_add_frame(frames, "fall", sheet_texture, 4)
+	_animated_sprite.sprite_frames = frames
+	_animated_sprite.play(motion_state)
 
-	# Backpack, visible behind the body.
-	draw_rect(Rect2(5, -5, 8, 14), outline)
-	draw_rect(Rect2(6, -4, 6, 11), Color("#95613d"))
-	draw_rect(Rect2(7, -3, 4, 2), Color("#c08a57"))
 
-	# Head silhouette, face and hair.
-	draw_rect(Rect2(-8, -22, 16, 16), outline)
-	draw_rect(Rect2(-6, -20, 12, 12), skin)
-	draw_rect(Rect2(-6, -21, 12, 3), hair)
-	draw_rect(Rect2(-7, -18, 3, 5), hair)
-	if int(appearance.hair_style) == 1:
-		draw_rect(Rect2(-7, -23, 14, 3), hair)
-		draw_rect(Rect2(4, -18, 3, 5), hair)
-	elif int(appearance.hair_style) == 2:
-		draw_rect(Rect2(-7, -22, 14, 4), hair)
-		draw_rect(Rect2(-8, -19, 4, 7), hair)
-	draw_rect(Rect2(2, -14, 2, 2), outline)
-	draw_rect(Rect2(1, -10, 3, 1), Color("#b96d66"))
-
-	# Mushroom cap / headwear with four selectable palettes.
-	if int(appearance.hat_style) == 0:
-		draw_rect(Rect2(-10, -25, 20, 4), outline)
-		draw_rect(Rect2(-8, -29, 16, 5), outline)
-		draw_rect(Rect2(-8, -28, 16, 4), hat)
-		draw_rect(Rect2(-4, -27, 3, 2), Color("#fff0cf"))
-		draw_rect(Rect2(4, -27, 2, 2), Color("#fff0cf"))
-	else:
-		draw_rect(Rect2(-9, -25, 18, 4), outline)
-		draw_rect(Rect2(-6, -29, 12, 5), hat)
-		draw_rect(Rect2(-2, -30, 4, 2), hat.lightened(0.2))
-
-	# Coat, collar and arms.
-	draw_rect(Rect2(-9, -7, 18, 16), outline)
-	draw_rect(Rect2(-7, -6, 14, 13), coat)
-	draw_rect(Rect2(-2, -6, 4, 4), coat.lightened(0.22))
-	draw_rect(Rect2(-11, -5, 4, 10), outline)
-	draw_rect(Rect2(-10, -4, 2, 8), skin)
-	draw_rect(Rect2(7, -5, 4, 10), outline)
-	draw_rect(Rect2(8, -4, 2, 8), skin)
-	draw_rect(Rect2(2, -1, 2, 2), Color("#f4d48a"))
-
-	# Boots animate in two crisp pixel steps.
-	draw_rect(Rect2(-7 + left_leg, 8, 6, 9), outline)
-	draw_rect(Rect2(1 + right_leg, 8, 6, 9), outline)
-	draw_rect(Rect2(-8 + left_leg, 14, 7, 3), boot)
-	draw_rect(Rect2(right_leg, 14, 7, 3), boot)
+func _add_frame(frames: SpriteFrames, animation: String, texture: Texture2D, index: int) -> void:
+	var frame_texture := AtlasTexture.new()
+	frame_texture.atlas = texture
+	frame_texture.region = Rect2(index * 24, 0, 24, 48)
+	frames.add_frame(animation, frame_texture)
