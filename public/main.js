@@ -712,7 +712,22 @@ const authBack = document.getElementById("auth-back");
 const authStatus = document.getElementById("auth-status");
 function closeAuth() { authBack.hidden = true; }
 function openAuth() {
-  if (hasAuth()) { void refreshPlayer(); showNotice("حساب شما به MushMind متصل است."); return; }
+  const loginButton = document.getElementById("telegram-oidc-login");
+  const logoutButton = document.getElementById("browser-logout");
+  if (hasAuth()) {
+    if (!tg?.initData && browserSessionAuthenticated) {
+      authBack.hidden = false;
+      loginButton.hidden = true;
+      logoutButton.hidden = false;
+      authStatus.textContent = "وارد حساب MushMind هستی؛ ورودت روی این مرورگر تا ۳۰ روز ماندگار می‌مونه.";
+      return;
+    }
+    void refreshPlayer();
+    showNotice("حساب تلگرام شما به MushMind متصل است.");
+    return;
+  }
+  loginButton.hidden = false;
+  logoutButton.hidden = true;
   authBack.hidden = false;
   authStatus.textContent = widgetConfig?.telegram_oidc_enabled
     ? "برای ورود امن، تأیید را در پنجره رسمی تلگرام انجام بده."
@@ -790,6 +805,24 @@ async function startTelegramOidcLogin() {
   }
 }
 document.getElementById("telegram-oidc-login").addEventListener("click", startTelegramOidcLogin);
+document.getElementById("browser-logout").addEventListener("click", async () => {
+  const button = document.getElementById("browser-logout");
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/auth/logout", {
+      method: "POST", cache: "no-store", credentials: "same-origin",
+      headers: { "content-type": "application/json" }, body: "{}"
+    });
+    if (!response.ok) throw new Error("خروج از حساب انجام نشد؛ دوباره تلاش کن.");
+    browserSessionAuthenticated = false;
+    closeAuth();
+    showNotice("با موفقیت از حساب خارج شدی.");
+  } catch (error) {
+    authStatus.textContent = error.message || "خروج از حساب انجام نشد.";
+  } finally {
+    button.disabled = false;
+  }
+});
 document.getElementById("account-button").addEventListener("click", openAuth);
 document.getElementById("auth-close").addEventListener("click", closeAuth);
 authBack.addEventListener("click", event => { if (event.target === authBack) closeAuth(); });
