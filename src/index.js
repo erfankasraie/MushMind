@@ -357,22 +357,44 @@ async function handleApi(request, env, url) {
     let body;
     try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
     const categoryId = typeof body.category_id === "string" ? body.category_id : "";
+    const categorySlug = typeof body.category_slug === "string" ? body.category_slug : "";
     const category = await env.DB.prepare(
-      "SELECT id FROM quiz_categories WHERE id = ? AND is_active = 1"
-    ).bind(categoryId).first();
+      "SELECT id FROM quiz_categories WHERE (id = ? OR slug = ?) AND is_active = 1"
+    ).bind(categoryId || null, categorySlug || null).first();
     if (!category) return json({ error: "category_not_found" }, 404);
+
+    const requestedSessionId = typeof body.session_id === "string" && /^[0-9a-f-]{36}$/i.test(body.session_id)
+      ? body.session_id
+      : crypto.randomUUID();
+
+    // A retry after a lost response must return the original session, not create another one.
+    const existing = await env.DB.prepare(
+      "SELECT id, category_id, status, question_limit, time_limit_seconds, player_level FROM game_sessions WHERE id = ? AND player_id = ?"
+    ).bind(requestedSessionId, player.id).first();
+    if (existing) {
+      if (existing.category_id !== category.id) return json({ error: "session_conflict" }, 409);
+      return json({ session: { ...existing } });
+    }
 
     const level = getLevelProgress(player.xp || 0).level;
     const available = await env.DB.prepare(
       "SELECT COUNT(*) AS count FROM questions WHERE category_id = ? AND is_active = 1"
-    ).bind(categoryId).first();
+    ).bind(category.id).first();
     if (!available?.count) return json({ error: "category_has_no_questions" }, 409);
     const config = getQuizConfig(level, Number(available.count));
-    const sessionId = crypto.randomUUID();
-    await env.DB.prepare(
-      "INSERT INTO game_sessions (id, player_id, category_id, question_limit, time_limit_seconds, player_level) VALUES (?, ?, ?, ?, ?, ?)"
-    ).bind(sessionId, player.id, categoryId, config.question_limit, config.time_limit_seconds, level).run();
-    return json({ session: { id: sessionId, category_id: categoryId, status: "active", ...config } }, 201);
+    try {
+      await env.DB.prepare(
+        "INSERT INTO game_sessions (id, player_id, category_id, question_limit, time_limit_seconds, player_level) VALUES (?, ?, ?, ?, ?, ?)"
+      ).bind(requestedSessionId, player.id, category.id, config.question_limit, config.time_limit_seconds, level).run();
+    } catch (error) {
+      // Concurrent retries can race between lookup and insert. Recover only the matching session.
+      const raced = await env.DB.prepare(
+        "SELECT id, category_id, status, question_limit, time_limit_seconds, player_level FROM game_sessions WHERE id = ? AND player_id = ?"
+      ).bind(requestedSessionId, player.id).first();
+      if (!raced || raced.category_id !== category.id) throw error;
+      return json({ session: { ...raced } });
+    }
+    return json({ session: { id: requestedSessionId, category_id: category.id, status: "active", ...config } }, 201);
   }
 
   const sessionMatch = url.pathname.match(/^\/api\/sessions\/([a-f0-9-]+)(?:\/(questions|answers|complete))?$/i);
