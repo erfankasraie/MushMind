@@ -38,6 +38,7 @@ The territory generates a finite 24px TileMapLayer at runtime. Blocks use a smal
 - `DeterministicWorldSeed` derives repeatable independent seeds for terrain/decoration streams.
 - `CubeSphereProjection` compares normalized-cube and spherified-cube mappings. The inverse prototype uses an analytic normalized-cube path and a numerical 2D solve for spherified-cube; no production projection is selected.
 - `CubeSphereTopology` is an experimental face-edge traversal helper. It remaps out-of-face UV coordinates to adjacent faces, preferring the current face at exact edge ties. It is not yet a geodesic movement or tangent-frame solution.
+- `SphericalParallelTransport` is a math-only spike that carries a tangent direction between sphere normals using the shortest normal rotation. It rejects antipodal normals (ambiguous path) and is not wired into gameplay.
 - These utilities are groundwork only; the spherical traversal, streaming, persistence and multiplayer sync are not implemented yet.
 
 ## Run local logic checks
@@ -49,6 +50,7 @@ godot --headless --path apps/game-godot --script res://tests/test_local_inventor
 godot --headless --path apps/game-godot --script res://tests/test_world_chunk_address.gd
 godot --headless --path apps/game-godot --script res://tests/test_cube_sphere_projection.gd
 godot --headless --path apps/game-godot --script res://tests/test_cube_sphere_topology.gd
+godot --headless --path apps/game-godot --script res://tests/test_spherical_parallel_transport.gd
 ```
 
 ## Current prototype boundaries
