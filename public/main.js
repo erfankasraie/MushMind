@@ -10,6 +10,8 @@ const LEGACY_AUTH_STORAGE_KEY = "mushmind.telegram.auth";
 let widgetConfig = null;
 let telegramLoginScriptPromise = null;
 const game = { sessionId: null, pendingSessionId: null, question: null, answered: false, finished: false, count: 0, questionLimit: 0, deadlineAt: 0, timerId: null, loading: false, orderedItems: [], retry: null };
+let playerSnapshot = null;
+let worldSnapshot = null;
 
 function telegramHaptic(type = "light") {
   try {
@@ -232,7 +234,9 @@ async function refreshPlayer({ retries = 1 } = {}) {
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     try {
       const { player, daily_quests: quests, achievements } = await api("/api/me");
+      playerSnapshot = player;
       const progression = player.progression;
+      updateTerritoryIdentity();
       pointsEl.textContent = Number(player.points).toLocaleString("fa-IR");
       coinsEl.textContent = Number(player.coins).toLocaleString("fa-IR");
       levelEl.textContent = Number(progression.level).toLocaleString("fa-IR");
@@ -258,7 +262,52 @@ async function refreshPlayer({ retries = 1 } = {}) {
   }
   return false;
 }
+function updateTerritoryIdentity() {
+  if (!playerSnapshot) return;
+  const name = playerSnapshot.first_name || "کاوشگر";
+  const level = Number(playerSnapshot.progression?.level || 1);
+  document.getElementById("home-player-name").textContent = name;
+  document.getElementById("home-player-level").textContent = level.toLocaleString("fa-IR");
+  document.getElementById("profile-player-name").textContent = name;
+  const caption = document.getElementById("home-territory-caption");
+  if (worldSnapshot?.progress) caption.textContent = `${Number(worldSnapshot.progress.discovered).toLocaleString("fa-IR")} کشف ثبت‌شده · قلمرو در حال رشد`;
+  else caption.textContent = `سطح ${level.toLocaleString("fa-IR")} · ماجراجویی تو ادامه داره`;
+}
+
+function renderTerritoryMap(world) {
+  const map = document.getElementById("territory-map");
+  const markers = document.getElementById("map-markers");
+  if (!map || !markers) return;
+  const nodes = world.nodes || [];
+  const discovered = Number(world.progress?.discovered || 0);
+  const total = Number(world.progress?.total || nodes.length);
+  const level = Number(playerSnapshot?.progression?.level || 1);
+  const regionLocked = level < Number(world.region?.unlock_level || 1);
+  const stage = total > 0 ? Math.min(3, Math.floor((discovered / total) * 4)) : 0;
+  map.className = `territory-map stage-${stage}`;
+  markers.replaceChildren();
+  const positions = [[17,32],[43,18],[72,30],[65,65],[27,70],[86,73]];
+  nodes.forEach((node, index) => {
+    const found = Number(node.discovered) === 1;
+    const locked = regionLocked && !found;
+    const marker = document.createElement("button");
+    marker.type = "button";
+    marker.className = `map-node${found ? " is-discovered" : ""}${locked ? " is-locked" : ""}`;
+    marker.dataset.mapNode = node.id;
+    marker.disabled = found || locked;
+    const [left, top] = positions[index % positions.length];
+    marker.style.left = `${left}%`; marker.style.top = `${top}%`;
+    marker.textContent = found ? (node.collectible_icon || "✨") : locked ? "🔒" : (node.icon || "🍄");
+    marker.setAttribute("aria-label", `${node.title_fa}: ${found ? "کشف‌شده" : locked ? "قفل‌شده" : "قابل کشف"}`);
+    const label = document.createElement("span");
+    label.className = "map-node-label"; label.textContent = node.title_fa;
+    marker.append(label); markers.append(marker);
+  });
+  updateTerritoryIdentity();
+}
 function renderExploration(world) {
+  worldSnapshot = world;
+  renderTerritoryMap(world);
   const nodesEl = document.getElementById("exploration-nodes");
   const collectionEl = document.getElementById("collection-list");
   const progressEl = document.getElementById("explore-progress");
@@ -271,7 +320,9 @@ function renderExploration(world) {
 
   (world.nodes || []).forEach((node) => {
     const card = document.createElement("article");
-    card.className = `exploration-node${Number(node.discovered) === 1 ? " discovered" : ""}`;
+    const regionLocked = Number(playerSnapshot?.progression?.level || 1) < Number(world.region?.unlock_level || 1);
+    const isLocked = regionLocked && Number(node.discovered) !== 1;
+    card.className = `exploration-node${Number(node.discovered) === 1 ? " discovered" : ""}${isLocked ? " locked" : ""}`;
     const icon = document.createElement("div");
     icon.className = "exploration-icon";
     icon.textContent = Number(node.discovered) === 1 ? node.collectible_icon : node.icon;
@@ -285,8 +336,8 @@ function renderExploration(world) {
     action.type = "button";
     action.className = "explore-action";
     action.dataset.exploreNode = node.id;
-    action.disabled = Number(node.discovered) === 1;
-    action.textContent = action.disabled ? "کشف شده ✓" : "کشف این نقطه";
+    action.disabled = Number(node.discovered) === 1 || isLocked;
+    action.textContent = Number(node.discovered) === 1 ? "کشف شده ✓" : isLocked ? "با ارتقای سطح باز می‌شود" : "کشف این نقطه";
     card.append(icon, title, description, reward, action);
     nodesEl.append(card);
   });
@@ -332,6 +383,13 @@ async function refreshExploration() {
     nodesEl.append(message);
   }
 }
+
+document.getElementById("map-markers").addEventListener("click", (event) => {
+  const marker = event.target.closest("[data-map-node]");
+  if (!marker || marker.disabled) return;
+  const target = [...document.querySelectorAll("#exploration-nodes [data-explore-node]")].find((button) => button.dataset.exploreNode === marker.dataset.mapNode);
+  target?.click();
+});
 
 document.getElementById("exploration-nodes").addEventListener("click", async (event) => {
   const button = event.target.closest("[data-explore-node]");
