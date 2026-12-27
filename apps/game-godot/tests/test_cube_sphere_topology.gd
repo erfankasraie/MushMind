@@ -33,7 +33,7 @@ func _test_exact_edges_keep_current_face() -> void:
 	for face in range(6):
 		for t in samples:
 			for edge in _edge_uvs(t):
-				var result: Dictionary = Topology.remap(face, edge)
+				var result: Dictionary = Topology.remap_face_uv(face, edge)
 				_check(int(result.face) == face,
 					"Exact edge should retain current face (face %d, uv %s)." % [face, edge])
 
@@ -43,7 +43,7 @@ func _test_all_face_edges_traverse_to_adjacent_face() -> void:
 		for t in samples:
 			var outside := _outside_edge_uvs(t)
 			for uv in outside:
-				var result: Dictionary = Topology.remap(face, uv)
+				var result: Dictionary = Topology.remap_face_uv(face, uv)
 				_check(int(result.face) != face,
 					"Crossing beyond an edge must select an adjacent face (face %d, uv %s)." % [face, uv])
 
@@ -51,7 +51,7 @@ func _test_remapped_coordinates_stay_in_face_bounds() -> void:
 	for face in range(6):
 		for u in [-1.2, -1.0, -0.8, 0.0, 0.8, 1.0, 1.2]:
 			for v in [-1.2, -1.0, -0.8, 0.0, 0.8, 1.0, 1.2]:
-				var result: Dictionary = Topology.remap(face, Vector2(u, v))
+				var result: Dictionary = Topology.remap_face_uv(face, Vector2(u, v))
 				var uv: Vector2 = result.uv
 				_check(absf(uv.x) <= 1.00001 and absf(uv.y) <= 1.00001,
 					"Remapped UV must be within [-1,1] (face %d, input %s, output %s)." % [face, Vector2(u, v), uv])
@@ -66,7 +66,7 @@ func _test_crossing_is_continuous_for_both_projections() -> void:
 					var before_uv: Vector2 = pair[0]
 					var after_uv: Vector2 = pair[1]
 					var before: Vector3 = CubeProjection.project(face, before_uv, mode)
-					var remapped: Dictionary = Topology.remap(face, after_uv)
+					var remapped: Dictionary = Topology.remap_face_uv(face, after_uv)
 					var after: Vector3 = CubeProjection.project(remapped.face, remapped.uv, mode)
 					_check(before.distance_to(after) < 0.02,
 						"Direction should vary continuously across a face edge (mode %d, face %d)." % [mode, face])
