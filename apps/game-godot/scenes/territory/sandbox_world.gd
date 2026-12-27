@@ -491,8 +491,8 @@ func _panel_style() -> StyleBoxFlat:
 func _refresh_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
-	hud_label.text = "MUSHMIND  •  MEADOW REGION\\nInventory  |  local prototype"
-	hotbar_label.text = "1 Grass %d   2 Dirt %d   3 Stone %d   4 Crystal %d\\n5 Brick %d   6 Lamp %d   C Craft   E Chest\\nSelected: %s (%d)" % [
+	hud_label.text = "MUSHMIND  •  MEADOW REGION\nInventory  |  local prototype"
+	hotbar_label.text = "1 Grass %d   2 Dirt %d   3 Stone %d   4 Crystal %d\n5 Brick %d   6 Lamp %d   C Craft   E Chest\nSelected: %s (%d)" % [
 		inventory.get_quantity(&"grass"), inventory.get_quantity(&"dirt"),
 		inventory.get_quantity(&"stone"), inventory.get_quantity(&"crystal"),
 		inventory.get_quantity(&"stone_brick"), inventory.get_quantity(&"crystal_lamp"),
