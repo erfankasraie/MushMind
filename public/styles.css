@@ -895,3 +895,49 @@ body { min-height: 100dvh; background: #102e27; }
 .learning-loading,.learning-error { color:#b8d0bc !important; }
 .learning-error { color:#ffb4a9 !important; }
 @media (max-width:520px) { .learning-markdown { font-size:13px; } .learning-markdown p { font-size:12px; } .learning-reader > summary { align-items:flex-start; flex-wrap:wrap; } }
+
+
+/* Repository-backed book reader: paginated, touch-friendly and keyboard-accessible. */
+.learning-book { overflow: hidden; }
+.learning-book-page {
+  min-height: 260px;
+  max-height: min(58vh, 620px);
+  overflow-y: auto;
+  padding: clamp(18px, 4vw, 30px);
+  border: 1px solid #d5bd87;
+  border-radius: 12px 20px 20px 12px;
+  background: linear-gradient(110deg, #f8edcf, #fff9e9 8%, #fff8e8 92%, #ead8b2);
+  color: #385345;
+  box-shadow: inset 8px 0 14px #80633218, 0 12px 28px #071d1638;
+  transform-origin: right center;
+  transition: transform .24s ease, opacity .24s ease;
+  opacity: .94;
+}
+.learning-book-page.is-ready { opacity: 1; }
+.learning-book-page.is-turning { transform: perspective(900px) rotateY(-7deg); opacity: .6; }
+.learning-book-page h1, .learning-book-page h2, .learning-book-page h3 { color: #254b38; }
+.learning-book-page p, .learning-book-page li { line-height: 2; }
+.learning-book-page pre { overflow-x: auto; direction: ltr; text-align: left; }
+.learning-book-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 0 4px;
+}
+.book-page-button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #f4d58c70;
+  border-radius: 12px;
+  background: #244b39;
+  color: #fff8e9;
+  font-weight: 800;
+}
+.book-page-button:disabled { opacity: .35; cursor: not-allowed; }
+.book-page-counter { color: var(--color-gold); font-size: 12px; font-weight: 900; }
+.forest-read-button:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 520px) {
+  .learning-book-page { min-height: 240px; max-height: 56vh; padding: 16px; }
+  .book-page-button { min-height: 38px; padding: 7px 10px; font-size: 12px; }
+}
