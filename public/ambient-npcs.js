@@ -281,6 +281,8 @@ function syncActiveRoot(now) {
         const bounds = layer.getBoundingClientRect();
         npc.x = Math.min(bounds.width - 30, Math.max(30, npc.x));
         npc.y = Math.min(bounds.height - 30, Math.max(30, npc.y));
+        npc.element.style.left = npc.x + "px";
+        npc.element.style.top = npc.y + "px";
         chooseTarget(npc);
       }
     });
