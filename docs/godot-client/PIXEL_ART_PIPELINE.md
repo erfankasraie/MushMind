@@ -25,6 +25,10 @@
 
 The same material identity changes tint across Meadow, Woods, Library, Caverns and Sky Islands without changing block IDs, mining, crafting or save data. `assets/pixel-art/biome_props_atlas.svg` adds six hand-authored 72×120 prop cells: meadow mushroom, fern/grass tuft, ancient oak, archive arch, crystal cluster and sky bloom. `sandbox_world.gd` places biome-specific prop combinations at deterministic surface coordinates. The distant backdrop uses stepped polygon ridges, pixel highlights and biome-specific silhouettes/cloud layers.
 
+## Collectible material icons
+
+`sandbox_world.gd` creates a dedicated 24×24 pixel icon for each of the nine material drops. The icons use per-material silhouettes and highlight/shadow clusters rather than a generic colored square. They are rendered as nearest-filtered Sprite2D nodes inside collectible Area2D drops, preserving the existing pickup collision and inventory flow. The integration test checks the icon dimensions and verifies that all nine material icon pixel buffers are distinct.
+
 ## Character appearance
 
 `assets/pixel-art/adventurer_sprite_sheet.svg` is a hand-authored 120×288 sprite sheet: five motion poses across six appearance rows (three hairstyles × two hat silhouettes). It provides idle, two run frames, jump and fall. `pixel_character.gd` selects the matching 24×48 atlas row and remaps skin, hair, coat and hat palette colors at runtime. The first customization panel exposes four persistent palette choices and two shape choices:
