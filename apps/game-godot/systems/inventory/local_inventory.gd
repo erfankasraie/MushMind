@@ -1,5 +1,5 @@
-extends RefCounted
 class_name LocalInventory
+extends RefCounted
 ## Temporary client-side inventory for the offline vertical slice.
 ## This is not authoritative and must not be used for production rewards.
 
