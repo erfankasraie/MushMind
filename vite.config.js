@@ -8,7 +8,7 @@ export default defineConfig({
   plugins: [{
     name: "cloudflare-static-headers",
     closeBundle() {
-      writeFileSync(resolve("dist/_headers"), "/*\\n  Cache-Control: public, max-age=31536000, immutable\\n");
+      mkdirSync(resolve("dist"), { recursive: true });\n      writeFileSync(resolve("dist/_headers"), "/*\\n  Cache-Control: public, max-age=31536000, immutable\\n");
       cpSync(resolve("public/books"), resolve("dist/books"), { recursive: true });
       const bookAssetSource = resolve("public/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG");
       const bookAssetOutput = resolve("dist/book-assets");
