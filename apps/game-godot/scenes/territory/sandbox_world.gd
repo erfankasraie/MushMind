@@ -1083,7 +1083,7 @@ func _generated_block(cell: Vector2i) -> int:
 		if cell.x >= 252 and cell.x <= 258 and depth >= 15 and depth <= 21:
 			return AIR
 	if current_biome_id == &"sky_islands":
-		var island_x := cell.x < 112 or (cell.x >= 164 and cell.x <= 310) or cell.x >= 370
+		var island_x := cell.x < 170 or (cell.x >= 178 and cell.x <= 350) or cell.x >= 358
 		if not island_x:
 			return AIR
 	var tree_tile := _generated_tree_block(cell)
