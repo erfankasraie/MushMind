@@ -160,7 +160,7 @@ func _make_atlas() -> Image:
 	var image := Image.create(TILE_SIZE * 4, TILE_SIZE, false, Image.FORMAT_RGBA8)
 	image.fill(Color.TRANSPARENT)
 	for x in range(4):
-		var base: Color = BLOCKS.values()[x].color
+		var atlas_colors := [Color("#75ad62"), Color("#a87955"), Color("#78828b"), Color("#64d2df")]\n\t\tvar base: Color = atlas_colors[x]
 		for y in range(TILE_SIZE):
 			for px in range(TILE_SIZE):
 				var color := base
