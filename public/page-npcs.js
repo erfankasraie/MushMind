@@ -29,10 +29,10 @@ function mount(host) {
   button.append(bubble);
   host.append(button);
 
-  let x = 52, y = 52, target = null, state = "idle", direction = 0;
+  let x = 52, y = 52, target = null, state = "", direction = 0;
   let frame = 0, last = 0, nextTalk = performance.now() + 4500 + Math.random()*5000;
   let nextHop = performance.now() + 9000 + Math.random()*8000;
-  let bubbleTimer = 0, hurtTimer = 0, disposed = false;
+  let bubbleTimer = 0, hurtTimer = 0;
   const points = [];
   const bounds = () => host.getBoundingClientRect();
   const setState = (next, dir = direction) => {
@@ -70,7 +70,6 @@ function mount(host) {
     target=candidates.length?random(candidates):null;
   };
   const move=(now)=>{
-    if(disposed) return;
     const visible=host.getClientRects().length>0 && !document.hidden;
     if(visible){
       const dt=last?Math.min(.05,(now-last)/1000):.016;
