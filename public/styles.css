@@ -1088,3 +1088,177 @@ body { min-height: 100dvh; background: #102e27; }
   .learning-book-turn-sheet { animation: none !important; }
   .learning-book-progress span { transition: none; }
 }
+
+
+/* Original MushMind field-journal art direction — no borrowed book artwork. */
+.learning-book {
+  padding: clamp(12px, 2.2vw, 20px);
+  border: 1px solid #9a80524d;
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at 8% 8%, #a9bd7a25, transparent 30%),
+    radial-gradient(ellipse at 94% 92%, #b98d5530, transparent 32%),
+    linear-gradient(145deg, #f1e7cf, #e2d4b5 52%, #d9c8a4);
+  box-shadow: inset 0 1px #fff9e7, 0 14px 30px #15251a20;
+}
+.learning-book-header {
+  position: relative;
+  overflow: hidden;
+  min-height: 66px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border: 1px solid #6b76504d;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 88% 50%, #c4cf8d1b 0 2px, transparent 3px 100%),
+    linear-gradient(105deg, #233e30, #35543b 62%, #263f31);
+  box-shadow: inset 0 1px #ffffff18, 0 4px 10px #263b2b25;
+}
+.learning-book-header::after {
+  position: absolute;
+  top: -25px;
+  right: 68px;
+  width: 110px;
+  height: 110px;
+  border: 1px solid #e8d8a31c;
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+.learning-book-emblem {
+  position: relative;
+  flex-basis: 44px;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #e5d19b9c;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f3e7c51c, #091b132e);
+  box-shadow: 0 0 0 3px #f1dba51a, inset 0 1px #fff7;
+}
+.learning-book-emblem i {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  width: 25px;
+  height: 14px;
+  border: 1px solid #f1dcae;
+  border-radius: 15px 15px 5px 5px;
+  background:
+    radial-gradient(circle at 30% 42%, #fff3d8 0 1px, transparent 1.6px),
+    radial-gradient(circle at 67% 34%, #fff3d8 0 1px, transparent 1.6px),
+    linear-gradient(150deg, #d9a96b, #9b6849);
+  box-shadow: inset 0 2px #fff4;
+}
+.learning-book-emblem b {
+  position: absolute;
+  top: 22px;
+  left: 17px;
+  width: 10px;
+  height: 11px;
+  border-radius: 2px 2px 4px 4px;
+  background: linear-gradient(90deg, #f5e9c9, #d5bd8c);
+}
+.learning-book-identity span {
+  color: #d7d4a9;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .14em;
+}
+.learning-book-identity strong { color: #fff3d8; font-size: 14px; }
+.learning-book-page {
+  min-height: 360px;
+  max-height: min(68vh, 760px);
+  padding: clamp(22px, 4vw, 38px) clamp(22px, 5vw, 48px);
+  border: 1px solid #c5b48d;
+  border-radius: 5px 15px 15px 5px;
+  background:
+    radial-gradient(ellipse at 0% 0%, #b8a06b1c, transparent 34%),
+    radial-gradient(ellipse at 100% 100%, #9da97816, transparent 34%),
+    linear-gradient(90deg, #e8dcc0 0, #fbf7e9 4%, #fffdf4 18%, #fffdf4 88%, #f3ead4 100%);
+  box-shadow:
+    inset 9px 0 14px #806a431c,
+    inset 0 0 0 5px #fffdf04d,
+    inset 0 0 0 6px #b6a47735,
+    0 8px 18px #3a30201f;
+}
+.learning-book-page::before {
+  top: 18px;
+  bottom: 18px;
+  left: 12px;
+  width: 4px;
+  border-left: 1px solid #aa956a66;
+  border-right: 1px solid #aa956a40;
+}
+.learning-book-page::after {
+  position: absolute;
+  z-index: 0;
+  top: 12px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border-top: 1px solid #a68d5a77;
+  border-right: 1px solid #a68d5a77;
+  border-radius: 0 8px 0 0;
+  content: "";
+  pointer-events: none;
+}
+.learning-book-page > .learning-markdown { min-height: 100%; }
+.learning-book-page h2 {
+  margin-top: 0;
+  padding-bottom: 10px;
+  color: #314a37;
+  border-bottom: 1px solid #a99a705e;
+  font-size: clamp(20px, 2.5vw, 25px);
+  line-height: 1.65;
+}
+.learning-book-page h3 { color: #536b48; font-size: 17px; }
+.learning-book-page p, .learning-book-page li {
+  color: #344638;
+  font-size: clamp(15px, 1.7vw, 17px);
+  line-height: 2.2;
+}
+.learning-book-page a { color: #58784b; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.learning-book-page hr { border-color: #b7a98270; }
+.learning-book-page img { max-width: 100%; border-radius: 8px; }
+.learning-book-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  direction: rtl;
+  padding: 2px 3px;
+}
+.book-page-button {
+  min-width: 102px;
+  border: 1px solid #d5c28d;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #405f43, #294533);
+  color: #fff4d9;
+  box-shadow: 0 3px 0 #1d3326;
+  font-weight: 700;
+}
+.book-page-button:disabled {
+  border-color: #a99e83;
+  background: #8c8a78;
+  color: #e8e2d3;
+  box-shadow: none;
+  cursor: not-allowed;
+  opacity: .62;
+}
+.book-page-counter { color: #4a5940; font-size: 12px; font-weight: 700; }
+.learning-book-progress {
+  height: 5px;
+  margin: 14px 8px 10px;
+  background: #9c8d6b55;
+}
+.learning-book-progress span { background: linear-gradient(90deg, #78965d, #d2ae68); }
+@media (max-width: 520px) {
+  .learning-book { padding: 9px; border-radius: 15px; }
+  .learning-book-page {
+    min-height: 280px;
+    max-height: 62vh;
+    padding: 25px 19px 24px 24px;
+  }
+  .learning-book-page p, .learning-book-page li { font-size: 15px; line-height: 2.12; }
+  .book-page-button { min-width: 86px; min-height: 44px; }
+}
