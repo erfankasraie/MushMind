@@ -121,3 +121,37 @@ The exact filenames/extensions and which assets are copied here must be decided 
 ## Licensing
 
 Each package's included `License.txt` points to CraftPix's license page. Re-check the current terms for each selected package before production use. Do not expose source archives or provide raw-asset download/export functionality to end users.
+
+
+## Visual review — animated magic-book package
+
+The primary PNG exports were fetched and visually inspected. This moves the package from a name-only candidate to a **visually confirmed animation source**, with a separate product-design caveat:
+
+- The art is a blue-and-gold fantasy spellbook with a crystal-like cover emblem and the baked-in English words `Magic book`. It is not mushroom-themed and should not be adopted unchanged as the final MushMind book identity.
+- The open pages are clean, warm ivory and visually readable as a book surface. This is the most reusable part: keep Persian lesson content as live HTML above the page art.
+- The book cover, spine, page stack and turning-page silhouettes have a coherent perspective and matching palette. The asset can provide motion reference/animation mechanics while a MushMind-specific cover treatment is designed.
+- The sheet backgrounds render transparent; preserve alpha when optimizing/exporting.
+
+### Confirmed source exports and dimensions
+
+| File | Dimensions | Observed layout / role |
+|---|---:|---|
+| `PNG/Close_book.png` | 1088×816 | 4×3 grid of book closing/cover poses |
+| `PNG/Open_book.png` | 1088×816 | 4×3 grid progressing from closed cover to fully open book |
+| `PNG/Turning_pages_left.png` | 1088×1088 | 4×4 grid of leftward page-turn poses |
+| `PNG/Turning_pages_right.png` | 1088×1088 | 4×4 grid of rightward page-turn poses |
+| `PNG/book_content.png` | 336×448 | Decorative UI symbols, elemental-looking emblems and corner flourishes; not lesson text |
+| `PNG/Close_book_boolmarks.png` | 384×144 | Small bookmark/icon animation sheet |
+| `PNG/Open_book_bookmarks1.png` | 384×144 | Bookmark/icon animation sheet |
+| `PNG/Open_book_bookmarks2.png` | 384×144 | Bookmark/icon animation sheet |
+
+Aseprite source projects exist for close/open, bookmark variants, left/right page turns and page appearance/disappearance. PSD and Tiled exports are also present. The PNG exports are the best starting point for web runtime; inspect the Aseprite timeline/frame durations before choosing playback speed. Do not assume every grid cell is a uniform frame until frame boundaries are checked against the source project.
+
+### Recommendation for MushMind
+
+- **Reuse as a prototype/reference:** open/close motion, left/right page-turn sequence, page stack and blank page surface.
+- **Redesign before production:** cover art, emblem, typography, decorative symbols and any visual lock/seal. Replace the crystal/English cover identity with a MushMind mushroom/mycelium identity.
+- **Do not use as page content:** `Text1.png`, `Text2.png` or any baked-in text-like artwork. Keep all educational text in Markdown/HTML.
+- **Do not directly copy the entire pack into the app:** crop/pack only the selected transparent frames and optimize them after a browser prototype confirms the visual quality and performance.
+
+The included `readme.txt` only identifies a font used in the pack's preview; `License.txt` points to CraftPix's license page. Verify the current license terms before production distribution.
