@@ -31,7 +31,7 @@ func _run() -> void:
 	assert(world.inventory.get_quantity(item_id) == before_pickup + 1, "Pickup must update inventory")
 
 	world.select_item(item_id)
-	var placement := Vector2i(9, world._surface_y(9) + 1)
+	var placement := Vector2i(9, world._surface_y(9) - 1)
 	assert(world.get_block(placement) == world.AIR, "Placement target should be empty")
 	world.player.global_position = world.terrain.to_global(world.terrain.map_to_local(placement + Vector2i(-2, 0)))
 	assert(world.place_block(placement, item_id), "Building should place the selected block")
@@ -48,7 +48,7 @@ func _run() -> void:
 	await process_frame
 	assert(restored.get_block(target) == world.AIR, "Mined terrain edit should survive reload")
 	assert(restored.get_block(placement) != restored.AIR, "Placed block should survive reload")
-	assert(restored.inventory.get_quantity(item_id) == world.inventory.get_quantity(item_id), "Inventory should survive reload")
+	assert(restored.inventory.get_quantity(item_id) == expected_item_count, "Inventory should survive reload")
 
 	restored.queue_free()
 	if FileAccess.file_exists(save_path):
