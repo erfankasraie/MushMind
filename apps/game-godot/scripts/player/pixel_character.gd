@@ -9,7 +9,9 @@ const PART_LABELS := {
 	"skin": ["Warm", "Light", "Copper", "Deep"],
 	"hair": ["Chestnut", "Golden", "Rust", "Midnight", "Silver"],
 	"coat": ["Meadow", "Ocean", "Berry", "Violet", "Amber"],
-	"hat": ["Mushroom red", "Fern", "Sky", "Honey"]
+	"hat": ["Mushroom red", "Fern", "Sky", "Honey"],
+	"hair_style": ["Short", "Side swept", "Long"],
+	"hat_style": ["Mushroom cap", "Trail hat"]
 }
 
 var appearance := {"skin": 0, "hair": 0, "coat": 0, "hat": 0, "hair_style": 0, "hat_style": 0}
