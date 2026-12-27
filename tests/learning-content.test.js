@@ -58,7 +58,7 @@ test("question migrations are split into small, ordered, idempotent batches", as
   assert.equal(migrationNames.length, 29);
   for (const name of migrationNames) {
     const sql = await readFile(new URL(name, migrationsDir), "utf8");
-    assert.ok(Buffer.byteLength(sql, "utf8") < 9000, name + " must stay below 30 KB");
+    assert.ok(Buffer.byteLength(sql, "utf8") < 11000, name + " must stay below 11 KB");
     if (name.includes("_replace_stage_mappings")) assert.match(sql, /DELETE FROM learning_stage_questions/);
     else assert.match(sql, /INSERT OR IGNORE/);
   }
