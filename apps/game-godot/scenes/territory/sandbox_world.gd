@@ -507,14 +507,14 @@ func _refresh_hud() -> void:
 	if not is_instance_valid(hud_label):
 		return
 	hud_label.text = "MUSHMIND  •  MEADOW REGION\nInventory  |  local prototype"
-	hotbar_label.text = "1 Grass %d   2 Dirt %d   3 Stone %d   4 Crystal %d\n5 Brick %d   6 Lamp %d   C Craft   E Chest\nSelected: %s (%d)" % [
-		inventory.get_quantity(&"grass"), inventory.get_quantity(&"dirt"),
-		inventory.get_quantity(&"stone"), inventory.get_quantity(&"crystal"),
-		inventory.get_quantity(&"stone_brick"), inventory.get_quantity(&"crystal_lamp"),
-		String(selected_item).capitalize(), inventory.get_quantity(selected_item)
-	]
+	hotbar_label.text = "Selected: %s (%d)   •   C Craft   •   E Chest" % [String(selected_item).capitalize(), inventory.get_quantity(selected_item)]
+	var item_ids: Array[StringName] = [&"grass", &"dirt", &"stone", &"crystal", &"stone_brick", &"crystal_lamp"]
+	var item_labels := ["Grass", "Dirt", "Stone", "Crystal", "Brick", "Lamp"]
+	for index in range(mini(hotbar_buttons.size(), item_ids.size())):
+		var button: Button = hotbar_buttons[index]
+		button.text = "%d %s\n%d" % [index + 1, item_labels[index], inventory.get_quantity(item_ids[index])]
+		button.modulate = Color("#fff0bd") if selected_item == item_ids[index] else Color.WHITE
 	_refresh_craft_buttons()
-
 
 func select_item(item_id: StringName) -> void:
 	if BLOCKS.has(String(item_id)):
