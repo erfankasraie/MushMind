@@ -2,11 +2,6 @@
   "name": "mushmind",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/telegram/*"]
-  },
   "d1_databases": [
     {
       "binding": "DB",

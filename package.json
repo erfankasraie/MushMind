@@ -6,13 +6,17 @@
   "scripts": {
     "dev": "npm run build && wrangler dev",
     "build": "vite build",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "npm run deploy:backend && npm run deploy:frontend",
     "db:local": "wrangler d1 migrations apply mushdb --local",
     "db:check": "wrangler d1 migrations apply mushdb --local",
     "db:remote": "wrangler d1 migrations apply mushdb --remote",
     "db:status": "wrangler d1 migrations list mushdb --remote",
     "test": "node --test",
-    "check": "node --check src/index.js && npm run build && wrangler deploy --dry-run"
+    "check": "npm run check:backend && npm run build:frontend && wrangler deploy --config wrangler.jsonc --dry-run && wrangler deploy --config wrangler.frontend.jsonc --dry-run",
+    "build:frontend": "vite build",
+    "check:backend": "node --check src/index.js",
+    "deploy:backend": "npm run check:backend && wrangler deploy --config wrangler.jsonc",
+    "deploy:frontend": "npm run build:frontend && wrangler deploy --config wrangler.frontend.jsonc"
   },
   "devDependencies": {
     "vite": "8.4.6",

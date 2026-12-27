@@ -752,7 +752,7 @@ export default {
       catch { return json({ error: "internal_error" }, 500); }
     }
     if (url.pathname.startsWith("/telegram/")) return json({ error: "not_found" }, 404);
-    return env.ASSETS.fetch(request);
+    return json({ error: "not_found" }, 404);
   },
 };
 
