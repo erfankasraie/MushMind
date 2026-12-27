@@ -108,6 +108,7 @@ MushMind یک بازی ماجراجویی اجتماعی با عناصر RPG، �
 |---|---|---|
 | 0.2 | Core Game Loop | XP، Level، Daily/Weekly Quest، Achievement، Puzzle، پروفایل |
 | 0.3 | Explore & Collect | منطقه آغازین Mushroom Meadow، نقاط اکتشاف، قارچ و Collection Book |
+| 0.35 | Themed Mushroom Paths | جنگل موضوعی هر دسته‌بندی، مسیر پنج پاسخ صحیح، سه جان، کیف پول محدود و شارژ روزانه |
 | 0.4 | Build Your World | قلمرو، ساختمان، منابع و Crafting |
 | 0.5 | Play Together | Friends، Duels، Leaderboard و Guild |
 | 1.0 | Living Mushroomia | داستان، مناطق متعدد، World Events و محتوای فصلی |
