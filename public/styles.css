@@ -1298,7 +1298,7 @@ body { min-height: 100dvh; background: #102e27; }
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-image: url("/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Open_book.png");
+  background-image: url("/book-assets/Open_book.png");
   background-repeat: no-repeat;
   background-size: 400% 300%;
   /* Last cell of the 4×3 opening sequence: fully opened book. */
@@ -1439,7 +1439,7 @@ body { min-height: 100dvh; background: #102e27; }
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-image: url("/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG/Open_book.png");
+  background-image: url("/book-assets/Open_book.png");
   background-repeat: no-repeat;
   background-size: 400% 300%;
   background-position: 0% 0%;
@@ -1450,6 +1450,48 @@ body { min-height: 100dvh; background: #102e27; }
 .magic-book-stage.is-opening .magic-book-art,
 .magic-book-stage.is-open .magic-book-art,
 .magic-book-stage.is-closing .magic-book-art { transform: none; }
+.magic-book-cover-hitbox {
+  position: absolute;
+  z-index: 5;
+  left: 43%;
+  top: 21%;
+  width: 39%;
+  height: 62%;
+  padding: 0;
+  border: 0;
+  border-radius: 12% 8% 8% 12%;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.magic-book-cover-hitbox:focus-visible {
+  outline: 2px solid #f1d78f;
+  outline-offset: -5px;
+}
+.magic-book-cover-hitbox[hidden] { display: none !important; }
+.magic-book-hint {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  right: 0;
+  bottom: 5%;
+  margin: 0;
+  color: #f3e5bf;
+  font-size: clamp(10px, 2.4vw, 13px);
+  text-align: center;
+  text-shadow: 0 2px 4px #071b13;
+  pointer-events: none;
+}
+.magic-book-hint[hidden] { display: none !important; }
+.magic-book-stage.is-single-page .magic-book-art,
+.magic-book-stage.is-single-page .magic-book-spread,
+.magic-book-stage.is-single-page .magic-book-turn {
+  transform: scale(1.7);
+  transform-origin: 72% 54%;
+}
+.magic-book-stage.is-single-page .magic-book-spread { grid-template-columns: 1fr 1fr; }
+.magic-book-stage.is-single-page .magic-book-leaf-left { visibility: hidden; }
 .magic-book-spread {
   position: absolute;
   z-index: 2;

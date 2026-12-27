@@ -72,7 +72,7 @@ test("legacy chapter bodies are cleared after repository Markdown cutover", asyn
 
 test("Vite deployment build includes all Markdown chapter books", async () => {
   const config = await readFile(new URL("../vite.config.js", import.meta.url), "utf8");
-  assert.match(config, /cpSync\(resolve\("public\/books"\), resolve\("dist\/books"\), \{ recursive: true \}\)/);
+  assert.match(config, /cpSync\(resolve\("public\/books"\), resolve\((?:dist, "books"|"dist\/books")\), \{ recursive: true \}\)/);
   for (const topic of ["database", "it", "computer"]) {
     for (const chapter of ["01", "02"]) {
       const markdown = await readFile(new URL(`../public/books/${topic}/chapter-${chapter}.md`, import.meta.url), "utf8");
