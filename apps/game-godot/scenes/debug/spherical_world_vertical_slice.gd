@@ -98,7 +98,12 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_3:
 			selected_block = ChunkScript.TILE_STONE
 		KEY_V:
-			projection_mode = CubeProjection.ProjectionMode.NORMALIZED_CUBE if projection_mode == CubeProjection.ProjectionMode.SPHERIFIED_CUBE else CubeProjection.ProjectionMode.SPHERIFIED_CUBE
+			var next_mode := CubeProjection.ProjectionMode.NORMALIZED_CUBE if projection_mode == CubeProjection.ProjectionMode.SPHERIFIED_CUBE else CubeProjection.ProjectionMode.SPHERIFIED_CUBE
+			var remapped: Dictionary = CubeProjection.unproject(surface_normal, next_mode)
+			if bool(remapped.get("valid", false)):
+				projection_mode = next_mode
+				current_face = int(remapped.face)
+				current_uv = remapped.uv
 			_rebuild_chunk_surface()
 		KEY_R:
 			_reset_spawn()
