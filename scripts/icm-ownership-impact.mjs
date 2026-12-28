@@ -20,7 +20,7 @@ function routeInfo(line){
 const routeStarts=[];
 for(let i=0;i<backendLines.length;i++){if(!/url\.pathname/.test(backendLines[i]))continue;const info=routeInfo(backendLines[i]);if(info&&info.path.startsWith('/api/'))routeStarts.push({...info,line:i});}
 function globMatch(pattern,value){const escaped=pattern.split('*').map(x=>x.replace(/[.+?^()|[\]\\]/g,'\\$&')).join('.*');return new RegExp('^'+escaped+'$','i').test(value);}
-function ownerFor(method,path){return registry.contracts.find(c=>(c.method==='ANY'||c.method===method)&&(globMatch(c.pattern,path)||globMatch(path,c.pattern)))||null;}
+function ownerFor(method,path){return registry.contracts.find(c=>(method==='ANY'||c.method==='ANY'||c.method===method)&&(globMatch(c.pattern,path)||globMatch(path,c.pattern)))||null;}
 const imports=new Map();
 for(const [file,sourceText] of source){const map=new Map();for(const m of sourceText.matchAll(/import\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g)){const target=m[2].startsWith('.')?m[2].replace(/^\.\//,'').split('/').reduce((acc,part)=>part==='..'?acc.slice(0,acc.lastIndexOf('/')):acc?acc+'/'+part:part,''):null;if(!target)continue;for(const item of m[1].split(',')){const parts=item.trim().split(/\s+as\s+/);if(parts[0])map.set(parts[1]||parts[0],target);}}imports.set(file,map);}
 function functionRegions(text){const starts=[];const re=/(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(|(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>/g;for(const m of text.matchAll(re))starts.push({name:m[1]||m[2],index:m.index});return starts.map((item,i)=>({...item,body:text.slice(item.index,starts[i+1]?.index??text.length)}));}
@@ -45,7 +45,7 @@ const report=[
 '','## Imported domain-module ownership',
 ...registry.helperModules.map(module=>{const symbols=module.symbols,consumers=routeBlocks.filter(route=>route.helpers.some(name=>symbols.includes(name)));return '- '+module.path+' → '+module.owner+'; symbols: '+symbols.join(', ')+'; route consumers: '+(consumers.map(r=>r.method+' '+r.path).join(', ')||'not detected');}),
 '','## Changed shared-helper impact',
-...changed.flatMap(file=>{const affected=routeBlocks.filter(route=>route.helpers.some(name=>(helperModuleBySymbol.get(name)||backendPath)===file)),owner=registry.owners.find(o=>o.paths.includes(file));return owner||affected.length?['### '+file,'- Owner: '+(owner?.id||'unassigned'),'- Candidate route consumers: '+(affected.map(r=>r.method+' '+r.path).join(', ')||'none detected')]:[];}),
+...changed.flatMap(file=>{const affected=routeBlocks.filter(route=>file===backendPath||route.helpers.some(name=>(helperModuleBySymbol.get(name)||backendPath)===file)),owners=registry.owners.filter(o=>o.paths.includes(file));return owners.length||affected.length?['### '+file,'- Owner(s): '+(owners.map(o=>o.id).join(', ')||'unassigned'),'- Candidate route consumers: '+(affected.map(r=>r.method+' '+r.path).join(', ')||'none detected')]:[];}),
 '','## Ownership gaps and review prompts',
 ...routeBlocks.filter(r=>!ownerFor(r.method,r.path)).map(r=>'- Missing owner for '+r.method+' '+r.path),
 '- Ownership is an explicit reviewed registry, not inferred from directory names. Update CONTRACT_OWNERSHIP.json when a route, owner, helper module or responsibility moves.',
