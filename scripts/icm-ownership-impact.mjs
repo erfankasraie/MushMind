@@ -57,9 +57,9 @@ function blockEnd(startLine){
 const routeStarts=[],seen=new Set();
 for(let i=0;i<backendLines.length;i++){
  const line=backendLines[i];
- if(!/url\.pathname/.test(line))continue;
- let info=routeInfo(line,i),start=i;
- const matchVar=line.match(/const\s+(forestPathMatch|chapterReadMatch|exploreMatch|claimMatch|sessionMatch)\s*=/);
+  const matchVar=line.match(/const\s+(forestPathMatch|chapterReadMatch|exploreMatch|claimMatch|sessionMatch)\s*=/);
+  if(!/url\.pathname/.test(line)&&!matchVar)continue;
+  let info=routeInfo(line,i),start=i;
  if(matchVar){
   const variable=matchVar[1];
   for(let j=i+1;j<Math.min(backendLines.length,i+7);j++){
