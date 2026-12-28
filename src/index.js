@@ -635,12 +635,13 @@ async function handleApi(request, env, url) {
     if (!object) return json({ error: "territory_object_not_found" }, 404);
 
     const interactedAt = new Date().toISOString();
+    const interactionKey = crypto.randomUUID();
     const rewardId = crypto.randomUUID();
     await env.DB.batch([
       env.DB.prepare(`
-        INSERT OR IGNORE INTO player_territory_interactions (player_id, object_id, interacted_at)
-        VALUES (?, ?, ?)
-      `).bind(player.id, object.id, interactedAt),
+        INSERT OR IGNORE INTO player_territory_interactions (player_id, object_id, interaction_key, interacted_at)
+        VALUES (?, ?, ?, ?)
+      `).bind(player.id, object.id, interactionKey, interactedAt),
       ...(object.collectible_id ? [env.DB.prepare(`
         INSERT INTO player_collectibles (player_id, collectible_id, quantity, first_obtained_at)
         SELECT ?, ?, 1, ?
@@ -649,42 +650,42 @@ async function handleApi(request, env, url) {
           WHERE player_id = ? AND object_id = ? AND interacted_at = ?
         )
         ON CONFLICT(player_id, collectible_id) DO UPDATE SET quantity = quantity + 1
-      `).bind(player.id, object.collectible_id, interactedAt, player.id, object.id, interactedAt)] : []),
+      `).bind(player.id, object.collectible_id, interactedAt, player.id, object.id, interactionKey)] : []),
       env.DB.prepare(`
         INSERT OR IGNORE INTO reward_transactions
           (id, player_id, idempotency_key, source_type, source_id, currency, amount, created_at)
         SELECT ?, ?, ?, 'territory', ?, 'xp', ?, ?
         WHERE EXISTS (SELECT 1 FROM player_territory_interactions
-          WHERE player_id = ? AND object_id = ? AND interacted_at = ?)
+          WHERE player_id = ? AND object_id = ? AND interaction_key = ?)
       `).bind(
         rewardId + "_xp", player.id, "territory:" + player.id + ":" + object.id + ":xp",
-        object.id, object.reward_xp, interactedAt, player.id, object.id, interactedAt
+        object.id, object.reward_xp, interactedAt, player.id, object.id, interactionKey
       ),
       env.DB.prepare(`
         INSERT OR IGNORE INTO reward_transactions
           (id, player_id, idempotency_key, source_type, source_id, currency, amount, created_at)
         SELECT ?, ?, ?, 'territory', ?, 'coins', ?, ?
         WHERE EXISTS (SELECT 1 FROM player_territory_interactions
-          WHERE player_id = ? AND object_id = ? AND interacted_at = ?)
+          WHERE player_id = ? AND object_id = ? AND interaction_key = ?)
       `).bind(
         rewardId + "_coins", player.id, "territory:" + player.id + ":" + object.id + ":coins",
-        object.id, object.reward_coins, interactedAt, player.id, object.id, interactedAt
+        object.id, object.reward_coins, interactedAt, player.id, object.id, interactionKey
       ),
       env.DB.prepare(`
         UPDATE players SET xp = xp + ?, updated_at = ?
         WHERE id = ? AND EXISTS (SELECT 1 FROM player_territory_interactions
-          WHERE player_id = ? AND object_id = ? AND interacted_at = ?)
-      `).bind(object.reward_xp, interactedAt, player.id, player.id, object.id, interactedAt),
+          WHERE player_id = ? AND object_id = ? AND interaction_key = ?)
+      `).bind(object.reward_xp, interactedAt, player.id, player.id, object.id, interactionKey),
       env.DB.prepare(`
         UPDATE players SET coins = coins + ?, updated_at = ?
         WHERE id = ? AND EXISTS (SELECT 1 FROM player_territory_interactions
-          WHERE player_id = ? AND object_id = ? AND interacted_at = ?)
-      `).bind(object.reward_coins, interactedAt, player.id, player.id, object.id, interactedAt),
+          WHERE player_id = ? AND object_id = ? AND interaction_key = ?)
+      `).bind(object.reward_coins, interactedAt, player.id, player.id, object.id, interactionKey),
     ]);
     const interaction = await env.DB.prepare(
-      "SELECT interacted_at FROM player_territory_interactions WHERE player_id = ? AND object_id = ?"
+      "SELECT interaction_key FROM player_territory_interactions WHERE player_id = ? AND object_id = ?"
     ).bind(player.id, object.id).first();
-    const firstInteraction = interaction?.interacted_at === interactedAt;
+    const firstInteraction = interaction?.interaction_key === interactionKey;
     const updatedPlayer = await env.DB.prepare("SELECT xp, coins FROM players WHERE id = ?")
       .bind(player.id).first();
     const collectible = object.collectible_id
