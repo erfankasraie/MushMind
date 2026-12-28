@@ -1690,3 +1690,55 @@ body { min-height: 100dvh; background: #102e27; }
   max-width: 100%;
   height: auto;
 }
+
+/* Combat arena: focused encounter framing over the existing quiz flow. */
+.game-back { background:radial-gradient(ellipse at 50% 15%,#416a4a66,transparent 45%),#061a16ed; }
+.game-panel { position:relative; isolation:isolate; overflow-x:hidden; border:2px solid #b9955c; border-radius:16px; background:linear-gradient(160deg,#1b4433 0%,#102e27 58%,#0b241f 100%); box-shadow:0 0 0 5px #3b2d1d66,0 0 0 7px #d4b77b33,0 28px 90px #020c09cc; }
+.game-panel::before { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none; opacity:.12; background-image:linear-gradient(#d9c28b18 1px,transparent 1px),linear-gradient(90deg,#d9c28b18 1px,transparent 1px); background-size:24px 24px; }
+.game-panel::after { content:""; position:absolute; z-index:4; inset:7px; border:1px solid #e7ce9566; border-radius:10px; pointer-events:none; }
+.game-head { position:relative; z-index:5; }
+.game-head button { border:1px solid #d6bc8355; background:#071d18bb; }
+.game-arena { position:relative; isolation:isolate; overflow:hidden; margin:12px -7px 18px; padding:14px 12px 13px; border:2px solid #927044; border-radius:11px; background:linear-gradient(180deg,#142e3b00 0%,#112e26bb 56%,#10281e 100%),url("/game-art/cloud.png") 90% 8%/110px auto no-repeat,url("/game-art/fir-tree.png") left bottom/auto 78% repeat-x,url("/game-art/forest-curved-tree.png") right bottom/auto 100% no-repeat,linear-gradient(180deg,#243e50 0%,#345b4b 58%,#1c3b2c 100%); box-shadow:inset 0 0 0 4px #e4c78b18,inset 0 -18px 28px #061a15aa,0 5px 0 #35291c; }
+.game-arena::before { content:""; position:absolute; z-index:-1; inset:auto -5% 0; height:34%; background:repeating-linear-gradient(90deg,#244a32 0 22px,#315b39 22px 42px); clip-path:polygon(0 35%,12% 12%,22% 35%,37% 0,49% 35%,63% 8%,77% 36%,89% 12%,100% 32%,100% 100%,0 100%); opacity:.9; }
+.game-arena::after { content:""; position:absolute; z-index:-1; inset:auto 0 0; height:18%; background:repeating-linear-gradient(90deg,#172e21 0 12px,#203b29 12px 24px); border-top:2px solid #8e784c66; }
+.arena-atmosphere { position:absolute; z-index:-1; inset:0; overflow:hidden; pointer-events:none; }
+.arena-moon { position:absolute; top:18px; left:12%; width:34px; height:34px; border-radius:50%; background:#e8d79a; box-shadow:0 0 28px #f3d98b88,0 0 0 7px #f3d98b18; }
+.arena-particle { position:absolute; color:#f3d88d; text-shadow:0 0 10px #f3d88d; animation:arena-drift 3.8s ease-in-out infinite; }
+.particle-one { top:23%; right:18%; }.particle-two { top:48%; left:31%; animation-delay:-1.3s; }.particle-three { top:17%; right:48%; animation-delay:-2.4s; }
+@keyframes arena-drift { 0%,100% { transform:translateY(0) scale(.85); opacity:.45; } 50% { transform:translateY(-10px) scale(1.15); opacity:1; } }
+.arena-scene-caption { display:flex; justify-content:center; align-items:center; gap:10px; margin:0 0 6px; color:#f3d88d; font-size:9px; font-weight:900; letter-spacing:.5px; text-shadow:0 2px #15271d; }
+.arena-scene-rune { color:#d7b76c; font-size:12px; }
+.game-arena h2 { position:relative; margin:5px 0 11px; color:#fff1c9; font-size:clamp(18px,3.5vw,24px); text-align:center; text-shadow:0 3px #15291e,0 0 16px #f2d18a44; }
+.game-boss-intro { position:relative; grid-template-columns:minmax(120px,42%) 1fr; gap:12px; margin:10px 0 12px; padding:10px; border:2px solid #d7b46d; border-radius:9px; background:linear-gradient(110deg,#10271ed9,#243f30e8); box-shadow:0 4px 0 #17291e,inset 0 0 24px #f4d58c0c; }
+.game-boss-image { max-height:190px; filter:drop-shadow(0 9px 10px #07130fd9); }
+.boss-encounter-kicker { display:inline-block; margin-bottom:5px; color:#f1d18b; font-size:8px; font-weight:900; letter-spacing:1.2px; }
+.game-boss-name { color:#ffe3a2; font-size:15px; text-shadow:0 2px #4d3021; }
+.game-boss-title { color:#c3e2b9; }.game-boss-appearance { color:#fff1d0; }.game-boss-story { color:#d2dfc4; }
+.arena-combat-hud { display:flex; align-items:center; justify-content:center; gap:12px; min-height:34px; margin:8px auto 4px; padding:5px 12px; width:max-content; max-width:100%; border:1px solid #e1c17a66; border-radius:7px; background:#0a211bd9; box-shadow:0 3px 0 #091a15; }
+.arena-life-display { display:flex; align-items:center; gap:5px; color:#ff7978; font-size:17px; line-height:1; text-shadow:0 0 9px #ff4c5b88; }
+.arena-life-display [data-life].is-lost { color:#60756a; opacity:.4; filter:grayscale(1); transform:scale(.85); }
+.arena-hud-divider { width:1px; height:17px; background:#e2c47a55; }.arena-hud-caption { color:#e8d9b4; font-size:9px; font-weight:800; }.arena-hud-emblem { color:#f2d58d; font-size:12px; }
+.game-path-track { position:relative; margin:10px auto 0; border-color:#e2c47a66; background:#071d18bb; box-shadow:inset 0 1px 8px #020d0a88; }
+.game-path-track span { border-color:#c6b07b66; background:#132d25; color:#b7c8a8; }
+.game-path-track[data-mode="boss"] span { border-radius:5px; color:#e4c47c; font-size:15px; }
+.game-path-track[data-mode="boss"] span.is-complete { border-color:#f3d17c; background:linear-gradient(145deg,#e7c77c,#9b713b); color:#263522; box-shadow:0 0 17px #f3d17c88; }
+.game-path-track[data-mode="boss"] span.is-current { border-color:#f2a6a0; background:#8c343c55; color:#ffe2a1; }
+.game-question { position:relative; margin:16px 0 0; padding:15px 16px; border:1px solid #c6ad7566; border-radius:9px; background:linear-gradient(135deg,#f3e5c51a,#ffffff08); color:#fff4dc; box-shadow:inset 0 0 18px #f3d58c08; }
+.game-options { margin:15px 0; }
+.game-option { position:relative; border:1px solid #c8b17a66; border-radius:8px; background:linear-gradient(110deg,#ffffff16,#ffffff09); box-shadow:0 3px 0 #071b16; }
+.game-option:not(:disabled):hover { transform:translateY(-2px); border-color:#f2d58d; background:#f2d58d20; }
+.game-option.correct { border-color:#84e5a1; background:linear-gradient(100deg,#287b4b99,#194d3a99); box-shadow:0 0 0 2px #84e5a133,0 0 22px #70e5a044; }
+.game-option.incorrect { border-color:#ff8e8e; background:linear-gradient(100deg,#9b344caa,#5a2638aa); box-shadow:0 0 0 2px #ff858533,0 0 20px #ff526044; }
+.game-feedback { position:relative; padding:8px 12px; border-right:3px solid #e5c77d; border-radius:5px; background:#081f19aa; }
+.game-panel.arena-impact-hit { animation:arena-hit .42s ease-out; }.game-panel.arena-impact-miss { animation:arena-miss .42s ease-out; }
+@keyframes arena-hit { 0% { box-shadow:0 24px 80px #061a14a8; } 35% { box-shadow:0 0 0 3px #8de5a188,0 0 34px #8de5a166,0 24px 80px #061a14a8; } 100% { box-shadow:0 24px 80px #061a14a8; } }
+@keyframes arena-miss { 0%,100% { transform:translateX(0); } 20%,60% { transform:translateX(-4px); } 40%,80% { transform:translateX(4px); } }
+.game-back.arena-victory .game-arena { border-color:#f3d58d; box-shadow:0 0 0 2px #f3d58d33,0 5px 0 #35291c,0 0 32px #f3d58d44; }
+.game-back.arena-defeat .game-arena { filter:saturate(.55); }.game-back.arena-victory .arena-scene-caption { color:#fff0b6; }
+.game-back.is-boss-battle .game-arena { background-color:#1d2738; background-image:linear-gradient(180deg,#17273d11 0%,#11291fdd 64%,#10251d 100%),url("/game-art/cloud.png"),url("/game-art/fir-tree.png"),url("/game-art/cave-entrance.png"),linear-gradient(180deg,#1d3146,#293e3c 58%,#152b21); background-position:center,90% 8%,left bottom,right bottom,center; background-size:auto,110px auto,auto 70%,auto 95%,auto; background-repeat:no-repeat,no-repeat,repeat-x,no-repeat,no-repeat; }
+.game-back.is-boss-battle .arena-moon { background:#e7a2a0; box-shadow:0 0 28px #f58d8d99,0 0 0 7px #f58d8d22; }
+.puzzle-row { border:1px solid #c8b17a66; background:#102c23; box-shadow:0 3px 0 #071b16; }.puzzle-item-label { color:#fff0cf; }.puzzle-controls button { border:1px solid #d7bd7c77; background:#1b4433; color:#fff0cf; }
+.game-panel #game-next { border:1px solid #f2d58d; border-radius:8px; box-shadow:0 4px 0 #684c2d; }
+@media (max-width:700px) { .game-panel { padding:17px 13px; border-radius:13px; }.game-arena { margin:10px -4px 15px; padding:12px 8px; }.game-boss-intro { grid-template-columns:104px minmax(0,1fr); gap:9px; padding:8px; }.game-boss-image { max-height:145px; }.game-boss-name { font-size:13px; }.game-boss-appearance { font-size:10px; }.game-boss-story { font-size:9px; }.arena-combat-hud { gap:8px; padding:5px 9px; }.game-question { padding:12px; font-size:14px; } }
+@media (max-width:390px) { .game-boss-intro { grid-template-columns:88px minmax(0,1fr); }.game-boss-image { max-height:120px; }.arena-scene-caption { font-size:8px; } }
+@media (prefers-reduced-motion:reduce) { .arena-particle,.game-panel.arena-impact-hit,.game-panel.arena-impact-miss,.game-path-track span.is-current { animation:none !important; }.game-option,.game-path-track span { transition:none !important; } }
