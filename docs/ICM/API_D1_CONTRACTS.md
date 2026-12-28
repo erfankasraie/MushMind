@@ -29,3 +29,6 @@ These tools are static heuristics, not AST/type analysis or runtime traces. They
 - `scripts/icm-ownership-impact.mjs` compares the registry with extracted backend route guards, resolves imported helper symbols to their owning modules, traces candidate helper calls from route blocks and lists shared helpers consumed by multiple routes.
 - Update the registry in the same change whenever an endpoint, domain module or helper responsibility moves. An unassigned route is a review gap, not an automatically inferred owner.
 - The call graph is approximate static analysis. It is not a full JavaScript AST/call graph; inspect dynamic dispatch, callbacks, aliases and helpers called through shared abstractions manually.
+
+- Browser caller extraction only treats literal `/api/...` strings passed directly as the first argument to `api()`, `fetch()` or `territoryRequest()` as call sites. String comparisons, comments and the frontend Worker `/api/` forwarding guard are not browser API callers.
+- The ownership analyzer scopes direct route helper references to brace-delimited route blocks to reduce bleed-over between adjacent route branches; shared authentication guards that sit outside route branches still require explicit review.
