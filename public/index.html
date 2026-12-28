@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/page-npcs.css">
   <link rel="stylesheet" href="/web-game-scenes.css">
   <link rel="stylesheet" href="/learning-adventure.css">
+  <link rel="stylesheet" href="/web-game-exploration.css">
 </head>
 <body>
   <header class="top app-top">
@@ -126,39 +127,48 @@
 
     <section class="app-page quests-page content-wrap" id="page-quests" data-page="quests" hidden>
       <div class="page-npc-host" data-page-npc="quests" data-npc-family="orc" data-npc-variant="3" data-npc-name="پوفک" data-npc-lines="یه مأموریت کوچولو هم قهرمان‌بازی حساب می‌شه!||قدم‌به‌قدم برو؛ منم همین‌طوری راه می‌رم.||پاداش‌ها رو چک کردی؟" data-npc-angry="اوه! داشتم فکر می‌کردم!||قلقلکم نده، تمرکزم می‌پره!" aria-label="همراه این صفحه"></div>
-      <div class="page-heading">
-        <span class="muted-label">قدم‌های کوچک، کشف‌های بزرگ</span>
-        <h1>مأموریت‌های تو</h1>
-        <p>با انجام چالش‌ها تجربه جمع کن و پاداش‌هات رو بگیر.</p>
+      <div class="quest-world-intro">
+        <span class="muted-label">GUILD BOARD · تابلوی نگهبانان</span>
+        <h1>دفتر مأموریت‌های ماشرومیا</h1>
+        <p>خبرچین‌های جنگل هر روز رد تازه‌ای پیدا می‌کنن. مأموریتت رو انتخاب کن، راه بیفت و جایزه‌ات رو از صندوق انجمن بگیر.</p>
+        <div class="quest-world-stats" aria-label="راهنمای مأموریت‌ها">
+          <span>🧭 مأموریت روزانه</span><span>✨ تجربه</span><span>🪙 سکه</span>
+        </div>
       </div>
-      <section class="daily-card quest-page-card">
-        <div class="section-heading"><div><span class="muted-label">هر روز یک ماجراجویی تازه</span><h2>مأموریت‌های روزانه</h2></div><span class="quest-reset">روزانه</span></div>
+      <section class="daily-card quest-page-card quest-board" data-quest-board>
+        <div class="quest-board-header">
+          <div class="quest-board-title"><span class="quest-board-emblem" aria-hidden="true">📜</span><div><span class="muted-label">پیام‌های تازه از سراسر جنگل</span><h2>تابلوی مأموریت‌ها</h2></div></div>
+          <span class="quest-reset">چرخه روزانه</span>
+        </div>
+        <div class="quest-board-decoration" aria-hidden="true"><span>🍄</span><span>🌿</span><span>🪵</span></div>
         <div id="daily-quest-list" class="quest-list"><p class="empty-quests">برای دریافت مأموریت‌ها وارد بازی شو.</p></div>
+        <div class="quest-board-footer"><span>📍 هر مأموریت تو را به گوشه‌ای از ماشرومیا می‌برد.</span><span>پاداش پس از تکمیل قابل دریافت است</span></div>
       </section>
-      <div class="quest-encouragement"><span>🌱</span><div><b>پیشرفت با قدم‌های خودت</b><p>لازم نیست همه مأموریت‌ها رو یک‌جا تموم کنی؛ هر بار که برمی‌گردی، یک فرصت تازه داری.</p></div></div>
+      <aside class="quest-encouragement quest-guild-note"><span aria-hidden="true">🧙</span><div><b>یادداشت پیرِ انجمن</b><p>لازم نیست همه مأموریت‌ها رو یک‌جا تموم کنی. هر بار که برمی‌گردی، رد تازه‌ای برای دنبال‌کردن پیدا می‌شه.</p></div></aside>
     </section>
 
     <section class="app-page collection-page content-wrap" id="page-collection" data-page="collection" hidden>
       <div class="page-npc-host" data-page-npc="collection" data-npc-family="vampire" data-npc-variant="1" data-npc-name="قارچ‌چین" data-npc-lines="این یکی کمیابه؟ بذار ببینم!||کلکسیونت جا برای یه کشف دیگه داره.||من فقط اومدم قارچ‌ها رو بو کنم!" data-npc-angry="به قارچ‌هام دست نزن!||آروم‌تر! اینا آثار هنری‌ان!" aria-label="همراه این صفحه"></div>
-      <div class="page-heading">
-        <span class="muted-label">رازهای پنهان چمنزار</span>
-        <h1>اکتشاف و کلکسیون</h1>
-        <p>نقاط ناشناخته رو پیدا کن و گونه‌های تازه به دفترت اضافه کن.</p>
+      <div class="field-journal-intro">
+        <span class="muted-label">FIELD JOURNAL · دفتر میدانی کاوشگر</span>
+        <h1>چیزهایی که ماشرومیا به من نشان داد</h1>
+        <p>هر ردپا یک سرنخ است و هر موجود تازه، یادگاری از سفر تو. نقشه را ورق بزن و دفتر یافته‌هایت را کامل کن.</p>
+        <div class="journal-tabs" aria-label="بخش‌های دفتر اکتشاف"><span class="is-current">🗺️ نقشه اکتشاف</span><span>🍄 یافته‌ها</span><span>📖 یادداشت‌ها</span></div>
       </div>
-      <section class="exploration-section" id="explore" aria-labelledby="explore-title">
+      <section class="exploration-section field-journal" id="explore" aria-labelledby="explore-title">
         <div class="exploration-inner">
-          <div class="section-heading"><div><span class="muted-label">ماجراجویی در ماشرومیا</span><h2 id="explore-title">چمنزار قارچی</h2></div><span class="quest-reset" id="explore-progress">۰ از ۳ کشف</span></div>
-          <p class="exploration-intro">قلمروت با کشف‌های واقعی تو گسترش پیدا می‌کنه؛ روی هر نشان بزن تا جزئیاتش رو ببینی.</p>
+          <div class="journal-map-heading"><div><span class="muted-label">REGION 01 · چمنزار آغازین</span><h2 id="explore-title">نقشه ردپاها</h2><p>نشان‌های روشن را لمس کن تا مکان‌های ناشناخته را کشف کنی.</p></div><span class="journal-discovery-count" id="explore-progress">۰ از ۳ کشف</span></div>
           <div class="territory-map stage-0" id="territory-map" aria-label="نقشه تعاملی قلمرو شخصی">
             <div class="map-path map-path-one"></div><div class="map-path map-path-two"></div>
             <div class="map-landmark landmark-home">🏡</div>
             <div class="map-player" id="map-player-avatar" aria-label="شخصیت کاوشگر">🧑‍🌾</div>
             <div class="map-stage-growth" id="map-stage-growth" aria-hidden="true"><span>🌱</span><span>🌿</span><span>🌳</span></div>
             <div class="map-markers" id="map-markers"><p class="empty-quests">برای دیدن نقشه وارد بازی شو.</p></div>
-            <div class="map-legend"><span>🟡 کشف‌شده</span><span>🍄 قابل کشف</span><span>🔒 قفل‌شده</span></div>
+            <div class="map-legend"><span>🟡 کشف‌شده</span><span>🍄 قابل کشف</span><span>🔒 قفل‌شده</span></div><div class="map-compass" aria-hidden="true">N<br>✥</div>
           </div>
           <div id="exploration-nodes" class="exploration-grid"><p class="empty-quests">برای بارگذاری نقشه وارد بازی شو.</p></div>
-          <div class="collection-heading"><h3>دفتر کلکسیون</h3><span class="muted-label" id="collection-count">هنوز چیزی پیدا نکردی</span></div>
+          <div class="collection-heading journal-collection-heading"><div><span class="muted-label">SPECIMEN ARCHIVE</span><h3>قفسه یافته‌ها</h3></div><span class="journal-discovery-count" id="collection-count">هنوز چیزی پیدا نکردی</span></div>
+          <p class="journal-collection-caption">نمونه‌هایی که در سفرهایت جمع‌آوری کردی، اینجا ثبت می‌شوند.</p>
           <div id="collection-list" class="collection-list"><p class="empty-quests">قارچ‌هایی که پیدا می‌کنی اینجا نگهداری می‌شن.</p></div>
         </div>
       </section>
