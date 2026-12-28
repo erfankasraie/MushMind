@@ -647,7 +647,7 @@ async function handleApi(request, env, url) {
         SELECT ?, ?, 1, ?
         WHERE EXISTS (
           SELECT 1 FROM player_territory_interactions
-          WHERE player_id = ? AND object_id = ? AND interacted_at = ?
+          WHERE player_id = ? AND object_id = ? AND interaction_key = ?
         )
         ON CONFLICT(player_id, collectible_id) DO UPDATE SET quantity = quantity + 1
       `).bind(player.id, object.collectible_id, interactedAt, player.id, object.id, interactionKey)] : []),
