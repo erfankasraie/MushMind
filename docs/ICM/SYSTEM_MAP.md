@@ -77,3 +77,7 @@ Inspect src/frontend.js, src/index.js and both Wrangler configs before changing 
 - Production D1 migrations are a separate operational action.
 - Territory design may describe proposed models; distinguish proposed architecture from shipped behavior.
 - NPC sprite source files are Base64-encoded PNG payloads and are decoded into actual PNG outputs during frontend build.
+
+## Contract ownership and shared helper map
+
+The reviewed endpoint-to-domain ownership registry is `docs/ICM/CONTRACT_OWNERSHIP.json`. It records the responsible domain, Worker boundary and known browser caller files. `scripts/icm-ownership-impact.mjs` checks route coverage and reports shared backend helper consumers. Update the registry alongside route or module ownership changes; source code remains authoritative.
