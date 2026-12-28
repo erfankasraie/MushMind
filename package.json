@@ -18,7 +18,8 @@
     "deploy:backend": "npm run check:backend && wrangler deploy --config wrangler.jsonc",
     "deploy:frontend": "npm run build:frontend && wrangler deploy --config wrangler.frontend.jsonc",
     "icm:impact": "node scripts/icm-impact.mjs",
-    "icm:contracts": "node scripts/icm-contract-impact.mjs"
+    "icm:contracts": "node scripts/icm-contract-impact.mjs",
+    "icm:frontend-contracts": "node scripts/icm-frontend-contract-impact.mjs"
   },
   "devDependencies": {
     "vite": "8.4.6",
