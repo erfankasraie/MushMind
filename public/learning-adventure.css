@@ -1,0 +1,258 @@
+/* Learning forests as explorable adventure trails */
+.forest-experience {
+  position: relative;
+  isolation: isolate;
+}
+.forest-experience::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 5px -18px 28px;
+  border: 2px solid #a8c97b3b;
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 14% 18%, #b5d98518, transparent 32%),
+    radial-gradient(ellipse at 86% 72%, #b5d98514, transparent 34%),
+    linear-gradient(160deg, #1b4935e8, #102d25f2);
+  box-shadow: inset 0 0 0 5px #0b241c44, 0 24px 55px #071b1455;
+  pointer-events: none;
+}
+.forest-experience-heading {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #b5ce8066;
+  border-radius: 15px;
+  background:
+    linear-gradient(110deg, #274e37ee, #173b2ff2),
+    #183c2d;
+  box-shadow: 0 6px 0 #0a251c, 0 16px 30px #061a1455;
+}
+.forest-experience-heading::after {
+  content: "🍄";
+  position: absolute;
+  left: 20px;
+  bottom: 8px;
+  font-size: clamp(48px, 8vw, 84px);
+  opacity: .16;
+  transform: rotate(-12deg);
+  pointer-events: none;
+}
+.forest-experience-heading h2 { position: relative; z-index: 1; }
+.forest-progress-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid #e7cb8055;
+  border-radius: 8px;
+  background: #0a241c99;
+}
+.forest-chapters { gap: 24px; }
+.forest-chapter-card {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(14px, 2.6vw, 24px);
+  border: 2px solid #a7c77b66;
+  border-radius: 15px;
+  background:
+    linear-gradient(145deg, #31583dcc, #173a2deF 72%),
+    #1b4935;
+  box-shadow: 0 7px 0 #0b241c, 0 18px 32px #061a1455;
+}
+.forest-chapter-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 110px;
+  opacity: .14;
+  background: url("/game-art/cloud.png") 88% 15% / 125px auto no-repeat;
+  pointer-events: none;
+}
+.forest-chapter-card.is-locked {
+  border-color: #8b9c8066;
+  background: linear-gradient(145deg, #293d32, #172a24);
+  filter: saturate(.65);
+}
+.forest-chapter-heading { position: relative; z-index: 1; align-items: center; }
+.forest-chapter-eyebrow {
+  display: inline-flex;
+  padding: 5px 9px;
+  border: 1px solid #f0d18b55;
+  border-radius: 6px;
+  background: #4b452c88;
+}
+.forest-chapter-heading h3 { margin-top: 9px; font-size: clamp(20px, 3vw, 27px); }
+.forest-chapter-status {
+  border-color: #c8d99c66;
+  border-radius: 7px;
+  background: #0b291fbb;
+  white-space: nowrap;
+}
+.learning-lesson {
+  position: relative;
+  overflow: hidden;
+  border: 2px solid #d7bd795c;
+  border-radius: 13px;
+  background:
+    radial-gradient(ellipse at 50% 100%, #9a77431c, transparent 60%),
+    #0a241c88;
+}
+.forest-read-button {
+  border: 2px solid #ffe3a0;
+  border-radius: 8px;
+  box-shadow: 0 4px 0 #753b3b, 0 10px 18px #071b1455;
+}
+.forest-adventure-route {
+  position: relative;
+  margin-top: 20px;
+  padding: 15px;
+  border: 1px solid #b2cc8055;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 10% 12%, #d5eaa21b 0 2px, transparent 3px),
+    radial-gradient(circle at 90% 82%, #d5eaa21b 0 2px, transparent 3px),
+    linear-gradient(180deg, #102d25cc, #0a241dcc);
+  box-shadow: inset 0 0 0 4px #071d1633;
+}
+.forest-adventure-route.is-sealed { opacity: .78; }
+.forest-route-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.forest-route-eyebrow {
+  color: #d7c184;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+.forest-route-heading h4 {
+  margin: 3px 0 0;
+  color: #f5edcf;
+  font-size: clamp(14px, 2.5vw, 18px);
+}
+.forest-route-count {
+  flex: 0 0 auto;
+  padding: 6px 9px;
+  border: 1px solid #a9cc8055;
+  border-radius: 7px;
+  background: #254a35;
+  color: #e8d394;
+  font-size: 11px;
+  font-weight: 900;
+  direction: ltr;
+}
+.forest-stage-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(88px, auto));
+  gap: 13px;
+  margin-top: 0;
+  padding: 7px 3px;
+  direction: ltr;
+  background:
+    linear-gradient(90deg, transparent 9%, #9bb87936 9% 91%, transparent 91%) 0 25% / 100% 3px no-repeat,
+    linear-gradient(90deg, transparent 9%, #9bb87936 9% 91%, transparent 91%) 0 75% / 100% 3px no-repeat;
+}
+.forest-stage-node {
+  min-width: 0;
+  min-height: 80px;
+  gap: 5px;
+  padding: 8px 4px;
+  border: 2px solid #769b665e;
+  border-radius: 9px;
+  background: linear-gradient(155deg, #31583d, #1b3b2e);
+  box-shadow: 0 4px 0 #091f18, 0 8px 13px #061a1455;
+  direction: rtl;
+  transition: transform .16s ease, filter .16s ease, box-shadow .16s ease;
+}
+.forest-stage-node:nth-child(6) { grid-column: 5; grid-row: 2; }
+.forest-stage-node:nth-child(7) { grid-column: 4; grid-row: 2; }
+.forest-stage-node:nth-child(8) { grid-column: 3; grid-row: 2; }
+.forest-stage-node:nth-child(9) { grid-column: 2; grid-row: 2; }
+.forest-stage-node:nth-child(10) { grid-column: 1; grid-row: 2; }
+.forest-stage-node strong { font-size: clamp(17px, 2.5vw, 22px); }
+.forest-stage-node small {
+  max-width: 100%;
+  color: #d0dfc5;
+  font-size: clamp(8px, 1.2vw, 10px);
+  line-height: 1.4;
+  text-align: center;
+}
+.forest-stage-node .forest-stage-marker {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #0a241c88;
+  color: #c8d9a4;
+  font-size: 11px;
+  line-height: 1;
+}
+.forest-stage-node.state-completed {
+  border-color: #8bd69b;
+  background: linear-gradient(155deg, #347c50, #1d5438);
+}
+.forest-stage-node.state-completed .forest-stage-marker { background: #a6e8a8; color: #17442c; }
+.forest-stage-node.state-current {
+  border-color: #f3d58a;
+  background: linear-gradient(155deg, #6c5b32, #3f492d);
+  box-shadow: 0 4px 0 #091f18, 0 0 0 3px #f3d58a2a, 0 0 22px #f3d58a33;
+  animation: forest-node-glow 2.4s ease-in-out infinite;
+}
+.forest-stage-node.state-current .forest-stage-marker { background: #f3d58a; color: #493b20; }
+.forest-stage-node.state-locked { border-color: #62766866; background: linear-gradient(155deg, #34443a, #202f28); opacity: .55; }
+.forest-stage-node.is-boss {
+  min-height: 92px;
+  border: 2px dashed #c79ae9;
+  background: linear-gradient(155deg, #63447a, #382b50);
+}
+.forest-stage-node.is-boss.state-current {
+  border-style: solid;
+  border-color: #e6b4ff;
+  box-shadow: 0 4px 0 #091f18, 0 0 0 3px #d99bff35, 0 0 26px #c783ff55;
+}
+.forest-boss-mark { color: #ffe1a1; font-size: 18px; }
+.forest-stage-node:disabled { cursor: default; }
+.forest-stage-node:not(:disabled):hover {
+  transform: translateY(-4px);
+  filter: brightness(1.12);
+  box-shadow: 0 7px 0 #091f18, 0 12px 18px #061a1477;
+}
+.forest-back {
+  border: 1px solid #c3d89b66;
+  border-radius: 7px;
+  background: #102d25cc;
+}
+@keyframes forest-node-glow {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.14); }
+}
+@media (max-width: 520px) {
+  .forest-experience::before { inset-inline: -8px; }
+  .forest-experience-heading::after { left: 10px; bottom: 4px; font-size: 52px; }
+  .forest-chapter-card { padding: 13px; }
+  .forest-adventure-route { margin-top: 14px; padding: 10px 7px; }
+  .forest-route-heading { padding-inline: 4px; }
+  .forest-stage-grid {
+    grid-template-rows: repeat(2, minmax(72px, auto));
+    gap: 8px 5px;
+    background-size: 100% 3px, 100% 3px;
+  }
+  .forest-stage-node { min-height: 68px; padding: 6px 2px; border-radius: 7px; }
+  .forest-stage-node.is-boss { min-height: 76px; }
+  .forest-stage-node strong { font-size: 16px; }
+  .forest-stage-node small { font-size: 8px; }
+  .forest-stage-node .forest-stage-marker { width: 14px; height: 14px; font-size: 9px; }
+  .forest-boss-mark { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .forest-stage-node.state-current { animation: none; }
+  .forest-stage-node { transition: none; }
+}
