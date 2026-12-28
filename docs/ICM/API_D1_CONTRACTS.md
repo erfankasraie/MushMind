@@ -2,33 +2,23 @@
 
 ## Current source-of-truth boundaries
 - API runtime implementation: `src/index.js`.
-- Frontend API callers: `public/` and `src/frontend.js`.
+- Frontend API callers: tracked browser HTML/JS under `public/` and `src/frontend.js` when present.
 - D1 schema evolution: ordered SQL files in `migrations/`.
 - Database binding/configuration: `wrangler.jsonc`.
 - Executable validation: `tests/`, `npm test`, `npm run check`.
 
 ## Automated extraction
-`scripts/icm-contract-impact.mjs` builds a read-only report from the current checkout:
-1. Finds API route guards based on `url.pathname` in `src/index.js`.
-2. Associates each route block with table names referenced by SQL-like statements (`FROM`, `JOIN`, `INSERT INTO`, `UPDATE`, `DELETE FROM`, `REFERENCES`).
-3. Reads migration DDL to identify created, altered, dropped and indexed tables.
-4. For migrations changed in the PR, lists API route blocks that reference those tables.
-5. For a change to `src/index.js`, lists the route inventory and D1 tables that require contract review.
+- `scripts/icm-contract-impact.mjs` inventories static `url.pathname` route guards, associates route blocks with SQL-like table references and maps changed migration DDL tables to candidate route consumers.
+- `scripts/icm-frontend-contract-impact.mjs` scans tracked browser HTML/JS for literal `/api/...` strings, records file/line and a nearby function name, then maps endpoint paths to backend route guards and route-level table references.
+- Frontend changes list their API dependencies. Backend or migration changes list likely affected frontend callers and routes.
+- CI appends all reports to the GitHub Actions PR job summary.
 
-Run locally with `npm run icm:contracts`; pass `--base origin/main --head HEAD` to compare a branch with main. CI publishes the report in the PR job summary.
+Run locally with `npm run icm:contracts -- --base origin/main --head HEAD` and `npm run icm:frontend-contracts -- --base origin/main --head HEAD`.
 
 ## Human review contract
-For every API change:
-- Check frontend callers and request/response compatibility.
-- Check browser-session, Telegram Mini App, Telegram Widget/OIDC and same-origin authorization paths as applicable.
-- Check player ownership constraints and input validation.
-- Check status codes, error shapes, caching and idempotency.
+For every API change, check frontend callers and request/response compatibility, browser-session and Telegram authentication paths, player ownership, input validation, status codes, error shapes, caching and idempotency.
 
-For every D1 change:
-- Check migration ordering, backfill/default behavior and rollback/recovery plan.
-- Check foreign keys, indexes, uniqueness constraints and query predicates.
-- Check all API consumers listed by ICM plus indirect helper queries.
-- Preserve player data and avoid applying production migrations from analysis workflows.
+For every D1 change, check migration ordering, backfill/default behavior, recovery plan, foreign keys, indexes, uniqueness, query predicates and indirect helper queries. Preserve player data and never apply production migrations from analysis workflows.
 
 ## Known limitations
-This is deliberately static and heuristic, not a full SQL parser or runtime trace. It may miss SQL assembled in helpers, dynamic identifiers, indirect D1 access and route logic delegated outside a route block; shared helper calls may also cause over-attribution. It never queries D1, applies migrations, modifies production data or deploys Workers. Source code, schema and tests remain authoritative.
+These tools are static heuristics, not AST/type analysis or runtime traces. They may miss endpoint paths assembled from constants or concatenation, indirect wrapper calls, computed route identifiers, SQL assembled in helpers and indirect D1 access. Route prefix matching can over- or under-attribute consumers; nearby function names are hints, not a call graph. Inspect source and tests before relying on a report. The analyzers do not call the API, query D1, apply migrations, modify production data or deploy Workers.
