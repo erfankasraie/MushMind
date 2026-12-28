@@ -1,0 +1,111 @@
+/* Quests as a lived-in guild board; collection as an explorer's field journal. */
+.quests-page,.collection-page { position:relative; }
+.quest-world-intro,.field-journal-intro {
+  position:relative; isolation:isolate; overflow:hidden; margin:8px 0 22px; padding:27px 24px;
+  border:2px solid #d9c48b66; border-radius:13px; color:#fff5dc;
+  background:linear-gradient(100deg,#10291fef 0%,#173c2de8 55%,#254a36dc 100%);
+  box-shadow:0 5px 0 #091d16,0 18px 38px #071d1666;
+}
+.quest-world-intro::before,.field-journal-intro::before {
+  content:""; position:absolute; z-index:-1; inset:0 0 0 auto; width:46%; opacity:.3;
+  background:url("/game-art/forest-curved-tree.png") right bottom/auto 145% no-repeat,url("/game-art/fir-tree.png") 20% bottom/auto 80% no-repeat;
+  image-rendering:pixelated; pointer-events:none;
+}
+.quest-world-intro::after,.field-journal-intro::after {
+  content:""; position:absolute; z-index:-1; inset:auto 0 0; height:5px;
+  background:repeating-linear-gradient(90deg,#e6c77c 0 12px,#8d6d43 12px 16px);
+}
+.quest-world-intro h1,.field-journal-intro h1 { max-width:720px; margin:8px 0; color:#fff3d4; font-size:clamp(23px,4vw,34px); line-height:1.55; text-shadow:0 3px #10271d; }
+.quest-world-intro p,.field-journal-intro p { max-width:650px; margin:0; color:#d5e2cf; font-size:12px; line-height:2; }
+.quest-world-stats { display:flex; flex-wrap:wrap; gap:8px; margin-top:17px; }
+.quest-world-stats span { padding:6px 10px; border:1px solid #f1d99a55; border-radius:7px; background:#081f18aa; color:#f6e4b8; font-size:10px; }
+.quest-board { position:relative; overflow:hidden; padding:20px !important; border:3px solid #9b7649 !important; border-radius:12px !important; background:linear-gradient(145deg,#765333,#493522 28%,#31513b 29%,#1b3b2c 100%) !important; box-shadow:0 6px 0 #241b15,0 19px 40px #071d1677 !important; }
+.quest-board::before { content:""; position:absolute; inset:8px; border:1px solid #e4c58b66; border-radius:7px; pointer-events:none; }
+.quest-board-header,.quest-board-title { position:relative; z-index:1; display:flex; align-items:center; gap:12px; }
+.quest-board-header { justify-content:space-between; padding:3px 3px 15px; border-bottom:1px dashed #f0d49a66; }
+.quest-board-title h2 { margin:3px 0 0; color:#fff0c9; font-size:21px; }
+.quest-board-emblem { display:grid; place-items:center; width:48px; height:48px; border:2px solid #e7c77f; border-radius:9px; background:#182f25; font-size:25px; box-shadow:0 3px 0 #382719; }
+.quest-board-decoration { display:flex; justify-content:space-between; padding:9px 7px 0; opacity:.65; font-size:17px; }
+.quest-board .quest-list { position:relative; z-index:1; grid-template-columns:1fr; gap:11px; margin-top:10px; }
+.quest-board .quest-item { position:relative; display:grid; grid-template-columns:38px minmax(0,1fr) auto; align-items:center; gap:5px 12px; padding:15px 14px; border:1px solid #e4c78c66; border-radius:8px; background:linear-gradient(115deg,#f5e7bd 0%,#e8d6a7 70%,#d5bd88 100%); color:#342c1e; box-shadow:0 4px 0 #241b16aa,0 9px 15px #071d1655; }
+.quest-scroll-seal { grid-row:1 / span 2; display:grid; place-items:center; width:34px; height:34px; border:2px solid #9b7043; border-radius:50%; background:#a83f42; color:#fff1c9; font-size:18px; box-shadow:0 2px 0 #60312a; }
+.quest-scroll h3 { margin:0; color:#49351f; font-size:14px; }
+.quest-scroll p { grid-column:2 / -1; min-height:0; color:#62533c; font-size:11px; }
+.quest-scroll .quest-state-label { grid-column:2; grid-row:2; color:#78613b; font-size:9px; }
+.quest-scroll .quest-claim { grid-column:3; grid-row:1 / span 2; min-width:102px; margin:0; border:1px solid #6e3430; border-radius:6px; background:#a83f42; box-shadow:0 3px 0 #6c2928; color:#fff5dc; }
+.quest-scroll .quest-claim:disabled { border-color:#9a8b6c; background:#b7a987; box-shadow:none; color:#5d513c; }
+.quest-scroll .quest-progress-row { grid-column:2 / -1; margin:6px 0 0; color:#65543a; }
+.quest-scroll .quest-track { grid-column:2 / -1; height:8px; border:1px solid #b8a174; background:#c5b48f; }
+.quest-scroll .quest-track span { background:linear-gradient(90deg,#477e4c,#82a85a); }
+.quest-scroll .quest-reward { grid-column:2 / -1; margin-top:2px; color:#765327; font-weight:900; }
+.quest-scroll.is-complete { border-color:#d8b86c; background:linear-gradient(115deg,#fff0c9,#e8d39d) }
+.quest-scroll.is-complete .quest-scroll-seal { background:#5d8b4c; }
+.quest-scroll.is-claimed { filter:saturate(.72); }
+.quest-board-footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:17px 3px 2px; color:#e7d6ad; font-size:9px; }
+.quest-guild-note { border:1px solid #d5bd7c44; border-radius:9px; background:linear-gradient(120deg,#263f2d,#1b3025); box-shadow:0 4px 0 #0b2018; }
+.quest-guild-note b { color:#f2d58d; }
+.field-journal-intro { border-color:#a4bd8366; background:linear-gradient(105deg,#1b3c2c,#244a36 62%,#526d3e); }
+.field-journal-intro::before { width:50%; opacity:.42; background:url("/game-art/forest-mega-tree.png") right bottom/auto 155% no-repeat,url("/game-art/forest-mushroom.png") 15% bottom/auto 58% no-repeat; }
+.journal-tabs { display:flex; flex-wrap:wrap; gap:7px; margin-top:17px; }
+.journal-tabs span { padding:7px 11px; border:1px solid #d7e5b044; border-radius:6px; background:#0b281dbb; color:#d5e4c8; font-size:10px; }
+.journal-tabs .is-current { border-color:#f2d58d; background:#f2d58d22; color:#ffe7a6; }
+.field-journal { margin:0 -16px; padding:23px 16px 34px !important; background:linear-gradient(180deg,#173b30,#102b23) !important; }
+.journal-map-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.journal-map-heading h2 { margin:4px 0; color:#f4e6bf; font-size:22px; }
+.journal-map-heading p,.journal-collection-caption { margin:5px 0 0; color:#bfd0bd; font-size:11px; line-height:1.8; }
+.journal-discovery-count { flex:0 0 auto; padding:7px 11px; border:1px solid #e5c77d77; border-radius:7px; background:#f4d58c18; color:#f4d58c; font-size:10px; font-weight:900; }
+.field-journal .territory-map { min-height:390px; margin:18px 0 22px; border:3px solid #80613e; border-radius:12px; box-shadow:0 5px 0 #0b1f18,0 17px 34px #071d1677,inset 0 0 0 5px #d2b77a22,inset 0 0 70px #071d1688; }
+.field-journal .territory-map::before,.field-journal .territory-map::after { border-style:dashed; border-color:#e3d5a32a; }
+.field-journal .map-landmark { border-radius:9px; box-shadow:0 4px 0 #071d16,0 0 0 4px #e8d59a22; }
+.field-journal .map-player { border-radius:10px; }
+.field-journal .map-node { border-radius:9px; }
+.field-journal .map-compass { position:absolute; left:14px; top:13px; display:grid; place-items:center; width:34px; height:38px; border:1px solid #f4d58c66; border-radius:7px; background:#102e27cc; color:#f4d58c; font-size:9px; font-weight:900; line-height:1.1; text-align:center; }
+.field-journal .map-legend { top:auto; right:12px; bottom:12px; max-width:calc(100% - 60px); }
+.field-journal .exploration-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.field-journal .exploration-node { position:relative; overflow:hidden; border:2px solid #8d744d; border-radius:9px; background:linear-gradient(145deg,#31553d,#1b382b); box-shadow:0 4px 0 #0a2018,0 10px 20px #071d1644; }
+.field-journal .exploration-node::after { content:""; position:absolute; inset:auto 0 0; height:4px; background:repeating-linear-gradient(90deg,#d6bb79 0 10px,#82633d 10px 14px); opacity:.75; }
+.field-journal .exploration-node h3 { color:#f6e8c2; }
+.field-journal .exploration-node p { color:#c7d8c4; }
+.field-journal .exploration-node small { color:#f0d58d; }
+.field-journal .exploration-node.discovered { border-color:#d4c27e; background:linear-gradient(145deg,#4b6840,#263f2e); }
+.field-journal .explore-action { border:1px solid #e6d19b; border-radius:6px; background:#a83f42; box-shadow:0 3px 0 #632c2b; }
+.field-journal .explore-action:disabled { border-color:#ffffff30; background:#ffffff1c; box-shadow:none; }
+.journal-collection-heading { align-items:flex-end; margin-top:30px; border-top:1px dashed #c9d9bd44; }
+.journal-collection-heading h3 { margin-top:3px; color:#f3e5bf; font-size:20px; }
+.journal-collection-heading .muted-label { letter-spacing:1px; font-size:9px; }
+.journal-collection-caption { margin:0 0 13px; }
+.field-journal .collection-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.field-journal .collection-item { position:relative; min-width:0; min-height:94px; align-items:center; padding:12px; border:1px solid #bba36d77; border-radius:8px; background:linear-gradient(145deg,#f1e4bd,#d8c697); color:#3e3526; box-shadow:0 4px 0 #0a2018; }
+.field-journal .collection-icon { flex:0 0 43px; width:43px; height:43px; border:1px solid #9f8a5c; border-radius:7px; background:#fff8df; font-size:25px; }
+.field-journal .collection-item strong { color:#453820; font-size:12px; }
+.field-journal .collection-item small { color:#786544; font-size:9px; }
+@media (max-width:700px) {
+  .quest-world-intro,.field-journal-intro { padding:22px 16px; }
+  .quest-board { padding:14px !important; }
+  .quest-board-title h2 { font-size:18px; }
+  .quest-scroll { grid-template-columns:30px minmax(0,1fr) auto !important; gap:5px 8px !important; padding:12px 9px !important; }
+  .quest-scroll-seal { width:28px; height:28px; font-size:14px; }
+  .quest-scroll h3 { font-size:12px; }
+  .quest-scroll .quest-claim { min-width:76px; padding:7px 6px; font-size:10px; }
+  .quest-board-footer { flex-direction:column; }
+  .journal-map-heading { align-items:flex-start; }
+  .field-journal .territory-map { min-height:330px; }
+  .field-journal .exploration-grid { grid-template-columns:1fr; }
+  .field-journal .exploration-node { display:grid; grid-template-columns:52px minmax(0,1fr); align-items:center; column-gap:12px; }
+  .field-journal .exploration-icon { grid-row:span 3; }
+  .field-journal .exploration-node h3 { margin:0 0 4px; }
+  .field-journal .exploration-node p { min-height:0; }
+  .field-journal .exploration-node small,.field-journal .explore-action { grid-column:1 / -1; }
+  .field-journal .collection-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .field-journal .collection-item { gap:7px; padding:9px; }
+  .field-journal .collection-icon { flex-basis:36px; width:36px; height:36px; }
+}
+@media (max-width:390px) {
+  .quest-scroll { grid-template-columns:27px minmax(0,1fr) !important; }
+  .quest-scroll .quest-claim { grid-column:2; grid-row:auto; justify-self:start; }
+  .quest-scroll p,.quest-scroll .quest-progress-row,.quest-scroll .quest-track,.quest-scroll .quest-reward { grid-column:2 / -1; }
+  .field-journal .collection-list { grid-template-columns:1fr; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .quest-scroll,.field-journal .exploration-node,.field-journal .collection-item { animation:none !important; }
+}
