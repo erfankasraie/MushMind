@@ -808,6 +808,9 @@ function renderBossIntro() {
   if (!panel) return;
   const boss = game.stageDetails?.is_boss ? game.stageDetails.boss : null;
   panel.hidden = !boss;
+  gameBack.classList.toggle("is-boss-battle", Boolean(boss));
+  document.getElementById("arena-scene-label").textContent = boss ? "نبرد نگهبان جنگل" : "میدان تمرین جنگل";
+  document.getElementById("arena-hud-caption").textContent = boss ? "سپر نگهبان" : "پیشروی در چالش";
   if (!boss) return;
   const image = panel.querySelector(".game-boss-image");
   image.src = boss.image_url || "/art/logo.webp";
@@ -821,15 +824,37 @@ function renderBossIntro() {
 function renderPathTrack() {
   const track = document.getElementById("game-path-track");
   if (!track) return;
+  const isBoss = Boolean(game.stageDetails?.is_boss);
+  track.dataset.mode = isBoss ? "boss" : "trail";
   [...track.children].forEach((node, index) => {
     node.classList.toggle("is-complete", index < game.correctAnswers);
     node.classList.toggle("is-current", index === game.correctAnswers && game.correctAnswers < 5);
-    node.setAttribute("aria-label", index < game.correctAnswers ? "پاسخ درست" : "در انتظار پاسخ");
+    node.textContent = isBoss ? (index < game.correctAnswers ? "✦" : "◆") : "🍄";
+    node.setAttribute("aria-label", index < game.correctAnswers ? "بخش سپر شکسته شد" : "بخش باقی‌مانده");
   });
-  track.setAttribute("aria-valuenow", String(game.correctAnswers));
+  track.setAttribute("aria-valuenow", String(Math.min(5, game.correctAnswers)));
+  updateArenaLives();
+}
+
+function updateArenaLives() {
+  const lives = document.getElementById("game-lives");
+  if (!lives) return;
+  const remaining = Math.max(0, Number(game.livesRemaining || 0));
+  [...lives.querySelectorAll("[data-life]")].forEach((heart, index) => heart.classList.toggle("is-lost", index >= remaining));
+  lives.setAttribute("aria-label", `${remaining.toLocaleString("fa-IR")} جان باقی مانده`);
+}
+
+function playArenaImpact(kind = "hit") {
+  const panel = document.querySelector(".game-panel");
+  if (!panel) return;
+  panel.classList.remove("arena-impact-hit", "arena-impact-miss");
+  void panel.offsetWidth;
+  panel.classList.add(kind === "hit" ? "arena-impact-hit" : "arena-impact-miss");
+  window.setTimeout(() => panel.classList.remove("arena-impact-hit", "arena-impact-miss"), 620);
 }
 
 function openGame() {
+  gameBack.classList.remove("arena-victory", "arena-defeat");
   gameBack.hidden = false;
   document.body.classList.add("game-open");
   tg?.expand();
@@ -854,6 +879,7 @@ async function startGame(slug) {
   game.stageDetails = null;
   renderBossIntro();
   game.livesRemaining = 3;
+  updateArenaLives();
   game.correctAnswers = 0;
   game.retry = null;
   openGame();
@@ -977,6 +1003,7 @@ async function submitPuzzleAnswer() {
     game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
     game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
     renderPathTrack();
+    playArenaImpact(result.correct ? "hit" : "miss");
     document.getElementById("game-progress").textContent = `درست ${game.correctAnswers}/۵ · ❤️ ${game.livesRemaining}`;
     const next = document.getElementById("game-next");
     if (result.failed) {
@@ -1074,6 +1101,7 @@ async function submitTimeout() {
     game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
     game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
     renderPathTrack();
+    playArenaImpact("miss");
     const next = document.getElementById("game-next");
     if (result.failed) {
       next.textContent = "تلاش دوباره برای همین مرحله";
@@ -1111,6 +1139,7 @@ async function submitAnswer(selected, selectedButton) {
     game.livesRemaining = Number(result.lives_remaining ?? game.livesRemaining);
     game.correctAnswers = Number(result.correct_answers ?? game.correctAnswers);
     renderPathTrack();
+    playArenaImpact(result.correct ? "hit" : "miss");
     document.getElementById("game-progress").textContent = `درست ${game.correctAnswers}/۵ · ❤️ ${game.livesRemaining}`;
     const next = document.getElementById("game-next");
     if (result.failed) {
@@ -1136,6 +1165,8 @@ async function finishGame(failed = false) {
     game.stageDetails = stageDetails || game.stageDetails;
     renderBossIntro();
     const lost = failed || serverFailed || session?.status === "abandoned";
+    gameBack.classList.toggle("arena-victory", !lost);
+    gameBack.classList.toggle("arena-defeat", lost);
     stopQuestionTimer();
     document.getElementById("game-timer").textContent = lost ? "پایان تلاش" : "مرحله کامل شد";
     document.getElementById("game-progress").textContent = lost ? "سه جان تمام شد" : game.stageDetails?.is_boss ? "فصل آموزشی بعدی آزاد شد" : "مرحله بعدی باز شد";
