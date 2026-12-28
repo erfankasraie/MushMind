@@ -10,6 +10,7 @@ Gate: identify the owning domain and relevant source-of-truth docs before editin
 ## Stage 1 — Context and impact
 - On pull requests, CI runs the path/import analyzer plus API/D1 and frontend-to-API contract analyzers against the PR base. Reports are appended to the GitHub Actions job summary.
 - Frontend analysis connects literal browser endpoint references to statically extracted backend route guards and candidate D1 tables; backend/migration changes list likely frontend callers.
+- Contract ownership registry assigns each known API contract to a domain owner; helper analysis reports shared backend helpers and their candidate route consumers.
 - Treat all reports as heuristics: inspect imports, callers, contracts and runtime behavior; they do not replace human impact analysis.
 - Follow CONTEXT_INDEX.md.
 - Inspect current code, callers, consumers and tests; do not rely on the map alone.
