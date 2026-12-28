@@ -16,7 +16,9 @@ ICM overlays the implementation; it does not replace it. Source code is authorit
 - System Map: runtime topology, module ownership, data and build boundaries — SYSTEM_MAP.md.
 - Context Management: root/scoped AGENTS.md and CONTEXT_INDEX.md.
 - Pipeline: stage contracts from task intake to release — PIPELINE.md.
-- Change Impact Analysis: impact dimensions, risk prompts and review matrix — CHANGE_IMPACT.md; automated PR path/import report — scripts/icm-impact.mjs; API/D1 contract report — scripts/icm-contract-impact.mjs and API_D1_CONTRACTS.md.
+- Change Impact Analysis: impact dimensions and PR path/import report — CHANGE_IMPACT.md and scripts/icm-impact.mjs.
+- API/D1 contract intelligence — scripts/icm-contract-impact.mjs and API_D1_CONTRACTS.md.
+- Frontend-to-API caller mapping — scripts/icm-frontend-contract-impact.mjs.
 
 ## How to use
 - Starting a task: read root AGENTS.md, this page, then only the areas named by CONTEXT_INDEX.md.
