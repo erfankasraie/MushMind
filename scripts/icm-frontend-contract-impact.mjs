@@ -26,11 +26,11 @@ function prefix(label){
 }
 function mapped(path,r){const p=prefix(r.label);return r.label.endsWith('*')||r.label.startsWith('/^')?path.startsWith(p):(path===p||path.startsWith(p.endsWith('/')?p:p+'/'));}
 function fnName(lines,i){for(let n=i;n>=Math.max(0,i-80);n--){const m=lines[n].match(/(?:async\s+)?function\s+([\w$]+)|(?:const|let)\s+([\w$]+)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[\w$]+)\s*=>/);if(m)return m[1]||m[2];}return 'module/top-level';}
-const tracked=execFileSync('git',['ls-files','public','src/frontend.js'],{encoding:'utf8'}).split('\n').map(x=>x.trim()).filter(Boolean);
+const tracked=execFileSync('git',['ls-files','public'],{encoding:'utf8'}).split('\n').map(x=>x.trim()).filter(Boolean);
 const files=tracked.filter(f=>/\.(js|mjs|html)$/.test(f));
 const callers=[];
 const endpointRe=/(["'\x60])(\/api\/[^"'\x60\s]*)\1/g;
-for(const file of files){let src;try{src=readFileSync(file,'utf8')}catch{continue;}const lines=src.split('\n');for(let i=0;i<lines.length;i++)for(const m of lines[i].matchAll(endpointRe)){const raw=m[2].split(/[?#]/,1)[0];callers.push({file,line:i+1,path:raw.replace(/\$\{[^}]+\}/g,'*'),fn:fnName(lines,i)});}}
+for(const file of files){let src;try{src=readFileSync(file,'utf8')}catch{continue;}const lines=src.split('\n');for(let i=0;i<lines.length;i++)for(const m of lines[i].matchAll(endpointRe)){const prefix=lines[i].slice(0,m.index);if(!/(?:\bapi|\bfetch|\bterritoryRequest)\s*\(\s*$/.test(prefix))continue;const raw=m[2].split(/[?#]/,1)[0];callers.push({file,line:i+1,path:raw.replace(/\$\{[^}]+\}/g,'*'),fn:fnName(lines,i)});}}
 const unique=[...new Map(callers.map(c=>[c.file+':'+c.line+':'+c.path,c])).values()];
 const migrations=execFileSync('git',['ls-files','migrations'],{encoding:'utf8'}).split('\n').map(x=>x.trim()).filter(x=>x.endsWith('.sql')&&changed.includes(x));
 const changedTables=new Set();
