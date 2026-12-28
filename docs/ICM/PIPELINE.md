@@ -8,8 +8,9 @@ Outputs: user-visible outcome, acceptance criteria, task class (frontend, backen
 Gate: identify the owning domain and relevant source-of-truth docs before editing.
 
 ## Stage 1 — Context and impact
-- On pull requests, CI runs `npm run icm:impact` (against the PR base) and appends domain/Worker/validation findings plus transitive consumers from a static relative-import graph to the GitHub Actions job summary.
-- Treat the report as a heuristic: inspect imports, callers, contracts and runtime behavior; it does not replace human impact analysis.
+- On pull requests, CI runs the path/import analyzer plus API/D1 and frontend-to-API contract analyzers against the PR base. Reports are appended to the GitHub Actions job summary.
+- Frontend analysis connects literal browser endpoint references to statically extracted backend route guards and candidate D1 tables; backend/migration changes list likely frontend callers.
+- Treat all reports as heuristics: inspect imports, callers, contracts and runtime behavior; they do not replace human impact analysis.
 - Follow CONTEXT_INDEX.md.
 - Inspect current code, callers, consumers and tests; do not rely on the map alone.
 - Complete relevant parts of CHANGE_IMPACT.md.
