@@ -590,6 +590,120 @@ async function handleApi(request, env, url) {
     });
   }
 
+  if (request.method === "GET" && url.pathname === "/api/territory/state") {
+    const [objects, collection, playerState] = await Promise.all([
+      env.DB.prepare(`
+        SELECT d.id, d.kind, d.title_fa, d.world_x, d.reward_xp, d.reward_coins,
+          CASE WHEN p.object_id IS NULL THEN 0 ELSE 1 END AS interacted
+        FROM territory_object_definitions d
+        LEFT JOIN player_territory_interactions p
+          ON p.object_id = d.id AND p.player_id = ?
+        WHERE d.is_active = 1
+        ORDER BY d.world_x
+      `).bind(player.id).all(),
+      env.DB.prepare(`
+        SELECT COALESCE(SUM(quantity), 0) AS mushrooms
+        FROM player_collectibles
+        WHERE player_id = ? AND collectible_id = 'mush-sun-cap'
+      `).bind(player.id).first(),
+      env.DB.prepare("SELECT xp, coins FROM players WHERE id = ?").bind(player.id).first(),
+    ]);
+    const objectRows = objects.results || [];
+    return json({
+      objects: objectRows,
+      inventory: { mushrooms: Number(collection?.mushrooms || 0) },
+      progress: {
+        discovered: objectRows.filter((item) => item.kind === "landmark" && Number(item.interacted) === 1).length,
+        total: objectRows.filter((item) => item.kind === "landmark").length,
+      },
+      player: playerState || { xp: 0, coins: 0 },
+    });
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/territory/interact") {
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+    const objectId = typeof body.object_id === "string" ? body.object_id : "";
+    if (!/^territory-(?:glowcap|landmark)-(?:27|44|46|61|77|78|95|108)$/.test(objectId)) {
+      return json({ error: "territory_object_not_found" }, 404);
+    }
+    const object = await env.DB.prepare(`
+      SELECT id, kind, title_fa, collectible_id, reward_xp, reward_coins
+      FROM territory_object_definitions
+      WHERE id = ? AND is_active = 1
+    `).bind(objectId).first();
+    if (!object) return json({ error: "territory_object_not_found" }, 404);
+
+    const interactedAt = new Date().toISOString();
+    const interactionKey = crypto.randomUUID();
+    const rewardId = crypto.randomUUID();
+    await env.DB.batch([
+      env.DB.prepare(`
+        INSERT OR IGNORE INTO player_territory_interactions (player_id, object_id, interaction_key, interacted_at)
+        VALUES (?, ?, ?, ?)
+      `).bind(player.id, object.id, interactionKey, interactedAt),
+      ...(object.collectible_id ? [env.DB.prepare(`
+        INSERT INTO player_collectibles (player_id, collectible_id, quantity, first_obtained_at)
+        SELECT ?, ?, 1, ?
+        WHERE EXISTS (
+          SELECT 1 FROM player_territory_interactions
+          WHERE player_id = ? AND object_id = ? AND interaction_key = ?
+        )
+        ON CONFLICT(player_id, collectible_id) DO UPDATE SET quantity = quantity + 1
+      `).bind(player.id, object.collectible_id, interactedAt, player.id, object.id, interactionKey)] : []),
+      env.DB.prepare(`
+        INSERT OR IGNORE INTO reward_transactions
+          (id, player_id, idempotency_key, source_type, source_id, currency, amount, created_at)
+        SELECT ?, ?, ?, 'territory', ?, 'xp', ?, ?
+        WHERE EXISTS (SELECT 1 FROM player_territory_interactions
+          WHERE player_id = ? AND object_id = ? AND interaction_key = ?)
+      `).bind(
+        rewardId + "_xp", player.id, "territory:" + player.id + ":" + object.id + ":xp",
+        object.id, object.reward_xp, interactedAt, player.id, object.id, interactionKey
+      ),
+      env.DB.prepare(`
+        INSERT OR IGNORE INTO reward_transactions
+          (id, player_id, idempotency_key, source_type, source_id, currency, amount, created_at)
+        SELECT ?, ?, ?, 'territory', ?, 'coins', ?, ?
+        WHERE EXISTS (SELECT 1 FROM player_territory_interactions
+          WHERE player_id = ? AND object_id = ? AND interaction_key = ?)
+      `).bind(
+        rewardId + "_coins", player.id, "territory:" + player.id + ":" + object.id + ":coins",
+        object.id, object.reward_coins, interactedAt, player.id, object.id, interactionKey
+      ),
+      env.DB.prepare(`
+        UPDATE players SET xp = xp + ?, updated_at = ?
+        WHERE id = ? AND EXISTS (SELECT 1 FROM player_territory_interactions
+          WHERE player_id = ? AND object_id = ? AND interaction_key = ?)
+      `).bind(object.reward_xp, interactedAt, player.id, player.id, object.id, interactionKey),
+      env.DB.prepare(`
+        UPDATE players SET coins = coins + ?, updated_at = ?
+        WHERE id = ? AND EXISTS (SELECT 1 FROM player_territory_interactions
+          WHERE player_id = ? AND object_id = ? AND interaction_key = ?)
+      `).bind(object.reward_coins, interactedAt, player.id, player.id, object.id, interactionKey),
+    ]);
+    const interaction = await env.DB.prepare(
+      "SELECT interaction_key FROM player_territory_interactions WHERE player_id = ? AND object_id = ?"
+    ).bind(player.id, object.id).first();
+    const firstInteraction = interaction?.interaction_key === interactionKey;
+    const updatedPlayer = await env.DB.prepare("SELECT xp, coins FROM players WHERE id = ?")
+      .bind(player.id).first();
+    const collectible = object.collectible_id
+      ? await env.DB.prepare("SELECT id, title_fa, icon FROM collectible_definitions WHERE id = ?")
+          .bind(object.collectible_id).first()
+      : null;
+    return json({
+      interacted: firstInteraction,
+      already_interacted: !firstInteraction,
+      object: { id: object.id, kind: object.kind, title_fa: object.title_fa },
+      collectible,
+      rewards: firstInteraction
+        ? { xp: object.reward_xp, coins: object.reward_coins }
+        : { xp: 0, coins: 0 },
+      player: updatedPlayer,
+    }, firstInteraction ? 201 : 200);
+  }
+
   if (request.method === "GET" && url.pathname === "/api/world") {
     const [region, nodes, collection] = await Promise.all([
       env.DB.prepare(`

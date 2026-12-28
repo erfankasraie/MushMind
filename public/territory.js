@@ -7,6 +7,9 @@ const world = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(0));
 const player = { x: 7 * TILE, y: 10 * TILE, w: 17, h: 29, vx: 0, vy: 0, grounded: false, facing: 1 };
 const input = { left: false, right: false };
 const inventory = { wood: 0, stone: 0, mushrooms: 0, dirt: 8 };
+const territoryStats = { xp: 0, coins: 0 };
+let territoryStateReady = false;
+let interactionPending = false;
 const camera = { x: 0, y: 0 };
 const scenery = { trees: [], mushrooms: [], clouds: [], glowcaps: [], landmarks: [] };
 const particles = [];
@@ -47,8 +50,8 @@ for (let x = 9; x < WORLD_W - 4; x += 1) {
   }
   if (x % 19 === 8) scenery.trees.push({ x: x * TILE - 34, y: surface * TILE - 104, kind: x % 2 ? "tree" : "fir", w: 92, h: 112 });
   if (x % 7 === 2) scenery.mushrooms.push({ x: x * TILE - 10, y: surface * TILE - 31, w: 34, h: 34 });
-  if (x > 18 && x % 17 === 10) scenery.glowcaps.push({ x: x * TILE + 12, y: surface * TILE - 12, collected: false, phase: x * .7 });
-  if (x > 24 && x % 31 === 15) scenery.landmarks.push({ x: x * TILE + 12, y: surface * TILE - 18, discovered: false, name: ["سنگ‌نشان کهن", "فانوس قارچی", "درخت نگهبان"][scenery.landmarks.length % 3] });
+  if (x > 18 && x % 17 === 10) scenery.glowcaps.push({ id: `territory-glowcap-${x}`, x: x * TILE + 12, y: surface * TILE - 12, collected: false, phase: x * .7 });
+  if (x > 24 && x % 31 === 15) scenery.landmarks.push({ id: `territory-landmark-${x}`, x: x * TILE + 12, y: surface * TILE - 18, discovered: false, name: ["سنگ‌نشان کهن", "فانوس قارچی", "درخت نگهبان"][scenery.landmarks.length % 3] });
 }
 for (let i = 0; i < 7; i += 1) scenery.clouds.push({ x: i * 520 + 70, y: 38 + (i % 3) * 34, w: 104 + (i % 2) * 34, h: 56 });
 
@@ -237,6 +240,8 @@ function updateInventory() {
   document.getElementById("stone-count").textContent = inventory.stone;
   document.getElementById("mushroom-count").textContent = inventory.mushrooms;
   document.getElementById("discovery-count").textContent = scenery.landmarks.filter(item => item.discovered).length + "/" + scenery.landmarks.length;
+  document.getElementById("coin-count").textContent = territoryStats.coins;
+  document.getElementById("xp-count").textContent = territoryStats.xp;
 }
 function targetTile() {
   const px = player.x + player.w / 2 + player.facing * TILE * 1.25;
@@ -255,27 +260,76 @@ function mine() {
   updateInventory();
   showHint(type === 6 ? "رگهٔ بلور پیدا کردی! +۲ سنگ" : "بلوک استخراج شد!");
 }
-function interact() {
+async function territoryRequest(path, options = {}) {
+  const initData = window.Telegram?.WebApp?.initData;
+  const headers = { "content-type": "application/json", ...(initData ? { authorization: "tma " + initData } : {}) };
+  const response = await fetch(path, {
+    ...options,
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: { ...headers, ...(options.headers || {}) },
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(payload.error || "territory_request_failed");
+  return payload;
+}
+async function loadTerritoryState() {
+  try {
+    const state = await territoryRequest("/api/territory/state");
+    const interacted = new Set((state.objects || []).filter((item) => Number(item.interacted) === 1).map((item) => item.id));
+    for (const item of scenery.glowcaps) item.collected = interacted.has(item.id);
+    for (const item of scenery.landmarks) item.discovered = interacted.has(item.id);
+    inventory.mushrooms = Number(state.inventory?.mushrooms || 0);
+    territoryStats.xp = Number(state.player?.xp || 0);
+    territoryStats.coins = Number(state.player?.coins || 0);
+    territoryStateReady = true;
+    updateInventory();
+    document.querySelector(".prototype-note").textContent = "اکتشاف‌ها، قارچ‌ها، XP و سکه‌ها در حساب تو ذخیره می‌شوند؛ استخراج و ساخت‌وساز فعلاً مخصوص همین نشست است.";
+  } catch {
+    territoryStateReady = false;
+    showHint("برای ذخیره اکتشافات و دریافت پاداش، ابتدا وارد MushMind شو.");
+  }
+}
+async function interact() {
+  if (interactionPending) return;
+  if (!territoryStateReady) return showHint("برای ثبت پیشرفت، ابتدا وارد حساب MushMind شو.");
   const px = player.x + player.w / 2, py = player.y + player.h / 2;
   let nearest = null, nearestDistance = 64;
-  for (const item of scenery.glowcaps) {
-    if (item.collected) continue;
+  for (const item of [...scenery.glowcaps, ...scenery.landmarks]) {
+    if (item.collected || item.discovered) continue;
     const distance = Math.hypot(item.x - px, item.y - py);
-    if (distance < nearestDistance) { nearest = { type: "glowcap", item }; nearestDistance = distance; }
-  }
-  for (const item of scenery.landmarks) {
-    if (item.discovered) continue;
-    const distance = Math.hypot(item.x - px, item.y - py);
-    if (distance < nearestDistance + 8) { nearest = { type: "landmark", item }; nearestDistance = distance; }
+    if (distance < nearestDistance) { nearest = item; nearestDistance = distance; }
   }
   if (!nearest) return showHint("چیزی نزدیکت نیست؛ اطراف را بیشتر بگرد.");
-  if (nearest.type === "glowcap") {
-    nearest.item.collected = true; inventory.mushrooms += 1;
-    burst(nearest.item.x, nearest.item.y, "#a9f2d0", 12); updateInventory();
-    showHint("قارچ شب‌تاب جمع شد! 🍄");
-  } else {
-    nearest.item.discovered = true; burst(nearest.item.x, nearest.item.y - 10, "#d9edaa", 14); updateInventory();
-    showHint("مکان تازه کشف شد: " + nearest.item.name);
+  interactionPending = true;
+  try {
+    const result = await territoryRequest("/api/territory/interact", {
+      method: "POST",
+      body: JSON.stringify({ object_id: nearest.id }),
+    });
+    if (nearest.id.startsWith("territory-glowcap-")) {
+      nearest.collected = true;
+      if (result.interacted) inventory.mushrooms += 1;
+      burst(nearest.x, nearest.y, "#a9f2d0", 12);
+    } else {
+      nearest.discovered = true;
+      burst(nearest.x, nearest.y - 10, "#d9edaa", 14);
+    }
+    territoryStats.xp = Number(result.player?.xp ?? territoryStats.xp);
+    territoryStats.coins = Number(result.player?.coins ?? territoryStats.coins);
+    updateInventory();
+    if (result.interacted) {
+      const reward = result.rewards || {};
+      showHint((result.object?.title_fa || "اکتشاف تازه") + " · +" + (reward.xp || 0) + " XP · +" + (reward.coins || 0) + " سکه");
+    } else {
+      showHint("این مورد قبلاً در دفتر ماجراجویی تو ثبت شده است.");
+    }
+  } catch (error) {
+    showHint(error.message === "territory_object_not_found"
+      ? "این مورد دیگر در دسترس نیست؛ صفحه را تازه‌سازی کن."
+      : "ثبت اکتشاف ناموفق بود؛ دوباره تلاش کن.");
+  } finally {
+    interactionPending = false;
   }
 }
 function place() {
@@ -336,4 +390,5 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 updateInventory();
+loadTerritoryState();
 requestAnimationFrame(frame);
