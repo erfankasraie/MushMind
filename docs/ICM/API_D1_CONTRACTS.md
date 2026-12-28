@@ -22,3 +22,10 @@ For every D1 change, check migration ordering, backfill/default behavior, recove
 
 ## Known limitations
 These tools are static heuristics, not AST/type analysis or runtime traces. They may miss endpoint paths assembled from constants or concatenation, indirect wrapper calls, computed route identifiers, SQL assembled in helpers and indirect D1 access. Route prefix matching can over- or under-attribute consumers; nearby function names are hints, not a call graph. Inspect source and tests before relying on a report. The analyzers do not call the API, query D1, apply migrations, modify production data or deploy Workers.
+
+## Ownership and shared helpers
+
+- Explicit API contract owners, frontend entry points and domain-module owners live in `docs/ICM/CONTRACT_OWNERSHIP.json`.
+- `scripts/icm-ownership-impact.mjs` compares the registry with extracted backend route guards, resolves imported helper symbols to their owning modules, traces candidate helper calls from route blocks and lists shared helpers consumed by multiple routes.
+- Update the registry in the same change whenever an endpoint, domain module or helper responsibility moves. An unassigned route is a review gap, not an automatically inferred owner.
+- The call graph is approximate static analysis. It is not a full JavaScript AST/call graph; inspect dynamic dispatch, callbacks, aliases and helpers called through shared abstractions manually.
