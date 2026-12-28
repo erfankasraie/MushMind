@@ -27,6 +27,27 @@ export default defineConfig({
         }
         writeFileSync(resolve(npcSpriteOutput, file.slice(0, -4)), png);
       }
+      const gameArtFiles = {
+        "forest-mega-tree.png": "public/assets/game-assets/inbox/craftpix-net-505052-free-forest-objects-top-down-pixel-art/PNG/Assets/Mega_tree1.png",
+        "forest-curved-tree.png": "public/assets/game-assets/inbox/craftpix-net-505052-free-forest-objects-top-down-pixel-art/PNG/Assets/Curved_tree1.png",
+        "forest-mushroom.png": "public/assets/game-assets/inbox/craftpix-net-505052-free-forest-objects-top-down-pixel-art/PNG/Assets/White-red_mushroom1.png",
+        "cave-entrance.png": "public/assets/game-assets/inbox/craftpix-net-639143-free-rocky-area-objects-pixel-art/PNG/Objects_separately/Cave_entrance1_grass_shadow.png",
+        "cloud.png": "public/assets/game-assets/inbox/craftpix-net-801184-free-clouds-pixel-art-asset-pack/PNG/Clouds_white/Shape1/cloud_shape1_1.png",
+        "fir-tree.png": "public/assets/game-assets/inbox/craftpix-net-168228-free-tree-pixel-art-asset-pack/PNG/fir_tree_3.png"
+      };
+      const gameArtOutput = resolve(dist, "game-art");
+      mkdirSync(gameArtOutput, { recursive: true });
+      for (const [output, source] of Object.entries(gameArtFiles)) {
+        const input = resolve(source);
+        if (!existsSync(input) || statSync(input).size === 0) {
+          throw new Error("Missing curated Web Game asset: " + input);
+        }
+        copyFileSync(input, resolve(gameArtOutput, output));
+      }
+      writeFileSync(resolve(gameArtOutput, "manifest.json"), JSON.stringify({
+        version: 1,
+        assets: Object.keys(gameArtFiles).map((file) => ({ file: "/game-art/" + file }))
+      }, null, 2));
       const bookAssetSource = resolve("public/assets/game-assets/inbox/craftpix-net-809047-free-animated-magic-book-pixel-art-asset-pack/PNG");
       const bookAssetOutput = resolve(dist, "book-assets");
       const animationOutput = resolve(bookAssetOutput, "Animation_packed_version");
