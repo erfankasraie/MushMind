@@ -178,7 +178,7 @@ function drawPlayer() {
   ctx.fillStyle = "#fff2d6"; ctx.fillRect(x + (player.facing > 0 ? 11 : 4), y + 4, 2, 2);
   ctx.fillStyle = "#4d3650"; ctx.fillRect(x + 3, y + 24, 5, 5); ctx.fillRect(x + 10, y + 24, 5, 5);
 }
-function render() {
+function render(dt) {
   const width = canvas.width, height = canvas.height;
   const scale = width / Math.max(1, canvas.clientWidth);
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -201,7 +201,7 @@ function render() {
   drawScenery();
   drawTarget();
   drawPlayer();
-  drawParticles(Math.min(.032, (performance.now() - (lastTime || performance.now())) / 1000));
+  drawParticles(dt);
 }
 function updateInventory() {
   document.getElementById("wood-count").textContent = inventory.wood;
@@ -276,7 +276,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { inp
 function frame(time) {
   const dt = Math.min(.032, (time - (lastTime || time)) / 1000);
   lastTime = time;
-  move(dt); render();
+  move(dt); render(dt);
   requestAnimationFrame(frame);
 }
 updateInventory();
