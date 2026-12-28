@@ -13,7 +13,6 @@ const changedPaths = execFileSync('git', ['diff', '--name-only', `${base}...${he
   .split('\n').map((value) => value.trim()).filter(Boolean);
 
 const backendPath = 'src/index.js';
-const backend = readFileSync(backendPath, 'utf8');
 const lines = backend.split('\n');
 
 function cleanSql(value) {
@@ -47,7 +46,7 @@ const routeStarts = [];
 for (let i = 0; i < lines.length; i++) {
   if (!/url\.pathname/.test(lines[i])) continue;
   const label = routeLabel(lines[i]);
-  if (label && (label.startsWith('/api/') || label.includes('api/'))) routeStarts.push({ line: i, label });
+  if (label && label !== '/api/*' && (label.startsWith('/api/') || label.includes('api/'))) routeStarts.push({ line: i, label });
 }
 const routes = routeStarts.map((route, index) => {
   const end = routeStarts[index + 1]?.line ?? lines.length;
@@ -72,12 +71,7 @@ const migrationCatalog = migrationFiles.map((file) => ({ file, tables: migration
 const changedMigrations = migrationCatalog.filter((entry) => changedPaths.includes(entry.file));
 const changedTables = new Set(changedMigrations.flatMap((entry) => entry.tables));
 
-const migrationImpacts = [...changedTables].map((table) => ({
-  table,
-  endpoints: routes.filter((route) => route.tables.includes(table)).map((route) => route.label),
-}));
 const backendChanged = changedPaths.includes(backendPath);
-const apiChanged = backendChanged ? routes : [];
 const allReferencedTables = [...new Set(routes.flatMap((route) => route.tables))].sort();
 
 const output = [
