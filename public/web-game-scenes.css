@@ -1,0 +1,273 @@
+/* MushMind Web Game — first curated scene pass */
+:root {
+  --wg-night: #102b25;
+  --wg-moss: #315d3d;
+  --wg-cream: #fff3d4;
+  --wg-gold: #f0ca78;
+}
+html, body { background: var(--wg-night); }
+body { image-rendering: pixelated; }
+.app-main { isolation: isolate; }
+.app-page { position: relative; }
+.app-page > .page-npc-host { z-index: 18; }
+.home-page {
+  background:
+    radial-gradient(ellipse at 50% 12%, #6f9c5b55, transparent 48%),
+    linear-gradient(180deg, #193f32 0%, #102b25 72%);
+}
+.home-hero {
+  min-height: min(760px, 94svh);
+  overflow: hidden;
+  isolation: isolate;
+  background: #254c36;
+}
+.home-hero::before, .home-hero::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.home-hero::before {
+  inset: 0;
+  opacity: .48;
+  background-image: url("/game-art/cloud.png"), url("/game-art/cloud.png");
+  background-size: 190px auto, 130px auto;
+  background-position: 12% 18%, 82% 27%;
+  animation: wg-cloud-drift 48s linear infinite alternate;
+}
+.home-hero::after {
+  inset: auto 0 0;
+  height: 40%;
+  opacity: .95;
+  background-image: url("/game-art/forest-curved-tree.png"), url("/game-art/fir-tree.png"), url("/game-art/forest-mega-tree.png");
+  background-size: 170px auto, 140px auto, 230px auto;
+  background-position: 3% bottom, 92% bottom, 50% 115%;
+}
+.home-hero-art {
+  filter: saturate(.82) contrast(1.05);
+  transform: scale(1.035);
+}
+.home-hero-shade {
+  background:
+    linear-gradient(180deg, #0d281733 0%, #0d28171a 36%, #0d2817c9 100%),
+    linear-gradient(90deg, #0d281755, transparent 60%);
+}
+.home-hero-copy {
+  z-index: 3;
+  width: min(760px, 90%);
+  text-shadow: 0 3px 0 #173526, 0 8px 24px #081d16b8;
+}
+.home-hero-copy h1 { max-width: 720px; margin-inline: auto; }
+.home-hero-copy p { max-width: 570px; margin: 0 auto 24px; }
+.home-hero .primary-action {
+  border: 2px solid #ffe6a3;
+  border-radius: 9px;
+  box-shadow: 0 5px 0 #8e5b2b, 0 12px 24px #061b14a6;
+}
+.hero-scroll-cue { z-index: 4; }
+.home-welcome {
+  position: relative;
+  padding-top: 42px;
+  padding-bottom: 90px;
+}
+.home-welcome::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 8px -3vw 30px;
+  border: 2px solid #b5ce8050;
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 8% 18%, #d2e69b18 0 3px, transparent 4px),
+    radial-gradient(circle at 90% 82%, #d2e69b18 0 3px, transparent 4px),
+    linear-gradient(145deg, #1d4937, #102d26);
+  box-shadow: inset 0 0 0 5px #0d281744, 0 22px 48px #071c1655;
+}
+.home-section-heading h2 { font-size: clamp(24px, 4vw, 34px); }
+.live-pill { border: 1px solid #a7d18c66; background: #173c2b; }
+.home-shortcuts { gap: 14px; }
+.shortcut-card {
+  position: relative;
+  overflow: hidden;
+  min-height: 108px;
+  border: 2px solid #b5ce8066;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #315c3f, #193b2e);
+  box-shadow: 0 5px 0 #0b241c, 0 12px 24px #071b1455;
+  transition: transform .18s ease, filter .18s ease;
+}
+.shortcut-card::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 90px;
+  height: 86px;
+  opacity: .28;
+  background: url("/game-art/forest-mushroom.png") center / contain no-repeat;
+  pointer-events: none;
+}
+.shortcut-card:hover { transform: translateY(-4px); filter: brightness(1.12); }
+.shortcut-icon { filter: drop-shadow(0 3px 2px #071b14); }
+.home-territory {
+  border: 2px solid #d5b66b88;
+  border-radius: 12px;
+  background: linear-gradient(120deg, #59472c, #293d2d 68%);
+  box-shadow: 0 5px 0 #17291e, 0 16px 30px #071b1455;
+}
+.home-note { color: #e6d5a5; }
+.world-page {
+  min-height: 100svh;
+  padding: 104px clamp(14px, 4vw, 56px) 110px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 18%, #769c5544, transparent 46%),
+    linear-gradient(180deg, #244c36, #122e27 68%, #0c241e);
+}
+.world-page::before, .world-page::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.world-page::before {
+  inset: 0;
+  opacity: .26;
+  background-image: url("/game-art/cloud.png"), url("/game-art/cloud.png");
+  background-size: 180px auto, 120px auto;
+  background-position: 7% 9%, 91% 19%;
+}
+.world-page::after {
+  inset: auto 0 0;
+  height: 280px;
+  opacity: .45;
+  background-image: url("/game-art/forest-mega-tree.png"), url("/game-art/fir-tree.png");
+  background-size: 240px auto, 180px auto;
+  background-position: 0 bottom, 100% bottom;
+}
+.world-page > * { position: relative; z-index: 1; }
+.world-page .page-heading { max-width: 1050px; margin: 0 auto 28px; }
+.world-page .page-heading h1 { font-size: clamp(28px, 5vw, 46px); }
+#worlds {
+  width: min(1180px, 100%);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 18px;
+}
+#worlds .level, #worlds .level:nth-child(even) {
+  min-height: 0;
+  height: 100%;
+  padding: 16px;
+  display: block;
+  overflow: hidden;
+  border: 2px solid color-mix(in srgb, var(--accent) 70%, #f5e4ad);
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, #ffffff0b, transparent 46%),
+    linear-gradient(155deg, #315a3d, #18372d 75%);
+  box-shadow: 0 7px 0 #0b241d, 0 18px 34px #061a1455;
+  scroll-snap-align: none;
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+#worlds .level:hover, #worlds .level.active {
+  transform: translateY(-5px);
+  filter: brightness(1.08);
+  box-shadow: 0 9px 0 #0b241d, 0 24px 40px #061a1477;
+}
+#worlds .inner, #worlds .level:nth-child(even) .inner {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  direction: rtl;
+}
+#worlds .art {
+  width: 100%;
+  height: 220px;
+  min-height: 0;
+  border-radius: 9px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 50% 78%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 55%),
+    linear-gradient(180deg, #8cb56c22, #0b251d66);
+}
+#worlds .art::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 68px;
+  background: url("/game-art/forest-mushroom.png") 12% bottom / 58px auto no-repeat,
+              url("/game-art/forest-curved-tree.png") 92% bottom / 82px auto no-repeat;
+  opacity: .72;
+  pointer-events: none;
+}
+#worlds .level:nth-child(3) .art::after {
+  background-image: url("/game-art/cave-entrance.png");
+  background-size: 112px auto;
+  background-position: center bottom;
+}
+#worlds .mush, #worlds .level.active .mush {
+  width: min(80%, 230px);
+  height: 100%;
+  object-fit: contain;
+  transform: none;
+  opacity: 1;
+  filter: drop-shadow(0 12px 9px #071b1499);
+  image-rendering: auto;
+}
+#worlds .info, #worlds .level.active .info {
+  width: 100%;
+  max-width: none;
+  padding: 10px 4px 4px;
+  opacity: 1;
+  transform: none;
+  text-align: right;
+}
+#worlds .info h2 { font-size: clamp(23px, 2.4vw, 31px); margin: 10px 0; }
+#worlds .info p { min-height: 76px; font-size: 13px; line-height: 1.9; }
+#worlds .pills { margin: 14px 0; }
+#worlds .pill { border-radius: 7px; background: #0c281e88; }
+#worlds .start {
+  width: 100%;
+  border: 1px solid #ffe4a0;
+  border-radius: 8px;
+  box-shadow: 0 4px 0 #71313a, 0 9px 18px #071b1455;
+}
+#worlds .note { min-height: 30px; }
+.forest-experience { position: relative; z-index: 2; }
+@keyframes wg-cloud-drift {
+  from { background-position: 12% 18%, 82% 27%; }
+  to { background-position: 18% 15%, 76% 31%; }
+}
+@media (max-width: 900px) {
+  #worlds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #worlds .art { height: 190px; }
+}
+@media (max-width: 620px) {
+  .home-hero { min-height: 84svh; }
+  .home-hero::after { height: 28%; background-size: 105px auto, 90px auto, 145px auto; }
+  .home-welcome { padding-top: 28px; }
+  .home-welcome::before { inset-inline: -12px; }
+  .home-shortcuts { grid-template-columns: 1fr; }
+  .shortcut-card { min-height: 84px; }
+  .world-page { padding: 88px 13px 105px; }
+  #worlds { grid-template-columns: 1fr; gap: 14px; }
+  #worlds .level { padding: 12px; }
+  #worlds .inner, #worlds .level:nth-child(even) .inner { display: grid; grid-template-columns: minmax(105px, .75fr) minmax(0, 1.25fr); gap: 12px; align-items: center; }
+  #worlds .art { height: 170px; }
+  #worlds .info { padding: 4px 0; }
+  #worlds .info h2 { font-size: 22px; }
+  #worlds .info p { min-height: 0; font-size: 11px; }
+  #worlds .pills { gap: 5px; margin: 8px 0; }
+  #worlds .pill { font-size: 10px; padding: 5px 7px; }
+  #worlds .note { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-hero::before { animation: none; }
+  .shortcut-card, #worlds .level { transition: none; }
+}
