@@ -696,16 +696,28 @@ async function renderForestPath(payload) {
         coverHitbox.hidden = false;
       } catch (error) { loading.textContent = error.message || "بارگذاری کتاب ناموفق بود."; loading.classList.add("learning-error"); }
     } else { const note = document.createElement("p"); note.className = "forest-read-note"; note.textContent = "پس از شکست باس مرحله " + Number(chapter.unlock_after_stage || 0).toLocaleString("fa-IR") + "، این فصل و مطالب تازه‌اش آزاد می‌شود."; card.append(note); }
-    const stageGrid = document.createElement("div"); stageGrid.className = "forest-stage-grid";
+    const route = document.createElement("section"); route.className = "forest-adventure-route" + (chapter.unlocked ? " is-open" : " is-sealed");
+    route.setAttribute("aria-label", "مسیر ده مرحله‌ای فصل " + Number(chapter.chapter_number).toLocaleString("fa-IR"));
+    const routeHeading = document.createElement("div"); routeHeading.className = "forest-route-heading";
+    const routeTitle = document.createElement("div");
+    const routeEyebrow = document.createElement("span"); routeEyebrow.className = "forest-route-eyebrow"; routeEyebrow.textContent = "راه ماجراجویی";
+    const routeName = document.createElement("h4"); routeName.textContent = "از اردوگاه تا نگهبان جنگل";
+    routeTitle.append(routeEyebrow, routeName);
+    const routeCount = document.createElement("span"); routeCount.className = "forest-route-count"; routeCount.textContent = Number((chapter.stages || []).filter((stage) => stage.state === "completed").length).toLocaleString("fa-IR") + " / ۱۰";
+    routeHeading.append(routeTitle, routeCount);
+    const stageGrid = document.createElement("div"); stageGrid.className = "forest-stage-grid"; stageGrid.setAttribute("role", "group"); stageGrid.setAttribute("aria-label", "ده ایستگاه مسیر یادگیری");
     (chapter.stages || []).forEach((stage) => {
       const node = document.createElement("button"); node.type = "button"; node.className = "forest-stage-node state-" + stage.state + (stage.is_boss ? " is-boss" : ""); node.disabled = !chapter.unlocked || !chapter.read || !stage.playable; node.dataset.startStage = String(stage.stage_number);
       const number = document.createElement("strong"); number.textContent = Number(stage.stage_number).toLocaleString("fa-IR");
-      const label = document.createElement("small"); label.textContent = stage.state === "completed" ? "تکمیل‌شده" : stage.state === "current" ? (chapter.read ? "ادامه مسیر" : "ابتدا کتاب") : stage.is_boss ? "باس" : "قفل";
+      const label = document.createElement("small"); label.textContent = stage.is_boss ? (stage.state === "completed" ? "نگهبان شکست خورد" : "نبرد باس") : stage.state === "completed" ? "عبور کردی" : stage.state === "current" ? (chapter.read ? "مسیر بعدی" : "کتاب را بخوان") : "مسیر بسته";
+      node.setAttribute("aria-label", "مرحله " + Number(stage.stage_number).toLocaleString("fa-IR") + "، " + label.textContent);
       node.append(number, label);
-      if (stage.is_boss) { const mark = document.createElement("span"); mark.className = "forest-boss-mark"; mark.textContent = "🍄👑"; node.append(mark); }
+      if (stage.is_boss) { const mark = document.createElement("span"); mark.className = "forest-boss-mark"; mark.textContent = "👑"; node.append(mark); }
+      else { const marker = document.createElement("span"); marker.className = "forest-stage-marker"; marker.textContent = stage.state === "completed" ? "✓" : stage.state === "current" ? "✦" : "·"; node.append(marker); }
       stageGrid.append(node);
     });
-    card.append(stageGrid); container.append(card);
+    route.append(routeHeading, stageGrid);
+    card.append(route); container.append(card);
   }
 }
 
