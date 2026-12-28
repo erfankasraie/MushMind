@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS territory_object_definitions (
 CREATE TABLE IF NOT EXISTS player_territory_interactions (
   player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
   object_id TEXT NOT NULL REFERENCES territory_object_definitions(id),
+  interaction_key TEXT NOT NULL UNIQUE,
   interacted_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   PRIMARY KEY (player_id, object_id)
 );
