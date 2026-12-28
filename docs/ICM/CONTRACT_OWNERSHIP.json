@@ -152,9 +152,7 @@
       "method": "GET",
       "pattern": "/api/categories",
       "owner": "learning-gameplay",
-      "frontend": [
-        "public/main.js"
-      ]
+      "frontend": []
     },
     {
       "id": "forest-path",
