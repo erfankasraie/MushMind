@@ -293,5 +293,52 @@
         "isChapterUnlocked"
       ]
     }
+  ],
+  "localHelpers": [
+    {
+      "symbol": "json",
+      "owner": "platform-operations",
+      "responsibility": "Consistent JSON API responses"
+    },
+    {
+      "symbol": "isSameOriginRequest",
+      "owner": "identity-auth",
+      "responsibility": "Same-origin request gate"
+    },
+    {
+      "symbol": "requirePlayer",
+      "owner": "identity-auth",
+      "responsibility": "Resolve and authenticate the current player"
+    },
+    {
+      "symbol": "getCookie",
+      "owner": "identity-auth",
+      "responsibility": "Read browser session cookie"
+    },
+    {
+      "symbol": "hashBrowserSessionToken",
+      "owner": "identity-auth",
+      "responsibility": "Hash browser session credentials"
+    },
+    {
+      "symbol": "hmac",
+      "owner": "identity-auth",
+      "responsibility": "Telegram and OIDC signature verification"
+    },
+    {
+      "symbol": "createTelegramLoginNonce",
+      "owner": "identity-auth",
+      "responsibility": "Create Telegram OIDC nonce"
+    },
+    {
+      "symbol": "assignFirstSessionQuestion",
+      "owner": "learning-gameplay",
+      "responsibility": "Initialize session question selection"
+    },
+    {
+      "symbol": "handleTelegramWebhook",
+      "owner": "identity-auth",
+      "responsibility": "Telegram bot webhook processing"
+    }
   ]
 }
