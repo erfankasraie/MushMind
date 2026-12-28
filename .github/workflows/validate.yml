@@ -25,6 +25,9 @@ jobs:
       - name: Generate ICM API and D1 contract report
         if: github.event_name == 'pull_request'
         run: node scripts/icm-contract-impact.mjs --base origin/${{ github.base_ref }} --head HEAD
+      - name: Generate ICM frontend-to-API contract report
+        if: github.event_name == 'pull_request'
+        run: node scripts/icm-frontend-contract-impact.mjs --base origin/${{ github.base_ref }} --head HEAD
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
