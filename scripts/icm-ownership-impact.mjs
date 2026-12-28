@@ -93,6 +93,7 @@ function functionRegions(text){
 }
 const functionMap=new Map(functionRegions(backend).map(x=>[x.name,x]));
 const helperModuleBySymbol=new Map();for(const module of registry.helperModules)for(const symbol of module.symbols)helperModuleBySymbol.set(symbol,module.path);
+const helperOwnerBySymbol=new Map((registry.localHelpers||[]).map(item=>[item.symbol,item.owner]));
 const importedSymbols=imports.get(backendPath)||new Map();
 const allHelperNames=new Set([...functionMap.keys(),...importedSymbols.keys()]);
 function calledNames(text){const out=new Set();for(const name of allHelperNames)if(new RegExp('\\b'+name.replace(/[$]/g,'\\$&')+'\\s*\\(').test(text))out.add(name);return [...out];}
@@ -108,7 +109,7 @@ const report=[
 ...routeBlocks.map(route=>{const contract=ownerFor(route.method,route.path),owner=contract&&registry.owners.find(o=>o.id===contract.owner),matched=callers.filter(c=>c.contract===contract?.id);return '- '+route.method+' '+route.path+' → '+(contract?contract.id+' / '+owner?.name:'UNASSIGNED — add an explicit registry entry')+'; frontend: '+(matched.map(c=>c.file+':'+c.line).join(', ')||'no literal caller mapped');}),
 '','## Registered contract coverage',...registry.contracts.map(c=>'- '+c.id+' ('+c.method+' '+c.pattern+') → '+c.owner),
 '','## Shared backend helper dependencies',
-...[...helperConsumers.entries()].filter(([,routes])=>routes.length>1).map(([helper,routes])=>{const module=helperModuleBySymbol.get(helper)||backendPath,owner=registry.helperModules.find(m=>m.path===module)?.owner||'identity-auth';return '- '+helper+' ['+module+'; owner '+owner+'] consumed by '+routes.length+' route blocks: '+routes.map(r=>r.method+' '+r.path).join(', ');}),
+...[...helperConsumers.entries()].filter(([,routes])=>routes.length>1).map(([helper,routes])=>{const module=helperModuleBySymbol.get(helper)||backendPath,owner=helperOwnerBySymbol.get(helper)||registry.helperModules.find(m=>m.path===module)?.owner||'unassigned';return '- '+helper+' ['+module+'; owner '+owner+'] consumed by '+routes.length+' route blocks: '+routes.map(r=>r.method+' '+r.path).join(', ');}),
 '','## Imported domain-module ownership',
 ...registry.helperModules.map(module=>{const symbols=module.symbols,consumers=routeBlocks.filter(route=>route.helpers.some(name=>symbols.includes(name)));return '- '+module.path+' → '+module.owner+'; symbols: '+symbols.join(', ')+'; route consumers: '+(consumers.map(r=>r.method+' '+r.path).join(', ')||'not detected');}),
 '','## Changed shared-helper impact',
