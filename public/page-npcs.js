@@ -1,18 +1,15 @@
+import { PERSONALITIES, SPAWN_ZONE_BY_PAGE, MOOD_FACTORS } from "./npc-personalities.js";
 // Page-scoped NPC behavior. This module is intentionally isolated from the app startup.
-// Each host owns its state machine, timers and animation loop; sprites are embedded in its HTML.
-const spriteNode = document.getElementById("page-npc-sprites");
-let embeddedSprites = {};
-try {
-  embeddedSprites = JSON.parse(spriteNode?.textContent || "{}");
-} catch (error) {
-  console.warn("Embedded NPC sprites could not be read:", error);
-}
+// Each host owns its state machine and timers; sprite sheets are emitted as Worker static PNG assets.
+const spriteUrl = (family, variant, state) =>
+  `url("/npc-sprites/${family}${variant}-${state}.png")`;
 
 const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
 const random = (min, max) => min + Math.random() * (max - min);
 const pick = (items) => items[Math.floor(Math.random() * items.length)];
 // Sprite-sheet rows follow the source art order: down, left, right, up.
 const DIRECTIONS = { down: 0, left: 1, right: 2, up: 3 };
+const weightedPick = (options) => { const total = options.reduce((sum, item) => sum + item.weight, 0); let roll = Math.random() * total; for (const item of options) { roll -= item.weight; if (roll <= 0) return item.value; } return options[options.length - 1].value; };
 function mount(host) {
   if (host.dataset.npcMounted === "1") return;
 
@@ -21,18 +18,17 @@ function mount(host) {
     variant: Number(host.dataset.npcVariant || 1),
     name: host.dataset.npcName || "همراه",
     lines: (host.dataset.npcLines || "سلام! آماده‌ای؟").split("||").filter(Boolean),
-    angry: (host.dataset.npcAngry || "اوه! آروم‌تر!").split("||").filter(Boolean)
+    angry: (host.dataset.npcAngry || "اوه! آروم‌تر!").split("||").filter(Boolean),
+    page: host.dataset.pageNpc || "home"
   };
-  const sprite = (state) => {
-    const key = `${config.family}${config.variant}_${state}`;
-    const encoded = embeddedSprites[key]?.replace(/\s+/g, "");
-    return encoded ? `url("data:image/png;base64,${encoded}")` : "none";
-  };
+  const personality = PERSONALITIES[config.family + config.variant] || PERSONALITIES.orc1;
+  const sprite = (state) => spriteUrl(config.family, config.variant, state);
 
   host.dataset.npcMounted = "1";
   const actor = document.createElement("button");
   actor.type = "button";
   actor.className = "page-npc";
+  actor.dataset.personality = personality.archetype;
   actor.setAttribute("aria-label", `${config.name}؛ برای تعامل لمس کن`);
   const bubble = document.createElement("span");
   bubble.className = "page-npc-bubble";
@@ -41,8 +37,9 @@ function mount(host) {
   host.append(actor);
 
   const points = [];
-  let x = 0, y = 0, target = null, lastTarget = null, walkSpeed = 31;
+  let x = 0, y = 0, target = null, lastTarget = null, walkSpeed = 31, spawned = false;
   let mode = "idle", direction = DIRECTIONS.down;
+  let mood = pick(personality.moods), nextMoodChange = 0;
   let modeUntil = 0, nextDecision = 0, nextSpeech = 0, nextHop = 0;
   let animationFrame = 0, previousFrame = 0, bubbleUntil = 0;
   let hurtUntil = 0, hopUntil = 0, lastLine = "";
@@ -67,6 +64,7 @@ function mount(host) {
     mode = pose;
     direction = facing;
     actor.dataset.state = pose;
+    actor.dataset.mood = mood;
     actor.style.backgroundImage = sprite(pose === "hurt" ? "hurt" : pose);
     actor.style.backgroundSize = `${frameCountFor(pose) * 72}px 288px`;
     if (changed) {
@@ -150,33 +148,36 @@ function mount(host) {
       return;
     }
     const dx = target.x - x, dy = target.y - y;
-    walkSpeed = random(32, 43);
+    walkSpeed = random(32, 43) * (0.88 + personality.patience * 0.2);
     setPose("walk", faceToward(dx, dy));
     // Give long routes enough time to finish; don't cut every walk off at a
     // fixed timeout and leave the character stranded halfway.
     modeUntil = now + Math.max(10000, Math.hypot(dx, dy) / walkSpeed * 1000 + 3500);
   }
 
+  function moodLines(kind = mood) { return [...(personality.dialogue[kind] || []), ...(kind === "interaction" ? [] : config.lines)]; }
   function decide(now) {
-    const roll = Math.random();
-    if (roll < .22) {
-      // A short idle/look-around beat, like the reference characters pausing
-      // before deciding where to wander next.
-      setPose("idle", pick([direction, DIRECTIONS.down, DIRECTIONS.left, DIRECTIONS.right]));
-      modeUntil = now + random(1200, 2600);
-      nextDecision = modeUntil;
-      return;
+    const socialWeight = personality.sociability * (MOOD_FACTORS[mood] || 1);
+    const action = weightedPick([
+      { value: "wander", weight: 0.38 + personality.curiosity * 0.34 + (mood === "restless" ? 0.22 : 0) },
+      { value: "pause", weight: 0.18 + personality.patience * 0.22 + (mood === "calm" || mood === "thoughtful" ? 0.18 : 0) },
+      { value: "look", weight: 0.12 + personality.curiosity * 0.16 },
+      { value: "speak", weight: 0.06 + socialWeight * 0.2 },
+      { value: "play", weight: 0.02 + personality.playfulness * (mood === "playful" ? 0.34 : 0.12) }
+    ]);
+    if (action === "speak" || action === "play") {
+      const lines = moodLines(); if (lines.length) say(pick(lines), random(2200, 3400));
+      if (action === "play" && !reducedMotion) { actor.classList.add("is-hop"); hopUntil = now + 480; }
+      beginPause(now, random(1600, 3600)); return;
     }
-    if (roll < .34) {
-      setPose("idle", pick(Object.values(DIRECTIONS)));
-      modeUntil = now + random(700, 1500);
-      nextDecision = modeUntil;
-      return;
-    }
+    if (action === "look") { setPose("idle", pick(Object.values(DIRECTIONS))); modeUntil = now + random(900, 2100); nextDecision = modeUntil; return; }
+    if (action === "pause") { setPose("idle", pick([direction, DIRECTIONS.down, DIRECTIONS.left, DIRECTIONS.right])); modeUntil = now + random(1600, 4200); nextDecision = modeUntil; return; }
     beginWalk(now);
   }
+  function refreshMood(now) { if (now < nextMoodChange) return; mood = pick(personality.moods); actor.dataset.mood = mood; nextMoodChange = now + random(22000, 42000); }
 
   function update(now, delta) {
+    refreshMood(now);
     if (mode === "hurt") {
       if (now >= hurtUntil) beginPause(now, random(2600, 4800));
       return;
@@ -205,15 +206,13 @@ function mount(host) {
     }
 
     if (now >= nextSpeech) {
-      if (Math.random() < .58) {
-        let line = pick(config.lines);
-        if (config.lines.length > 1) {
-          for (let attempt = 0; attempt < 4 && line === lastLine; attempt++) line = pick(config.lines);
-        }
-        lastLine = line;
-        say(line, random(2200, 3400));
+      const socialChance = Math.min(0.9, personality.sociability * (MOOD_FACTORS[mood] || 1));
+      if (Math.random() < socialChance) {
+        const lines = moodLines(); let line = pick(lines.length ? lines : config.lines);
+        if (lines.length > 1) for (let attempt = 0; attempt < 4 && line === lastLine; attempt++) line = pick(lines);
+        lastLine = line; say(line, random(2200, 3400));
       }
-      nextSpeech = now + random(19000, 33000);
+      nextSpeech = now + random(19000, 33000) / (0.72 + personality.sociability * 0.55);
     }
 
     if (!reducedMotion && now >= nextHop) {
@@ -226,6 +225,19 @@ function mount(host) {
       hopUntil = 0;
     }
     if (!bubble.hidden && now >= bubbleUntil) bubble.hidden = true;
+  }
+
+  function spawnInZone() {
+    const rect = bounds();
+    if (rect.width < 100 || rect.height < 100) return false;
+    const zone = SPAWN_ZONE_BY_PAGE[config.page] || personality.spawnZone;
+    const minX = Math.max(36, rect.width * zone.x[0]), maxX = Math.min(rect.width - 36, rect.width * zone.x[1]);
+    const minY = Math.max(48, rect.height * zone.y[0]), maxY = Math.min(rect.height - 44, rect.height * zone.y[1]);
+    x = random(Math.min(minX, maxX), Math.max(minX, maxX));
+    y = random(Math.min(minY, maxY), Math.max(minY, maxY));
+    rebuildPoints();
+    spawned = true;
+    return true;
   }
 
   function draw(now = performance.now()) {
@@ -253,6 +265,7 @@ function mount(host) {
 
   function start() {
     if (!animationFrame && isVisible()) {
+      if (!spawned) spawnInZone();
       previousFrame = 0;
       animationFrame = requestAnimationFrame(tick);
     }
@@ -265,6 +278,7 @@ function mount(host) {
   }
 
   function onResize() {
+    if (!spawned) { spawnInZone(); draw(); return; }
     rebuildPoints();
     if (target) {
       const stillValid = points.some((point) => Math.hypot(point.x - target.x, point.y - target.y) < 8);
@@ -281,26 +295,25 @@ function mount(host) {
     event.stopPropagation();
     const now = performance.now();
     target = null;
-    setPose("hurt", DIRECTIONS.down);
-    say(pick(config.angry), 2800);
-    hurtUntil = now + 720;
-    modeUntil = hurtUntil;
+    const friendly = Math.random() < personality.sociability * (MOOD_FACTORS[mood] || 1);
+    if (friendly) {
+      mood = personality.playfulness > 0.65 ? "playful" : "cheerful"; actor.dataset.mood = mood;
+      setPose("idle", direction);
+      const responses = [...(personality.dialogue.interaction || []), ...config.lines];
+      say(pick(responses), random(2600, 3800));
+      if (personality.playfulness > 0.55 && !reducedMotion) { actor.classList.add("is-hop"); hopUntil = now + 480; }
+      beginPause(now, random(2200, 4200));
+    } else { setPose("hurt", DIRECTIONS.down); say(pick(config.angry), 2600); hurtUntil = now + 720; modeUntil = hurtUntil; }
     try {
       window.Telegram?.WebApp?.HapticFeedback?.impactOccurred?.("medium");
     } catch { /* Telegram integration is optional. */ }
   });
 
-  const rect = bounds();
-  x = Math.max(34, Math.min(rect.width - 34, rect.width * (Math.random() < .5 ? .12 : .88)));
-  y = Math.max(52, rect.height - random(70, 115));
-  rebuildPoints();
-  if (points.length) {
-    const start = pick(points);
-    x = start.x;
-    y = start.y;
-  }
+  spawnInZone();
   setPose("idle", DIRECTIONS.down);
   beginPause(performance.now(), random(2200, 4800));
+  nextMoodChange = performance.now() + random(22000, 42000);
+  actor.dataset.mood = mood;
   nextSpeech = performance.now() + random(5500, 9500);
   nextHop = performance.now() + random(26000, 42000);
   draw();
