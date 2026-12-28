@@ -13,6 +13,7 @@ const changedPaths = execFileSync('git', ['diff', '--name-only', `${base}...${he
   .split('\n').map((value) => value.trim()).filter(Boolean);
 
 const backendPath = 'src/index.js';
+const backend = readFileSync(backendPath, 'utf8');
 const lines = backend.split('\n');
 
 function cleanSql(value) {
