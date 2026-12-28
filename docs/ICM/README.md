@@ -19,6 +19,7 @@ ICM overlays the implementation; it does not replace it. Source code is authorit
 - Change Impact Analysis: impact dimensions and PR path/import report — CHANGE_IMPACT.md and scripts/icm-impact.mjs.
 - API/D1 contract intelligence — scripts/icm-contract-impact.mjs and API_D1_CONTRACTS.md.
 - Frontend-to-API caller mapping — scripts/icm-frontend-contract-impact.mjs.
+- Contract ownership and shared-helper dependency map — docs/ICM/CONTRACT_OWNERSHIP.json and scripts/icm-ownership-impact.mjs.
 
 ## How to use
 - Starting a task: read root AGENTS.md, this page, then only the areas named by CONTEXT_INDEX.md.
