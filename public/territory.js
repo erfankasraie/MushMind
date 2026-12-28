@@ -6,9 +6,9 @@ const WORLD_H = 42;
 const world = Array.from({ length: WORLD_H }, () => Array(WORLD_W).fill(0));
 const player = { x: 7 * TILE, y: 10 * TILE, w: 17, h: 29, vx: 0, vy: 0, grounded: false, facing: 1 };
 const input = { left: false, right: false };
-const inventory = { wood: 0, stone: 0, dirt: 8 };
+const inventory = { wood: 0, stone: 0, mushrooms: 0, dirt: 8 };
 const camera = { x: 0, y: 0 };
-const scenery = { trees: [], mushrooms: [], clouds: [] };
+const scenery = { trees: [], mushrooms: [], clouds: [], glowcaps: [], landmarks: [] };
 const particles = [];
 const art = {};
 for (const [name, src] of Object.entries({
@@ -47,6 +47,8 @@ for (let x = 9; x < WORLD_W - 4; x += 1) {
   }
   if (x % 19 === 8) scenery.trees.push({ x: x * TILE - 34, y: surface * TILE - 104, kind: x % 2 ? "tree" : "fir", w: 92, h: 112 });
   if (x % 7 === 2) scenery.mushrooms.push({ x: x * TILE - 10, y: surface * TILE - 31, w: 34, h: 34 });
+  if (x > 18 && x % 17 === 10) scenery.glowcaps.push({ x: x * TILE + 12, y: surface * TILE - 12, collected: false, phase: x * .7 });
+  if (x > 24 && x % 31 === 15) scenery.landmarks.push({ x: x * TILE + 12, y: surface * TILE - 18, discovered: false, name: ["سنگ‌نشان کهن", "فانوس قارچی", "درخت نگهبان"][scenery.landmarks.length % 3] });
 }
 for (let i = 0; i < 7; i += 1) scenery.clouds.push({ x: i * 520 + 70, y: 38 + (i % 3) * 34, w: 104 + (i % 2) * 34, h: 56 });
 
@@ -121,6 +123,32 @@ function drawBackdrop(w, h, time) {
       ctx.fillRect(x + 18, y + 12, cloud.w * .58, 17);
       ctx.fillRect(x + 32, y + 3, cloud.w * .32, 16);
     }
+  }
+}
+function drawInteractables() {
+  const time = performance.now() * .001;
+  for (const item of scenery.glowcaps) {
+    if (item.collected) continue;
+    const x = item.x - camera.x, y = item.y - camera.y;
+    if (x < -18 || x > canvas.clientWidth + 18) continue;
+    const bob = Math.sin(time * 2.8 + item.phase) * 2;
+    ctx.fillStyle = "#b8f2cf33"; ctx.beginPath(); ctx.arc(x, y - 5 + bob, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#e9fff0"; ctx.fillRect(x - 2, y - 4 + bob, 4, 8);
+    ctx.fillStyle = "#8fe0c0"; ctx.fillRect(x - 7, y - 8 + bob, 14, 5);
+    ctx.fillStyle = "#fff3b0"; ctx.fillRect(x - 2, y - 7 + bob, 2, 2);
+  }
+  for (const item of scenery.landmarks) {
+    const x = item.x - camera.x, y = item.y - camera.y;
+    if (x < -30 || x > canvas.clientWidth + 30) continue;
+    const pulse = Math.sin(time * 2 + item.x) * 2;
+    ctx.fillStyle = item.discovered ? "#e8d89a" : "#9de8d5";
+    ctx.globalAlpha = item.discovered ? .45 : .8;
+    ctx.beginPath(); ctx.arc(x, y - 11, 9 + pulse, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#365d50"; ctx.fillRect(x - 5, y - 8, 10, 20);
+    ctx.fillStyle = item.discovered ? "#d8c38b" : "#b8f4dc"; ctx.fillRect(x - 8, y - 17, 16, 7);
+    ctx.fillStyle = "#fff4c5"; ctx.fillRect(x - 2, y - 16, 4, 3);
+    if (item.discovered) { ctx.fillStyle = "#fff2c9"; ctx.fillRect(x + 8, y - 25, 3, 3); }
   }
 }
 function drawScenery() {
@@ -199,6 +227,7 @@ function render(dt) {
     if (type) drawTile(type, Math.round(tx * TILE - camera.x), Math.round(ty * TILE - camera.y), TILE);
   }
   drawScenery();
+  drawInteractables();
   drawTarget();
   drawPlayer();
   drawParticles(dt);
@@ -206,6 +235,8 @@ function render(dt) {
 function updateInventory() {
   document.getElementById("wood-count").textContent = inventory.wood;
   document.getElementById("stone-count").textContent = inventory.stone;
+  document.getElementById("mushroom-count").textContent = inventory.mushrooms;
+  document.getElementById("discovery-count").textContent = scenery.landmarks.filter(item => item.discovered).length + "/" + scenery.landmarks.length;
 }
 function targetTile() {
   const px = player.x + player.w / 2 + player.facing * TILE * 1.25;
@@ -223,6 +254,29 @@ function mine() {
   world[target.y][target.x] = 0;
   updateInventory();
   showHint(type === 6 ? "رگهٔ بلور پیدا کردی! +۲ سنگ" : "بلوک استخراج شد!");
+}
+function interact() {
+  const px = player.x + player.w / 2, py = player.y + player.h / 2;
+  let nearest = null, nearestDistance = 64;
+  for (const item of scenery.glowcaps) {
+    if (item.collected) continue;
+    const distance = Math.hypot(item.x - px, item.y - py);
+    if (distance < nearestDistance) { nearest = { type: "glowcap", item }; nearestDistance = distance; }
+  }
+  for (const item of scenery.landmarks) {
+    if (item.discovered) continue;
+    const distance = Math.hypot(item.x - px, item.y - py);
+    if (distance < nearestDistance + 8) { nearest = { type: "landmark", item }; nearestDistance = distance; }
+  }
+  if (!nearest) return showHint("چیزی نزدیکت نیست؛ اطراف را بیشتر بگرد.");
+  if (nearest.type === "glowcap") {
+    nearest.item.collected = true; inventory.mushrooms += 1;
+    burst(nearest.item.x, nearest.item.y, "#a9f2d0", 12); updateInventory();
+    showHint("قارچ شب‌تاب جمع شد! 🍄");
+  } else {
+    nearest.item.discovered = true; burst(nearest.item.x, nearest.item.y - 10, "#d9edaa", 14); updateInventory();
+    showHint("مکان تازه کشف شد: " + nearest.item.name);
+  }
 }
 function place() {
   const target = targetTile();
@@ -242,6 +296,7 @@ function action(name) {
   if (name === "jump") jumpQueued = true;
   if (name === "mine") mine();
   if (name === "place") place();
+  if (name === "interact") interact();
 }
 document.querySelectorAll("[data-control]").forEach((button) => {
   const name = button.dataset.control;
@@ -261,12 +316,13 @@ document.querySelectorAll("[data-control]").forEach((button) => {
   button.addEventListener("lostpointercapture", end);
 });
 window.addEventListener("keydown", (event) => {
-  if (["ArrowLeft","ArrowRight","ArrowUp"," ","a","d","w"].includes(event.key)) event.preventDefault();
+  if (["ArrowLeft","ArrowRight","ArrowUp"," ","a","d","w","f","F"].includes(event.key)) event.preventDefault();
   if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") input.left = true;
   if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") input.right = true;
   if (event.key === "ArrowUp" || event.key === " " || event.key.toLowerCase() === "w") jumpQueued = true;
   if (event.key.toLowerCase() === "e") mine();
   if (event.key.toLowerCase() === "q") place();
+  if (event.key.toLowerCase() === "f") interact();
 });
 window.addEventListener("keyup", (event) => {
   if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") input.left = false;
