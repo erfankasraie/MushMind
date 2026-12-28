@@ -152,7 +152,14 @@ function renderDailyQuests(quests = []) {
 
   quests.forEach((quest) => {
     const item = document.createElement("article");
-    item.className = "quest-item";
+    const completed = Number(quest.progress) >= Number(quest.target);
+    const claimed = Boolean(quest.claimed_at);
+    item.className = `quest-item quest-scroll${completed ? " is-complete" : ""}${claimed ? " is-claimed" : ""}`;
+    item.dataset.questState = claimed ? "claimed" : completed ? "complete" : "active";
+    const seal = document.createElement("span");
+    seal.className = "quest-scroll-seal";
+    seal.textContent = claimed ? "✓" : completed ? "★" : "✦";
+    seal.setAttribute("aria-hidden", "true");
     const title = document.createElement("h3");
     title.textContent = quest.title_fa;
     const description = document.createElement("p");
@@ -186,7 +193,15 @@ function renderDailyQuests(quests = []) {
       claim.textContent = "ادامه بده";
       claim.disabled = true;
     }
-    item.append(title, claim, description, progressRow, track, reward);
+    const status = document.createElement("span");
+    status.className = "quest-state-label";
+    status.textContent = claimed ? "پاداش دریافت شده" : completed ? "آماده دریافت پاداش" : "در جریان";
+    track.setAttribute("role", "progressbar");
+    track.setAttribute("aria-label", `پیشرفت مأموریت ${quest.title_fa}`);
+    track.setAttribute("aria-valuemin", "0");
+    track.setAttribute("aria-valuemax", String(quest.target));
+    track.setAttribute("aria-valuenow", String(Math.min(quest.progress, quest.target)));
+    item.append(seal, status, title, claim, description, progressRow, track, reward);
     list.append(item);
   });
 }
