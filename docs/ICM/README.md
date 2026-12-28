@@ -41,3 +41,5 @@ ICM must never silently override a source-of-truth artifact.
 MushMind is a JavaScript ES-module project. Browser experience is built from public/ with Vite. Backend API and Telegram integration run in src/index.js on Worker mushmind. Static frontend assets are served by mushmind-web. The frontend Worker uses a service binding to call the backend; the backend binds D1 database mushdb.
 
 This first ICM layer changes no application runtime behavior, database schema, game rules or deployment configuration.
+
+The ownership analyzer uses a reviewed registry, scopes direct helper references to route blocks, and only counts browser endpoint literals when passed directly to known request functions. Treat indirect wrappers and dynamic URL construction as manual-review items.
