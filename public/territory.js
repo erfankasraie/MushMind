@@ -8,6 +8,19 @@ const player = { x: 7 * TILE, y: 10 * TILE, w: 17, h: 29, vx: 0, vy: 0, grounded
 const input = { left: false, right: false };
 const inventory = { wood: 0, stone: 0, dirt: 8 };
 const camera = { x: 0, y: 0 };
+const scenery = { trees: [], mushrooms: [], clouds: [] };
+const particles = [];
+const art = {};
+for (const [name, src] of Object.entries({
+  tree: "/game-art/forest-curved-tree.png",
+  mushroom: "/game-art/forest-mushroom.png",
+  fir: "/game-art/fir-tree.png",
+  cloud: "/game-art/cloud.png"
+})) {
+  const image = new Image();
+  image.src = src;
+  art[name] = image;
+}
 let lastTime = 0;
 let jumpQueued = false;
 let hintTimer;
@@ -25,6 +38,18 @@ for (let x = 0; x < WORLD_W; x += 1) {
     }
   }
 }
+// Deterministic resource veins and landmarks keep the world readable between visits.
+for (let x = 9; x < WORLD_W - 4; x += 1) {
+  const surface = terrainHeight(x);
+  if (x % 11 === 4 && surface + 8 < WORLD_H) {
+    world[surface + 7][x] = 6;
+    if (x + 1 < WORLD_W) world[surface + 7][x + 1] = 6;
+  }
+  if (x % 19 === 8) scenery.trees.push({ x: x * TILE - 34, y: surface * TILE - 104, kind: x % 2 ? "tree" : "fir", w: 92, h: 112 });
+  if (x % 7 === 2) scenery.mushrooms.push({ x: x * TILE - 10, y: surface * TILE - 31, w: 34, h: 34 });
+}
+for (let i = 0; i < 7; i += 1) scenery.clouds.push({ x: i * 520 + 70, y: 38 + (i % 3) * 34, w: 104 + (i % 2) * 34, h: 56 });
+
 function resize() {
   const rect = canvas.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -75,6 +100,75 @@ function drawTile(type, x, y, size) {
   ctx.fillRect(x + size * .82, y, Math.max(1, size * .08), size);
   if (type === 3) { ctx.fillStyle = "#a9b5b555"; ctx.fillRect(x + size * .25, y + size * .35, 3, 3); }
   if (type === 5) { ctx.fillStyle = "#f4d58c55"; ctx.fillRect(x + size * .3, y + size * .35, 3, 3); }
+  if (type === 6) {
+    ctx.fillStyle = "#3d6570"; ctx.fillRect(x + 3, y + 3, size - 6, size - 6);
+    ctx.fillStyle = "#8de5d1"; ctx.fillRect(x + 7, y + 5, 5, 8); ctx.fillRect(x + 14, y + 12, 4, 7);
+    ctx.fillStyle = "#d5fff0"; ctx.fillRect(x + 8, y + 5, 2, 2);
+  }
+}
+function drawBackdrop(w, h, time) {
+  // Soft distant ridges and drifting clouds create depth without hiding the playable terrain.
+  ctx.fillStyle = "#679f91";
+  ctx.beginPath(); ctx.moveTo(0, h * .58);
+  for (let x = 0; x <= w + 24; x += 24) ctx.lineTo(x, h * (.53 + Math.sin((x + camera.x * .12) * .006) * .035));
+  ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fill();
+  for (const cloud of scenery.clouds) {
+    const x = ((cloud.x - camera.x * .22 + time * .008) % (WORLD_W * TILE + 220) + WORLD_W * TILE + 220) % (WORLD_W * TILE + 220) - 100;
+    const y = cloud.y - camera.y * .08;
+    if (art.cloud.complete && art.cloud.naturalWidth) ctx.drawImage(art.cloud, x, y, cloud.w, cloud.h);
+    else {
+      ctx.fillStyle = "#f3fff0a8";
+      ctx.fillRect(x + 18, y + 12, cloud.w * .58, 17);
+      ctx.fillRect(x + 32, y + 3, cloud.w * .32, 16);
+    }
+  }
+}
+function drawScenery() {
+  for (const item of scenery.trees) {
+    const x = Math.round(item.x - camera.x), y = Math.round(item.y - camera.y);
+    if (x < -item.w || x > canvas.clientWidth + item.w) continue;
+    const sprite = art[item.kind];
+    if (sprite?.complete && sprite.naturalWidth) ctx.drawImage(sprite, x, y, item.w, item.h);
+    else {
+      ctx.fillStyle = "#684b38"; ctx.fillRect(x + 39, y + 48, 13, 64);
+      ctx.fillStyle = "#39734c"; ctx.fillRect(x + 8, y + 13, 76, 52);
+      ctx.fillStyle = "#6da85c"; ctx.fillRect(x + 20, y, 52, 30);
+    }
+  }
+  for (const item of scenery.mushrooms) {
+    const x = Math.round(item.x - camera.x), y = Math.round(item.y - camera.y);
+    if (x < -item.w || x > canvas.clientWidth + item.w) continue;
+    if (art.mushroom?.complete && art.mushroom.naturalWidth) ctx.drawImage(art.mushroom, x, y, item.w, item.h);
+    else {
+      ctx.fillStyle = "#f7e9c8"; ctx.fillRect(x + 13, y + 13, 7, 18);
+      ctx.fillStyle = "#d94e54"; ctx.fillRect(x + 4, y + 5, 25, 11);
+      ctx.fillStyle = "#fff2d6"; ctx.fillRect(x + 10, y + 8, 4, 3);
+    }
+  }
+}
+function burst(x, y, color, count = 8) {
+  for (let i = 0; i < count; i += 1) {
+    const angle = Math.PI * 2 * i / count;
+    const speed = 35 + (i % 3) * 22;
+    particles.push({ x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 22, life: .48, max: .48, color, size: 2 + i % 3 });
+  }
+}
+function drawParticles(dt) {
+  for (let i = particles.length - 1; i >= 0; i -= 1) {
+    const p = particles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 95 * dt;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.globalAlpha = Math.max(0, p.life / p.max);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(Math.round(p.x - camera.x), Math.round(p.y - camera.y), p.size, p.size);
+  }
+  ctx.globalAlpha = 1;
+}
+function drawTarget() {
+  const target = targetTile();
+  if (target.x < 0 || target.x >= WORLD_W || target.y < 0 || target.y >= WORLD_H) return;
+  const x = target.x * TILE - camera.x, y = target.y * TILE - camera.y;
+  ctx.strokeStyle = world[target.y][target.x] ? "#fff1a6" : "#ffffff70";
+  ctx.lineWidth = 2; ctx.strokeRect(Math.round(x) + 2, Math.round(y) + 2, TILE - 4, TILE - 4);
 }
 function drawPlayer() {
   const x = Math.round(player.x - camera.x), y = Math.round(player.y - camera.y);
@@ -84,7 +178,7 @@ function drawPlayer() {
   ctx.fillStyle = "#fff2d6"; ctx.fillRect(x + (player.facing > 0 ? 11 : 4), y + 4, 2, 2);
   ctx.fillStyle = "#4d3650"; ctx.fillRect(x + 3, y + 24, 5, 5); ctx.fillRect(x + 10, y + 24, 5, 5);
 }
-function render() {
+function render(dt) {
   const width = canvas.width, height = canvas.height;
   const scale = width / Math.max(1, canvas.clientWidth);
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -92,9 +186,10 @@ function render() {
   camera.y = Math.max(0, Math.min(WORLD_H * TILE - h, player.y - h * .55));
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, "#83c7c4"); sky.addColorStop(1, "#d4dfb0");
+  sky.addColorStop(0, "#72b9bd"); sky.addColorStop(.62, "#b7d6b2"); sky.addColorStop(1, "#e1dfb0");
   ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = "#fff2c455"; ctx.fillRect(w * .76, h * .12, 28, 28);
+  ctx.fillStyle = "#fff2c477"; ctx.beginPath(); ctx.arc(w * .78, h * .16, 19, 0, Math.PI * 2); ctx.fill();
+  drawBackdrop(w, h, performance.now());
   const startX = Math.max(0, Math.floor(camera.x / TILE));
   const endX = Math.min(WORLD_W, Math.ceil((camera.x + w) / TILE) + 1);
   const startY = Math.max(0, Math.floor(camera.y / TILE));
@@ -103,7 +198,10 @@ function render() {
     const type = world[ty][tx];
     if (type) drawTile(type, Math.round(tx * TILE - camera.x), Math.round(ty * TILE - camera.y), TILE);
   }
+  drawScenery();
+  drawTarget();
   drawPlayer();
+  drawParticles(dt);
 }
 function updateInventory() {
   document.getElementById("wood-count").textContent = inventory.wood;
@@ -119,12 +217,12 @@ function mine() {
   if (target.x < 0 || target.x >= WORLD_W || target.y < 0 || target.y >= WORLD_H) return;
   const type = world[target.y][target.x];
   if (!type) return;
-  if (type === 4 || type === 5) inventory.wood += 1;
-  else if (type === 3) inventory.stone += 1;
-  else inventory.dirt += 1;
+  if (type === 4 || type === 5) { inventory.wood += 1; burst(target.x * TILE + 12, target.y * TILE + 12, "#a9d77d"); }
+  else if (type === 3 || type === 6) { inventory.stone += type === 6 ? 2 : 1; burst(target.x * TILE + 12, target.y * TILE + 12, type === 6 ? "#9be9d8" : "#b8c6c5", 10); }
+  else { inventory.dirt += 1; burst(target.x * TILE + 12, target.y * TILE + 12, "#c18a60"); }
   world[target.y][target.x] = 0;
   updateInventory();
-  showHint("بلوک استخراج شد!");
+  showHint(type === 6 ? "رگهٔ بلور پیدا کردی! +۲ سنگ" : "بلوک استخراج شد!");
 }
 function place() {
   const target = targetTile();
@@ -132,7 +230,8 @@ function place() {
   const x = target.x * TILE, y = target.y * TILE;
   if (x < player.x + player.w && x + TILE > player.x && y < player.y + player.h && y + TILE > player.y) return;
   if (inventory.dirt <= 0) return showHint("خاک کافی نداری؛ کمی زمین استخراج کن.");
-  world[target.y][target.x] = 2; inventory.dirt -= 1; updateInventory(); showHint("یک بلوک قرار دادی.");
+  world[target.y][target.x] = 2; inventory.dirt -= 1; updateInventory();
+  burst(x + TILE / 2, y + TILE / 2, "#d2a27a", 6); showHint("یک بلوک قرار دادی.");
 }
 function showHint(message) {
   const hint = document.getElementById("world-hint");
@@ -177,7 +276,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { inp
 function frame(time) {
   const dt = Math.min(.032, (time - (lastTime || time)) / 1000);
   lastTime = time;
-  move(dt); render();
+  move(dt); render(dt);
   requestAnimationFrame(frame);
 }
 updateInventory();
