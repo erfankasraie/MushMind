@@ -17,6 +17,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Generate ICM change impact report
+        if: github.event_name == 'pull_request'
+        run: node scripts/icm-impact.mjs --base origin/${{ github.base_ref }} --head HEAD
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
