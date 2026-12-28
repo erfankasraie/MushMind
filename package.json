@@ -16,7 +16,8 @@
     "build:frontend": "vite build",
     "check:backend": "node --check src/index.js",
     "deploy:backend": "npm run check:backend && wrangler deploy --config wrangler.jsonc",
-    "deploy:frontend": "npm run build:frontend && wrangler deploy --config wrangler.frontend.jsonc"
+    "deploy:frontend": "npm run build:frontend && wrangler deploy --config wrangler.frontend.jsonc",
+    "icm:impact": "node scripts/icm-impact.mjs"
   },
   "devDependencies": {
     "vite": "8.4.6",
