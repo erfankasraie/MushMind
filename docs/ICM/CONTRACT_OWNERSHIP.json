@@ -1,0 +1,344 @@
+{
+  "version": 1,
+  "owners": [
+    {
+      "id": "identity-auth",
+      "name": "Identity & Authentication",
+      "paths": [
+        "src/index.js"
+      ],
+      "worker": "mushmind",
+      "responsibility": "Browser sessions, Telegram authentication, player identity resolution and auth guards",
+      "review": [
+        "cookie/session lifecycle",
+        "Telegram OIDC and Mini App validation",
+        "same-origin checks",
+        "player ownership"
+      ]
+    },
+    {
+      "id": "player-profile",
+      "name": "Player Profile & Daily State",
+      "paths": [
+        "src/index.js"
+      ],
+      "worker": "mushmind",
+      "responsibility": "Player snapshot, profile-facing state, daily quests and achievements"
+    },
+    {
+      "id": "learning-gameplay",
+      "name": "Learning Path & Quiz Gameplay",
+      "paths": [
+        "src/index.js",
+        "src/learning-path.js",
+        "src/path-progression.js",
+        "src/quiz.js",
+        "src/puzzles.js"
+      ],
+      "worker": "mushmind",
+      "responsibility": "Learning forest paths, chapter read state, quiz sessions, answer evaluation and stage progression",
+      "review": [
+        "server-authoritative answers",
+        "stage unlock/replay rules",
+        "reward idempotency",
+        "session ownership"
+      ]
+    },
+    {
+      "id": "world-exploration",
+      "name": "World & Exploration",
+      "paths": [
+        "src/index.js"
+      ],
+      "worker": "mushmind",
+      "responsibility": "World regions, discovery nodes and exploration rewards"
+    },
+    {
+      "id": "quests-economy",
+      "name": "Quests & Economy",
+      "paths": [
+        "src/index.js",
+        "src/progression.js"
+      ],
+      "worker": "mushmind",
+      "responsibility": "Daily quest claims, XP/coin reward rules and level calculations",
+      "review": [
+        "claim ownership",
+        "duplicate claim protection",
+        "server-calculated rewards"
+      ]
+    },
+    {
+      "id": "territory",
+      "name": "Territory Sandbox & Persistence",
+      "paths": [
+        "src/index.js",
+        "public/territory.js"
+      ],
+      "worker": "mushmind + mushmind-web",
+      "responsibility": "Territory state, interaction validation, canvas gameplay and persisted collection/rewards",
+      "review": [
+        "server-side object validation",
+        "interaction idempotency",
+        "inventory and reward authority"
+      ]
+    },
+    {
+      "id": "platform-operations",
+      "name": "Platform & Health",
+      "paths": [
+        "src/index.js",
+        "src/frontend.js"
+      ],
+      "worker": "mushmind + mushmind-web",
+      "responsibility": "Health endpoint, frontend asset/API proxy and Worker boundary"
+    }
+  ],
+  "contracts": [
+    {
+      "id": "auth-config",
+      "method": "GET",
+      "pattern": "/api/auth/config",
+      "owner": "identity-auth",
+      "frontend": [
+        "public/main.js"
+      ]
+    },
+    {
+      "id": "auth-oidc-nonce",
+      "method": "POST",
+      "pattern": "/api/auth/telegram-oidc/nonce",
+      "owner": "identity-auth",
+      "frontend": [
+        "public/main.js"
+      ]
+    },
+    {
+      "id": "auth-session",
+      "method": "GET",
+      "pattern": "/api/auth/session",
+      "owner": "identity-auth",
+      "frontend": [
+        "public/main.js"
+      ]
+    },
+    {
+      "id": "auth-logout",
+      "method": "POST",
+      "pattern": "/api/auth/logout",
+      "owner": "identity-auth",
+      "frontend": [
+        "public/main.js"
+      ]
+    },
+    {
+      "id": "auth-oidc-login",
+      "method": "POST",
+      "pattern": "/api/auth/telegram-oidc",
+      "owner": "identity-auth",
+      "frontend": [
+        "public/main.js"
+      ]
+    },
+    {
+      "id": "health",
+      "method": "GET",
+      "pattern": "/api/health",
+      "owner": "platform-operations",
+      "frontend": []
+    },
+    {
+      "id": "categories",
+      "method": "GET",
+      "pattern": "/api/categories",
+      "owner": "learning-gameplay",
+      "frontend": []
+    },
+    {
+      "id": "forest-path",
+      "method": "GET",
+      "pattern": "/api/forests/*/path",
+      "owner": "learning-gameplay",
+      "frontend": [
+        "public/main.js"
+      ]
+    },
+    {
+      "id": "chapter-read",
+      "method": "POST",
+      "pattern": "/api/forests/*/chapters/*/read",
+      "owner": "learning-gameplay",
+      "frontend": [
+        "public/main.js"
+      ]
+    },
+    {
+      "id": "player-me",
+      "method": "GET",
+      "pattern": "/api/me",
+      "owner": "player-profile",
+      "frontend": [
+        "public/main.js"
+      ]
+    },
+    {
+      "id": "territory-state",
+      "method": "GET",
+      "pattern": "/api/territory/state",
+      "owner": "territory",
+      "frontend": [
+        "public/territory.js"
+      ]
+    },
+    {
+      "id": "territory-interact",
+      "method": "POST",
+      "pattern": "/api/territory/interact",
+      "owner": "territory",
+      "frontend": [
+        "public/territory.js"
+      ]
+    },
+    {
+      "id": "world",
+      "method": "GET",
+      "pattern": "/api/world",
+      "owner": "world-exploration",
+      "frontend": [
+        "public/main.js"
+      ]
+    },
+    {
+      "id": "explore-node",
+      "method": "POST",
+      "pattern": "/api/explore/*",
+      "owner": "world-exploration",
+      "frontend": [
+        "public/main.js"
+      ]
+    },
+    {
+      "id": "quest-claim",
+      "method": "POST",
+      "pattern": "/api/quests/*/claim",
+      "owner": "quests-economy",
+      "frontend": [
+        "public/main.js"
+      ]
+    },
+    {
+      "id": "session-create",
+      "method": "POST",
+      "pattern": "/api/sessions",
+      "owner": "learning-gameplay",
+      "frontend": [
+        "public/main.js"
+      ]
+    },
+    {
+      "id": "session-actions",
+      "method": "ANY",
+      "pattern": "/api/sessions/*",
+      "owner": "learning-gameplay",
+      "frontend": [
+        "public/main.js"
+      ]
+    }
+  ],
+  "helperModules": [
+    {
+      "path": "src/progression.js",
+      "owner": "quests-economy",
+      "symbols": [
+        "getLevelProgress",
+        "utcDateKey",
+        "XP_REWARDS"
+      ]
+    },
+    {
+      "path": "src/quiz.js",
+      "owner": "learning-gameplay",
+      "symbols": [
+        "getQuizConfig",
+        "shuffleOptionOrder",
+        "reorderOptions",
+        "getOriginalOptionIndex",
+        "getDisplayedOptionIndex"
+      ]
+    },
+    {
+      "path": "src/puzzles.js",
+      "owner": "learning-gameplay",
+      "symbols": [
+        "evaluateSequenceAnswer"
+      ]
+    },
+    {
+      "path": "src/path-progression.js",
+      "owner": "learning-gameplay",
+      "symbols": [
+        "PATH_RULES",
+        "evaluatePathProgress",
+        "getStageDetails",
+        "nextStageNumber"
+      ]
+    },
+    {
+      "path": "src/learning-path.js",
+      "owner": "learning-gameplay",
+      "symbols": [
+        "LEARNING_RULES",
+        "buildChapterStageStates",
+        "getChapterNumberForStage",
+        "isChapterUnlocked"
+      ]
+    }
+  ],
+  "localHelpers": [
+    {
+      "symbol": "json",
+      "owner": "platform-operations",
+      "responsibility": "Consistent JSON API responses"
+    },
+    {
+      "symbol": "isSameOriginRequest",
+      "owner": "identity-auth",
+      "responsibility": "Same-origin request gate"
+    },
+    {
+      "symbol": "requirePlayer",
+      "owner": "identity-auth",
+      "responsibility": "Resolve and authenticate the current player"
+    },
+    {
+      "symbol": "getCookie",
+      "owner": "identity-auth",
+      "responsibility": "Read browser session cookie"
+    },
+    {
+      "symbol": "hashBrowserSessionToken",
+      "owner": "identity-auth",
+      "responsibility": "Hash browser session credentials"
+    },
+    {
+      "symbol": "hmac",
+      "owner": "identity-auth",
+      "responsibility": "Telegram and OIDC signature verification"
+    },
+    {
+      "symbol": "createTelegramLoginNonce",
+      "owner": "identity-auth",
+      "responsibility": "Create Telegram OIDC nonce"
+    },
+    {
+      "symbol": "assignFirstSessionQuestion",
+      "owner": "learning-gameplay",
+      "responsibility": "Initialize session question selection"
+    },
+    {
+      "symbol": "handleTelegramWebhook",
+      "owner": "identity-auth",
+      "responsibility": "Telegram bot webhook processing"
+    }
+  ]
+}
